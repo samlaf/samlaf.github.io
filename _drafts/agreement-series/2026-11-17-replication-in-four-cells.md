@@ -37,6 +37,7 @@ The first two parts of this series took correctness apart. [Progress conditions]
 
 - [Miller's spectrum](#millers-spectrum)
 - [Four cells](#four-cells)
+- [What the grid leaves out: topology](#what-the-grid-leaves-out-topology)
 - [Where consensus runs](#where-consensus-runs)
 - [Three quorums, two rules](#three-quorums-two-rules)
 - [The bottom-left cell: register or consensus](#the-bottom-left-cell-register-or-consensus)
@@ -93,17 +94,29 @@ Miller's classes are regions of the grid. Reconfiguration takes the whole right 
 
 The grid also explains his unavailability numbers. A design must detect the failure of its leader, if it has one, and of every replica that each write must reach. Count those nodes:
 
-| Cell | Must detect | Chance a random failure stalls writes (Miller, f = 2) |
-| --- | --- | --- |
-| One leader, quorum | the leader | 1 in 5: 20% |
-| No leader, quorum | nothing | 0% |
-| Either row, all | every replica | 100% |
+| Cell | Must detect | Chance a random failure stalls writes (Miller, f = 2) | A stall lasts |
+| --- | --- | --- | --- |
+| One leader, quorum | the leader | 1 in 5: 20% | an election timeout, plus the election |
+| No leader, quorum | nothing | 0% | no stall: each write waits for the next-fastest replica |
+| Either row, all | every replica | 100% | a failure-detector timeout, plus a membership change |
 
 Four cells give only three values. A leader adds one node to the set. Writing to every replica adds all of them, and the leader is already among them. So for failure handling, Miller's single axis is correct, and the grid shows where its three points come from.
 
-The leader axis still matters for throughput. Any Hermes replica can take a write, so by Miller's count, Hermes gets 33% write bandwidth to PacificA's 16.7%.[^aurora]
+The leader axis still matters for throughput. Any Hermes replica can take a write, so by Miller's count, Hermes gets 33% write bandwidth to PacificA's 16.7%.[^aurora][^many-leaders]
 
 [^aurora]: The top-left shape also appears at other joints of an engine. Aurora has one writer, whose failure must be detected. Below it, storage persists each write to four of six copies with no leader per segment, so a failed copy is simply outvoted. Raft is the same pattern at the key-value joint.
+
+[^many-leaders]: The leader row has a middle, too. [Mencius][mencius] (Mao, Junqueira, and Marzullo, OSDI 2008) rotates the leader role: each replica owns a share of the log's slots and proposes into them. Per-range leaders, as in CockroachDB, spread leadership across shards instead. Both share out the leader's load. But each slot or range still has one leader, and the others must detect its failure before they take over its share. So for failure handling, both stay in the top row.
+
+## What the grid leaves out: topology
+
+The grid sorts designs by who orders writes and how many replicas must hold them. It says nothing about the path a write takes to reach them. That path changes what a cell costs, but not which failures it masks.
+
+Take the right column. PacificA's primary sends each write to every backup itself, so the primary's outgoing traffic grows with the group. Chain replication passes each write down a line of replicas. Each node sends the write once, but it takes N hops to commit. Both write to all, so both stall when any replica fails.
+
+The left column has the same lever. A Raft leader sends every entry to every follower, so the leader's network link caps throughput. [PigPaxos][pigpaxos] (Charapko, Ailijiang, and Demirbas, SIGMOD 2021) has a few followers relay the leader's messages to the rest and gather their replies. [Compartmentalization][compartmentalization] (Whittaker et al., VLDB 2021) moves the fan-out onto proxy leaders, and scales each role on its own. Neither changes a quorum, so both stay in the top-left cell.
+
+Two smaller choices belong here too. Kafka's followers pull from the leader, where a Raft leader pushes. The leader learns what each follower holds from its next fetch, so the write quorum is the same either way. And shipping writes in batches widens the lag in every cell, without changing what commits.
 
 ## Where consensus runs
 
@@ -145,7 +158,7 @@ Song, van Renesse, Schneider, and Dolev ([The Building Blocks of Consensus][buil
 - **Q2 = 1:** then Q1 = N, and a leader change must hear from every replica, the old leader included. Asynchronous replication in Postgres and MySQL is this case, but its failover promotes a survivor without hearing from the dead primary. The two quorums share no node, so the last few commits can be lost. Failover tools such as Patroni must also add the promise by hand: they fence the old primary so it can't accept more writes.
 - **Q2 below a majority:** writes get cheaper, but a leader change needs more than a majority, so elections get fragile.
 - **Q2 = majority:** classic Paxos and Raft.
-- **Q2 = N:** then Q1 = 1, and any single replica can serve reads. This is the right column of the grid. One failed replica blocks every write until membership changes.
+- **Q2 = N:** then Q1 = 1, and a new leader can learn every committed write from any single replica. This is the right column of the grid. One failed replica blocks every write until membership changes. Clients can't read from just any replica, though. A replica may hold a write that the others don't have yet. One client reads the new value there, a second client then reads the old value at another replica, and the writes seem to run backward. Chain replication reads only at the tail, where every write has reached every replica. [CRAQ][craq] (Terrace and Freedman, USENIX ATC 2009) lets any node serve reads: a node holding a write that hasn't committed yet asks the tail which version has.
 
 So Miller's two columns are two points on Flexible Paxos's axis. The grid splits them at Q2 < N, not at the majority, because that is where a follower's failure stops being masked.
 
@@ -183,12 +196,12 @@ Each hybrid runs a fast path in one cell and falls back to another. Each axis of
               writes reach a quorum (Q2 < N)                 writes reach all (Q2 = N)
              ◀─────────────────────────── quorum axis ───────────────────────────▶
                                   deploy time: Flexible Paxos
-                         runtime: Fast Paxos, FaB, Alpenglow, Zyzzyva
+                                  runtime: Fast Paxos
              ┌──────────────────────────────────────────────┬────────────────────┐
  one leader  │ Raft, Multi-Paxos                            │ PacificA, chain    │
              │      ▲                                       │                    │
              │      │ leader axis                           │                    │
-             │      │ QuePaxa, Ditto                        │                    │
+             │      │ QuePaxa                               │                    │
              ├──────┼───────────────────────────────────────┼────────────────────┤
  no leader   │      ▼                                       │ Hermes             │
              │ consensus ◀─── operation axis ────▶ register │                    │
@@ -219,27 +232,15 @@ Miller's quorum talk lands here too: its fictional bill-splitting database becom
 QuePaxa replaces timeouts with *hedging delays*: other proposers join after a short delay. A false start costs only redundant work, never liveness, so the delay can be aggressive. A multi-armed bandit tunes the leader choice and the delays.
 
 Raft has a fallback too, but its fallback is an election triggered by a timeout, which assumes the network is partly synchronous. QuePaxa's fallback assumes nothing about timing. In Miller's terms, QuePaxa removes Raft's one detection point. A slow leader costs a hedging delay instead of an election. Chandra, Hadzilacos, and Toueg showed that an eventual leader is the weakest extra power that solves consensus at all, and [Progress conditions](/programming/progress-conditions.html) covers why. QuePaxa gets the same power from randomness, and keeps the leader for speed: an asynchronous protocol costs O(n²) messages per decision, and the fast path keeps that at O(n).
-
-Byzantine protocols have the same pattern. [Ditto][ditto] (Gelashvili et al., 2022) and [Bolt-Dumbo Transformer][bdt] (Lu et al., 2022) pair a fast, partly synchronous path with an asynchronous fallback.
-
 ### Quorum axis: a bigger quorum for fewer rounds
 
-A protocol can decide in fewer rounds if more replicas answer. [Fast Paxos][fast-paxos] decides in one round with about three quarters of the replicas, and falls back to two rounds with a majority.[^one-step] Solana's [Alpenglow][alpenglow] does the same with stake. Its fast path finalizes a block after one round of votes from 80% of stake. Its fallback takes two rounds at 60% each. Any 80% quorum and any 60% quorum overlap, because 80 + 60 > 100, so the two paths can never finalize conflicting blocks. Both run at once, and finality comes from whichever finishes first.
+A protocol can decide in fewer rounds if more replicas answer. [Fast Paxos][fast-paxos] decides in one round with about three quarters of the replicas, and falls back to two rounds with a majority.[^one-step]
 
 [^one-step]: In 1997, Guerraoui and Schiper conjectured that no consensus protocol decides in one communication step, even when nothing fails. Their argument: a node that receives the leader's value can't know whether the others received it too ([Consensus: the Big Misunderstanding][big-misunderstanding]). The way out skips the leader. Every node broadcasts its own value, and a node decides when enough of them match. Brasileiro et al. ("Consensus in One Communication Step," 2001) do this when every node proposes the same value, at the price of tolerating fewer than n/3 crashes.
 
-The price follows a known rule. To decide in one round while e of n replicas fail, you need extra replicas:
+The price follows a rule [Lamport proved][lamport-lower-bounds] in 2006. Say a protocol must stay live while f of n replicas fail, and must still decide in one round while e of them fail. Then it needs n > 2e + f. With e = f, that is n > 3f, as in Fast Paxos.
 
-| Failure model | Bound | With e = f |
-| --- | --- | --- |
-| Crash ([Lamport, 2006][lamport-lower-bounds]) | n > 2e + f | n > 3f, as in Fast Paxos |
-| Byzantine ([Martin and Alvisi, 2006][fab]) | n ≥ 3f + 2e + 1 | n ≥ 5f + 1 |
-
-[Kuznetsov, Tonkikh, and Zhang][kuznetsov] later tightened the Byzantine bound to 5f − 1.
-
-A database and a blockchain pay this price in different currencies. A database adds replicas. A blockchain can't add stake, so it lowers f instead. Alpenglow tolerates 20% malicious stake, where classic Byzantine protocols tolerate 33%. In return it gets one round, plus tolerance for another 20% of stake that is merely offline.
-
-[Zyzzyva][zyzzyva] (Kotla et al., 2007) takes this to the end of the axis. Its fast path needs replies from all 3f + 1 replicas. With fewer replies, the client falls back to collecting 2f + 1 and sending them back as a commit certificate.
+Byzantine protocols pay more for the same round: about five replicas per fault instead of three. [Equivocation in space and time](/blockchain/equivocation-in-space-and-time.html) derives that bound. It also shows how a blockchain pays it: it can't add stake, so it tolerates fewer faults instead.
 
 Flexible Paxos sits on the same axis, but fixes its trade at deploy time instead of switching at runtime. Every write runs phase 2, so phase 2 gets the small quorum. Leader changes are rare, so phase 1 gets the big one.
 
@@ -248,8 +249,8 @@ Flexible Paxos sits on the same axis, but fixes its trade at deploy time instead
 | Axis | Fast path | Fallback | The limit | Examples |
 | --- | --- | --- | --- | --- |
 | Operation | no final order needed | consensus | Herlihy (1991): registers can't solve consensus | Gryff, CURP, EPaxos, Accord |
-| Leader | a leader, in one round trip | leaderless, asynchronous, randomized | FLP (1985): no deterministic consensus in an asynchronous network with even one crash | QuePaxa, Ditto, Bolt-Dumbo Transformer |
-| Quorum, at runtime | a bigger quorum, in one round | a majority, in more rounds | Lamport (2006), Martin and Alvisi (2006): one round costs 2e extra replicas | Fast Paxos, FaB, Alpenglow, Zyzzyva |
+| Leader | a leader, in one round trip | leaderless, asynchronous, randomized | FLP (1985): no deterministic consensus in an asynchronous network with even one crash | QuePaxa |
+| Quorum, at runtime | a bigger quorum, in one round | a majority, in more rounds | Lamport (2006): one round needs n > 2e + f | Fast Paxos |
 | Quorum, at deploy time | a small write quorum | a big leader-change quorum | quorum intersection: Q1 + Q2 > N | Flexible Paxos |
 
 The limits are not all the same kind. FLP and Herlihy's result are impossibility results, and a hybrid avoids them by taking the expensive path only when it must. Both forbid only a liveness guarantee, never safety: Paxos stays safe in a fully asynchronous network, and registers can solve consensus if obstruction-free is enough. The one-round bounds are prices: you can't avoid them, only choose the currency. Quorum intersection is a safety condition that people long read as stricter than it is.
@@ -258,9 +259,9 @@ The limits are not all the same kind. FLP and Herlihy's result are impossibility
 
 The switch from fast path to fallback is where hybrids break, and Miller's axis applies to the switch itself. There are three ways to switch:
 
-- **On a timeout.** Raft's election, a PBFT view change, Zyzzyva's client. This is detection, so it inherits reconfiguration's problems: too short a timeout causes false switches, and too long a timeout stalls. [Guerraoui and Schiper][big-misunderstanding] made the same point in 1997, about a sequencer with a 30-second timeout. Its crash means 30 seconds of blackout, and a shorter timeout means more false suspicions. Once false suspicions are common, the network is effectively asynchronous, and FLP applies.
+- **On a timeout.** Raft's election, or a PBFT view change. This is detection, so it inherits reconfiguration's problems: too short a timeout causes false switches, and too long a timeout stalls. [Guerraoui and Schiper][big-misunderstanding] made the same point in 1997, about a sequencer with a 30-second timeout. Its crash means 30 seconds of blackout, and a shorter timeout means more false suspicions. Once false suspicions are common, the network is effectively asynchronous, and FLP applies.
 - **By aborting and handing off.** [Abstract][abstract] (Aublin et al., "The Next 700 BFT Protocols," 2015) builds protocols from instances that can abort and hand their state to the next.
-- **By running both at once.** Alpenglow counts each vote toward both paths. QuePaxa comes close with hedging. No one has to detect a failure, so this masks it.
+- **By running both at once.** Solana's [Alpenglow][alpenglow], a Byzantine protocol, counts each vote toward a one-round path and a two-round path, and takes whichever finishes first. QuePaxa comes close with hedging. No one has to detect a failure, so this masks it.
 
 Running both at once also helps with slow nodes. A bigger fast quorum waits on more replicas, so it is more exposed to stragglers. When both paths run at once, a straggler costs a fall to the slow path, not a stall.
 
@@ -270,7 +271,7 @@ Miller's rules, restated on the grid:
 
 - **No separate membership service?** Stay in the left column.
 - **Heavy contention on single items?** Use the top row, where a leader orders operations, or shrink what needs an order along the operation axis.
-- **Tight tail latency?** Use the bottom row, or a hybrid whose fallback masks failures.
+- **Tight tail latency?** Use the bottom row, or a hybrid whose fallback masks failures. Leaderless consensus still takes a second round when operations conflict, so under contention its tail grows.
 - **Bound by storage?** Use the right column, or Flexible Paxos and auxiliary nodes in the left one.
 
 Raft is the top-left cell, with a timeout as its switch. Miller calls its one unique advantage "its unrelenting, unwavering mediocrity," and that is fair: it is never the best cell, and never a bad one. The protocols worth watching are the ones that don't pick a cell at all. They run fast in one and fall back to another, and switch without waiting on a timer.
@@ -293,20 +294,19 @@ Raft is the top-left cell, with a timeout as its switch. Miller calls its one un
 14. [The Escrow Transactional Method][escrow] — O'Neil, TODS 1986
 15. [Exploiting Nil-Externality for Fast Replicated Storage][skyros] — Ganesan et al., SOSP 2021; Skyros
 16. [QuePaxa: Escaping the Tyranny of Timeouts in Consensus][quepaxa] — Tennage et al., SOSP 2023; a leader fast path over a randomized asynchronous core
-17. [Jolteon and Ditto][ditto] — Gelashvili et al., 2022; Byzantine consensus with an asynchronous fallback
-18. [Bolt-Dumbo Transformer][bdt] — Lu et al., 2022; an optimistic path over asynchronous consensus
-19. [Alpenglow: a new consensus for Solana][alpenglow] — Anza; one round at 80% of stake, or two at 60%
-20. [Lower Bounds for Asynchronous Consensus][lamport-lower-bounds] — Lamport, 2006; fast learning needs n > 2e + f
-21. [Fast Byzantine Consensus][fab] — Martin, Alvisi, IEEE TDSC 2006; FaB Paxos
-22. [Revisiting Optimal Resilience of Fast Byzantine Consensus][kuznetsov] — Kuznetsov, Tonkikh, Zhang, PODC 2021; 5f − 1 suffices
-23. [Zyzzyva: Speculative Byzantine Fault Tolerance][zyzzyva] — Kotla et al., SOSP 2007
-24. [The Next 700 BFT Protocols][abstract] — Aublin et al., TOCS 2015; Abstract, composable protocol instances
-25. [The Building Blocks of Consensus][building-blocks] — Song, van Renesse, Schneider, Dolev, ICDCN 2008; Paxos, Chandra–Toueg, and Ben-Or from one skeleton, each with two quorum systems
-26. [The Generic Consensus Service][generic-consensus] — Guerraoui, Schiper, IEEE TSE 2001 (FTCS 1996); agreement protocols as clients of one consensus service
-27. [Consensus: the Big Misunderstanding][big-misunderstanding] — Guerraoui, Schiper, FTDCS 1997; why timeouts don't escape FLP
-28. [Protocol-Aware Recovery for Consensus-Based Storage][par] — Alagappan et al., FAST 2018; what breaks when a replica's disk forgets
-29. [Consensus on Transaction Commit][paxos-commit] — Gray, Lamport, TODS 2006; Paxos Commit, two-phase commit with each vote run through Paxos
-30. [I Am So Glad I'm Uncoordinated][helland-uncoordinated] — Helland, 2021; coordination as the one hard problem left, and ways to avoid it
+17. [Alpenglow: a new consensus for Solana][alpenglow] — Anza; one round at 80% of stake, or two at 60%
+18. [Lower Bounds for Asynchronous Consensus][lamport-lower-bounds] — Lamport, 2006; fast learning needs n > 2e + f
+19. [The Next 700 BFT Protocols][abstract] — Aublin et al., TOCS 2015; Abstract, composable protocol instances
+20. [The Building Blocks of Consensus][building-blocks] — Song, van Renesse, Schneider, Dolev, ICDCN 2008; Paxos, Chandra–Toueg, and Ben-Or from one skeleton, each with two quorum systems
+21. [The Generic Consensus Service][generic-consensus] — Guerraoui, Schiper, IEEE TSE 2001 (FTCS 1996); agreement protocols as clients of one consensus service
+22. [Consensus: the Big Misunderstanding][big-misunderstanding] — Guerraoui, Schiper, FTDCS 1997; why timeouts don't escape FLP
+23. [Protocol-Aware Recovery for Consensus-Based Storage][par] — Alagappan et al., FAST 2018; what breaks when a replica's disk forgets
+24. [Consensus on Transaction Commit][paxos-commit] — Gray, Lamport, TODS 2006; Paxos Commit, two-phase commit with each vote run through Paxos
+25. [I Am So Glad I'm Uncoordinated][helland-uncoordinated] — Helland, 2021; coordination as the one hard problem left, and ways to avoid it
+26. [Mencius: Building Efficient Replicated State Machines for WANs][mencius] — Mao, Junqueira, Marzullo, OSDI 2008; each replica leads its own share of log slots
+27. [Scaling Strongly Consistent Replication][pigpaxos] — Charapko, Ailijiang, Demirbas, SIGMOD 2021; PigPaxos, relay followers that fan out the leader's messages
+28. [Scaling Replicated State Machines with Compartmentalization][compartmentalization] — Whittaker et al., VLDB 2021; proxy leaders and other roles scaled on their own
+29. [Object Storage on CRAQ][craq] — Terrace, Freedman, USENIX ATC 2009; chain replication with reads at any node
 
 [miller-spectrum]: https://transactional.blog/blog/2024-data-replication-design-spectrum "Data Replication Design Spectrum"
 [miller-raft]: https://transactional.blog/talk/enough-with-all-the-raft "Enough With All The Raft"
@@ -325,13 +325,8 @@ Raft is the top-left cell, with a timeout as its switch. Miller calls its one un
 [escrow]: https://doi.org/10.1145/7239.7265 "The Escrow Transactional Method"
 [skyros]: https://doi.org/10.1145/3477132.3483543 "Exploiting Nil-Externality for Fast Replicated Storage"
 [quepaxa]: https://bford.info/pub/os/quepaxa/quepaxa.pdf "QuePaxa: Escaping the Tyranny of Timeouts in Consensus"
-[ditto]: https://arxiv.org/abs/2106.10362 "Jolteon and Ditto: Network-Adaptive Efficient Consensus with Asynchronous Fallback"
-[bdt]: https://arxiv.org/abs/2103.09425 "Bolt-Dumbo Transformer: Asynchronous Consensus As Fast As the Pipelined BFT"
 [alpenglow]: https://anza.xyz/blog/alpenglow-a-new-consensus-for-solana "Alpenglow: a new consensus for Solana"
 [lamport-lower-bounds]: https://lamport.azurewebsites.net/pubs/lower-bound.pdf "Lower Bounds for Asynchronous Consensus"
-[fab]: https://doi.org/10.1109/TDSC.2006.35 "Fast Byzantine Consensus"
-[kuznetsov]: https://arxiv.org/abs/2102.12825 "Revisiting Optimal Resilience of Fast Byzantine Consensus"
-[zyzzyva]: https://doi.org/10.1145/1294261.1294267 "Zyzzyva: Speculative Byzantine Fault Tolerance"
 [abstract]: https://doi.org/10.1145/2658994 "The Next 700 BFT Protocols"
 [building-blocks]: https://www.cs.cornell.edu/home/rvr/papers/icdcn08.pdf "The Building Blocks of Consensus"
 [generic-consensus]: https://gsd.di.uminho.pt/teaching/DC/2009/papers/GS98.pdf "The Generic Consensus Service"
@@ -339,5 +334,9 @@ Raft is the top-left cell, with a timeout as its switch. Miller calls its one un
 [paxos-commit]: https://lamport.azurewebsites.net/pubs/paxos-commit.pdf "Consensus on Transaction Commit"
 [helland-uncoordinated]: https://pathelland.substack.com/p/i-am-so-glad-im-uncoordinated "I Am So Glad I'm Uncoordinated"
 [brooker-availability]: https://brooker.co.za/blog/2018/02/25/availability-liveness.html "Availability and availability"
+[mencius]: https://www.usenix.org/legacy/event/osdi08/tech/full_papers/mao/mao.pdf "Mencius: Building Efficient Replicated State Machines for WANs"
+[pigpaxos]: https://arxiv.org/abs/2003.07760 "Scaling Strongly Consistent Replication"
+[compartmentalization]: https://arxiv.org/abs/2012.15762 "Scaling Replicated State Machines with Compartmentalization"
+[craq]: https://www.usenix.org/legacy/event/usenix09/tech/full_papers/terrace/terrace.pdf "Object Storage on CRAQ: High-throughput chain replication for read-mostly workloads"
 
 ## Footnotes <!-- omit in toc -->

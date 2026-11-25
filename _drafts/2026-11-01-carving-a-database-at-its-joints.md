@@ -85,7 +85,7 @@ A higher replication joint repeats more work on each replica, but it usually tie
 
 [^engine-log]: The engine sets the usual choice, not a hard limit. Postgres also offers logical replication, and Aurora MySQL ships physical redo to its storage instead of the binlog.
 
-Replication also raises questions that cut across the copies rather than through the stack: how many copies must hold a write before it commits, and which copy a read reaches. They set durability and consistency, but they don't move any joint, so this post sets them aside.[^four-questions] One result matters here: a replica can lag the node that decides writes. So replicas scale only the reads that can tolerate some lag. A read that must see the latest write either asks that node, or waits until its replica has caught up.
+Replication also raises questions that cut across the copies rather than through the stack, such as how many copies must hold a write before it commits. They set durability and consistency, but they don't move any joint, so this post sets them aside.[^four-questions] One result matters here: a replica can lag the node that decides writes. So replicas scale only the reads that can tolerate some lag. A read that must see the latest write either asks that node, or waits until its replica has caught up.
 
 [^four-questions]: Replication raises four questions, and only the first sits at a joint:
 
@@ -99,6 +99,8 @@ Replication also raises questions that cut across the copies rather than through
 
         What a replica acknowledges matters too: that it received the write, flushed it to disk, or applied it. Postgres lets you choose with `synchronous_commit` (`remote_write`, `on`, or `remote_apply`). Only an applied write is visible to a client that reads from the replica.
     4. **Which failures stall the group until someone detects them?** Under Raft, the leader's. When every write must reach every replica, any replica's. The survivors carry on through every other failure.
+
+    Topology (star, chain, or tree; push or pull; stream or batch) is how a group carries out answers 3 and 4. It changes the cost and the lag, not the guarantees.
 
     Questions 2 to 4 play out inside each replica group, which this post treats as one decider. They set what a group costs, how it fails, and how fresh its reads are, but not where it sits in the stack.
 
