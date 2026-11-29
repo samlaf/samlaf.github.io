@@ -1,7 +1,8 @@
 """Draws the consistency-model figures for the isolation/consistency post.
 
 Run: python3 assets/agreement-series/make_figures.py
-Writes consistency-grid.svg and consistency-hasse.svg next to this file.
+Writes consistency-grid.svg, consistency-hasse.svg, read-points.svg and
+read-states.svg next to this file.
 """
 
 from pathlib import Path
@@ -291,6 +292,177 @@ def hasse():
     return svg(width, height, label, "\n".join(body))
 
 
+# ---------------------------------------------------------------- read points
+
+READ = ("#e3eef9", "#2f6fd6", "#1d4f86")
+COMMIT = ("#ece9f8", "#7b4fc9", "#4a2f8a")
+PASS = ("#e3eef9", "#2f6fd6", "#1d4f86")
+FAIL = ("#f8e4e2", "#b23b33", "#7f231d")
+
+
+def dot(x, y, colors, dashed=False):
+    fill, stroke, _ = colors
+    dash = ' stroke-dasharray="3 2"' if dashed else ""
+    if dashed:
+        fill = "#ffffff"
+    return (f'<circle cx="{x}" cy="{y}" r="8" fill="{fill}" stroke="{stroke}" '
+            f'stroke-width="1.6"{dash}/>')
+
+
+def square(x, y, colors):
+    fill, stroke, _ = colors
+    return (f'<rect x="{x - 8}" y="{y - 8}" width="16" height="16" rx="3" fill="{fill}" '
+            f'stroke="{stroke}" stroke-width="1.6"/>')
+
+
+def read_points():
+    """Crooks et al.'s levels as read points on one timeline of commits."""
+    left, label_w, step = 20, 250, 120
+    x0 = left + label_w
+    xs = [x0 + i * step for i in range(6)]
+    commit_x = xs[3] + step / 2
+    top = 96
+    row_h = 80
+    rows = [
+        ("Serializable", "1 point", [(xs[3], False)], False),
+        ("Snapshot isolation", "2 points", [(xs[1], False)], True),
+        ("Read committed", "n + 1 points", [(xs[0], False), (xs[2], False), (xs[3], False)],
+         False),
+        ("Read uncommitted", "unconstrained", [(xs[1] + step / 2, True),
+                                               (xs[2] + step / 2, True)], False),
+    ]
+    width = xs[-1] + 80
+    bottom = top + 30 + len(rows) * row_h
+    body = [
+        '<defs><marker id="tl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
+        f'markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{MUTED}"/>'
+        '</marker></defs>',
+        text(left, 32, "Where a transaction's reads may come from", 17, 600, INK, "start"),
+        text(left, 54, "One total order of commits. Each commit moves the store to the next "
+             "state. Every transaction here commits between S3 and S4.", 12, 400, MUTED,
+             "start"),
+        text(left, top + 4, "Commit order", 12, 400, MUTED, "start"),
+        f'<line x1="{xs[0] - 20}" y1="{top}" x2="{xs[-1] + 50}" y2="{top}" stroke="{MUTED}" '
+        f'stroke-width="1.3" marker-end="url(#tl)"/>',
+    ]
+    for i, x in enumerate(xs):
+        body.append(text(x, top - 12, f"S{i}", 13, 600))
+        body.append(f'<line x1="{x}" y1="{top + 8}" x2="{x}" y2="{bottom}" stroke="{FAINT}" '
+                    f'stroke-dasharray="4 4"/>')
+    for i, (title, sub, reads, gap_band) in enumerate(rows):
+        y = top + 50 + i * row_h
+        body.append(text(left, y - 2, title, 14, 600, INK, "start"))
+        body.append(text(left, y + 16, sub, 12, 400, MUTED, "start"))
+        if gap_band:
+            body.append(f'<rect x="{reads[0][0]}" y="{y - 15}" width="{commit_x - reads[0][0]}" '
+                        f'height="30" rx="6" fill="{COMMIT[0]}" opacity="0.6"/>')
+        first = min(x for x, _ in reads)
+        body.append(f'<line x1="{first}" y1="{y}" x2="{commit_x}" y2="{y}" stroke="{MUTED}" '
+                    f'stroke-width="1.2"/>')
+        for x, dashed in reads:
+            body.append(dot(x, y, READ, dashed))
+        body.append(square(commit_x, y, COMMIT))
+
+    ly = bottom + 30
+    items = [
+        (dot(left + 8, ly, READ), "read point"),
+        (square(left + 8, ly, COMMIT), "commit"),
+        (f'<rect x="{left - 4}" y="{ly - 9}" width="24" height="18" rx="4" fill="{COMMIT[0]}" '
+         f'opacity="0.6"/>', "no commit that writes the same objects"),
+        (dot(left + 8, ly, READ, True), "read of a write that may never commit"),
+    ]
+    cx = 0
+    for shape, label in items:
+        body.append(f'<g transform="translate({cx} 0)">{shape}</g>')
+        body.append(text(left + cx + 28, ly + 4, label, 12, 400, MUTED, "start"))
+        cx += 28 + 7 * len(label) + 40
+    label = ("Four isolation levels as points on one timeline of commits S0 to S5. Each "
+             "transaction commits between S3 and S4. Serializable reads at S3, just before its "
+             "commit. Snapshot isolation reads at S1, with no conflicting commit between S1 and "
+             "its commit. Read committed reads at S0, S2 and S3. Read uncommitted reads values "
+             "between states, from writes that may never commit.")
+    return svg(width, ly + 26, label, "\n".join(body))
+
+
+# ---------------------------------------------------------------- read states
+
+def read_states():
+    """Crooks et al.'s commit tests, worked for one transaction."""
+    left, label_w, col_w, gap = 20, 250, 150, 14
+    xs = [left + label_w + i * (col_w + gap) for i in range(5)]
+    states = [
+        ("S0", ["x = 0", "y = 0", "z = 0"]),
+        ("S1", ["x = 1", "y = 0", "z = 0"]),
+        ("S2", ["x = 1", "y = 1", "z = 0"]),
+        ("S3", ["x = 2", "y = 1", "z = 0"]),
+        ("S4", ["x = 2", "y = 1", "z = 1 (by T)"]),
+    ]
+    width = xs[-1] + col_w + left
+    body = [
+        text(left, 32, "Testing one transaction from the values it saw", 17, 600, INK, "start"),
+        text(left, 54, "T reads x = 1, reads y = 0, and writes z = 1. It commits after S3, "
+             "creating S4.", 12, 400, MUTED, "start"),
+    ]
+    top = 76
+    for i, ((name, vals), x) in enumerate(zip(states, xs)):
+        colors = COMMIT if i == 4 else ("#ffffff", BAND_EDGE, INK)
+        fill, stroke, ink = colors
+        body.append(f'<rect x="{x}" y="{top}" width="{col_w}" height="96" rx="8" '
+                    f'fill="{fill}" stroke="{stroke}" stroke-width="1.2"/>')
+        body.append(text(x + col_w / 2, top + 24, name, 14, 600, ink))
+        for j, v in enumerate(vals):
+            body.append(text(x + col_w / 2, top + 48 + 17 * j, v, 12.5, 400, ink))
+
+    def span(a, b):
+        return xs[a], xs[b] + col_w
+
+    rows = [
+        ("1. Read states of r(x) = 1", span(1, 2), READ, "states that hold x = 1"),
+        ("1. Read states of r(y) = 0", span(0, 1), READ, "states that hold y = 0"),
+        ("2. Complete state", span(1, 1), READ, "holds both values"),
+        ("3. Parent state", span(3, 3), COMMIT, "T's commit applies here"),
+    ]
+    y = top + 120
+    for label, (x1, x2), colors, note in rows:
+        fill, stroke, ink = colors
+        body.append(text(left, y + 19, label, 13, 400, INK, "start"))
+        body.append(f'<rect x="{x1}" y="{y}" width="{x2 - x1}" height="28" rx="6" '
+                    f'fill="{fill}" stroke="{stroke}" stroke-width="1.2"/>')
+        body.append(text((x1 + x2) / 2, y + 18.5, note, 11.5, 400, ink))
+        y += 42
+
+    # Δ(S1, S3): the objects that change on the way from the complete state to the parent.
+    x1, x2 = xs[1] + col_w / 2, xs[3] + col_w / 2
+    body.append(text(left, y + 19, "4. Changed from S1 to S3", 13, 400, INK, "start"))
+    body.append(f'<rect x="{x1}" y="{y}" width="{x2 - x1}" height="28" rx="6" fill="{BAND}" '
+                f'stroke="{BAND_EDGE}" stroke-width="1.2"/>')
+    body.append(text((x1 + x2) / 2, y + 18.5, "x and y change; T writes only z", 11.5, 400,
+                     INK))
+    y += 60
+
+    verdicts = [
+        ("Serializable: fails", "the parent S3 has x = 2, but T read x = 1", FAIL),
+        ("Snapshot isolation: passes", "S1 is complete, and nothing T writes changes after it",
+         PASS),
+        ("Read committed: passes", "each read has some read state", PASS),
+    ]
+    vw = (width - 2 * left - 2 * 16) / 3
+    for i, (title, sub, (fill, stroke, ink)) in enumerate(verdicts):
+        vx = left + i * (vw + 16)
+        body.append(f'<rect x="{vx}" y="{y}" width="{vw}" height="60" rx="8" fill="{fill}" '
+                    f'stroke="{stroke}" stroke-width="1.2"/>')
+        body.append(text(vx + vw / 2, y + 25, title, 14, 600, ink))
+        body.append(text(vx + vw / 2, y + 44, sub, 11.5, 400, ink))
+    label = ("A worked commit test. States S0 to S4; T reads x = 1, reads y = 0, writes z = 1, "
+             "and creates S4. x = 1 holds in S1 and S2; y = 0 holds in S0 and S1; so S1 is the "
+             "complete state. The parent state is S3. From S1 to S3 only x and y change. "
+             "Serializable fails because S3 has x = 2. Snapshot isolation passes because T "
+             "writes only z. Read committed passes because each read has a read state.")
+    return svg(width, y + 80, label, "\n".join(body))
+
+
 if __name__ == "__main__":
     (OUT / "consistency-grid.svg").write_text(grid())
     (OUT / "consistency-hasse.svg").write_text(hasse())
+    (OUT / "read-points.svg").write_text(read_points())
+    (OUT / "read-states.svg").write_text(read_states())

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1096" height="504" viewBox="0 0 1096 504" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="A worked commit test. States S0 to S4; T reads x = 1, reads y = 0, writes z = 1, and creates S4. x = 1 holds in S1 and S2; y = 0 holds in S0 and S1; so S1 is the complete state. The parent state is S3. From S1 to S3 only x and y change. Serializable fails because S3 has x = 2. Snapshot isolation passes because T writes only z. Read committed passes because each read has a read state.">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="32" font-size="17" font-weight="600" fill="#1f1e1d" text-anchor="start">Testing one transaction from the values it saw</text>
+<text x="20" y="54" font-size="12" font-weight="400" fill="#6b6a66" text-anchor="start">T reads x = 1, reads y = 0, and writes z = 1. It commits after S3, creating S4.</text>
+<rect x="270" y="76" width="150" height="96" rx="8" fill="#ffffff" stroke="#e6e4df" stroke-width="1.2"/>
+<text x="345.0" y="100" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="middle">S0</text>
+<text x="345.0" y="124" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">x = 0</text>
+<text x="345.0" y="141" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">y = 0</text>
+<text x="345.0" y="158" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">z = 0</text>
+<rect x="434" y="76" width="150" height="96" rx="8" fill="#ffffff" stroke="#e6e4df" stroke-width="1.2"/>
+<text x="509.0" y="100" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="middle">S1</text>
+<text x="509.0" y="124" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">x = 1</text>
+<text x="509.0" y="141" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">y = 0</text>
+<text x="509.0" y="158" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">z = 0</text>
+<rect x="598" y="76" width="150" height="96" rx="8" fill="#ffffff" stroke="#e6e4df" stroke-width="1.2"/>
+<text x="673.0" y="100" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="middle">S2</text>
+<text x="673.0" y="124" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">x = 1</text>
+<text x="673.0" y="141" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">y = 1</text>
+<text x="673.0" y="158" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">z = 0</text>
+<rect x="762" y="76" width="150" height="96" rx="8" fill="#ffffff" stroke="#e6e4df" stroke-width="1.2"/>
+<text x="837.0" y="100" font-size="14" font-weight="600" fill="#1f1e1d" text-anchor="middle">S3</text>
+<text x="837.0" y="124" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">x = 2</text>
+<text x="837.0" y="141" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">y = 1</text>
+<text x="837.0" y="158" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">z = 0</text>
+<rect x="926" y="76" width="150" height="96" rx="8" fill="#ece9f8" stroke="#7b4fc9" stroke-width="1.2"/>
+<text x="1001.0" y="100" font-size="14" font-weight="600" fill="#4a2f8a" text-anchor="middle">S4</text>
+<text x="1001.0" y="124" font-size="12.5" font-weight="400" fill="#4a2f8a" text-anchor="middle">x = 2</text>
+<text x="1001.0" y="141" font-size="12.5" font-weight="400" fill="#4a2f8a" text-anchor="middle">y = 1</text>
+<text x="1001.0" y="158" font-size="12.5" font-weight="400" fill="#4a2f8a" text-anchor="middle">z = 1 (by T)</text>
+<text x="20" y="215" font-size="13" font-weight="400" fill="#1f1e1d" text-anchor="start">1. Read states of r(x) = 1</text>
+<rect x="434" y="196" width="314" height="28" rx="6" fill="#e3eef9" stroke="#2f6fd6" stroke-width="1.2"/>
+<text x="591.0" y="214.5" font-size="11.5" font-weight="400" fill="#1d4f86" text-anchor="middle">states that hold x = 1</text>
+<text x="20" y="257" font-size="13" font-weight="400" fill="#1f1e1d" text-anchor="start">1. Read states of r(y) = 0</text>
+<rect x="270" y="238" width="314" height="28" rx="6" fill="#e3eef9" stroke="#2f6fd6" stroke-width="1.2"/>
+<text x="427.0" y="256.5" font-size="11.5" font-weight="400" fill="#1d4f86" text-anchor="middle">states that hold y = 0</text>
+<text x="20" y="299" font-size="13" font-weight="400" fill="#1f1e1d" text-anchor="start">2. Complete state</text>
+<rect x="434" y="280" width="150" height="28" rx="6" fill="#e3eef9" stroke="#2f6fd6" stroke-width="1.2"/>
+<text x="509.0" y="298.5" font-size="11.5" font-weight="400" fill="#1d4f86" text-anchor="middle">holds both values</text>
+<text x="20" y="341" font-size="13" font-weight="400" fill="#1f1e1d" text-anchor="start">3. Parent state</text>
+<rect x="762" y="322" width="150" height="28" rx="6" fill="#ece9f8" stroke="#7b4fc9" stroke-width="1.2"/>
+<text x="837.0" y="340.5" font-size="11.5" font-weight="400" fill="#4a2f8a" text-anchor="middle">T's commit applies here</text>
+<text x="20" y="383" font-size="13" font-weight="400" fill="#1f1e1d" text-anchor="start">4. Changed from S1 to S3</text>
+<rect x="509.0" y="364" width="328.0" height="28" rx="6" fill="#f7f6f3" stroke="#e6e4df" stroke-width="1.2"/>
+<text x="673.0" y="382.5" font-size="11.5" font-weight="400" fill="#1f1e1d" text-anchor="middle">x and y change; T writes only z</text>
+<rect x="20.0" y="424" width="341.3333333333333" height="60" rx="8" fill="#f8e4e2" stroke="#b23b33" stroke-width="1.2"/>
+<text x="190.66666666666666" y="449" font-size="14" font-weight="600" fill="#7f231d" text-anchor="middle">Serializable: fails</text>
+<text x="190.66666666666666" y="468" font-size="11.5" font-weight="400" fill="#7f231d" text-anchor="middle">the parent S3 has x = 2, but T read x = 1</text>
+<rect x="377.3333333333333" y="424" width="341.3333333333333" height="60" rx="8" fill="#e3eef9" stroke="#2f6fd6" stroke-width="1.2"/>
+<text x="548.0" y="449" font-size="14" font-weight="600" fill="#1d4f86" text-anchor="middle">Snapshot isolation: passes</text>
+<text x="548.0" y="468" font-size="11.5" font-weight="400" fill="#1d4f86" text-anchor="middle">S1 is complete, and nothing T writes changes after it</text>
+<rect x="734.6666666666666" y="424" width="341.3333333333333" height="60" rx="8" fill="#e3eef9" stroke="#2f6fd6" stroke-width="1.2"/>
+<text x="905.3333333333333" y="449" font-size="14" font-weight="600" fill="#1d4f86" text-anchor="middle">Read committed: passes</text>
+<text x="905.3333333333333" y="468" font-size="11.5" font-weight="400" fill="#1d4f86" text-anchor="middle">each read has some read state</text>
+</svg>

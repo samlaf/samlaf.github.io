@@ -89,7 +89,7 @@ How to read it:
 - **Rows are the ladder above.** Real time, your own order, any prefix. "Any prefix" is the row with no constraint.
 - **The columns give up one total order in different ways.** Each column to the right keeps less of it. The *scope* shrinks to one order per object. *Agreement* splits into one order per observer, held together only by causality or program order. Last, the order disappears, and at most a transaction's writes become visible all at once (monotonic atomic view, [RAMP][ramp]).
 - **The left side is "single operation," not "single object."** Sequential consistency spans many objects; each operation touches one. That's why linearizability's locality is a real result. With real time, the per-object orders tie together, so the per-object cell collapses into one total order. Without real time, they can disagree, so coherence is a separate, weaker model than sequential.
-- **"Writes ordered, reads float" covers two cases.** In snapshot isolation, writes are ordered by commit, and reads float back to the snapshot at the start. That gap is what lets write skew through (Adya's G2, cycles of read-write edges). In a regular register ([Lamport 1986][lamport-ipc]), writes are ordered and respect real time, but each read may return the last finished write or any write it overlaps. So two reads in a row can see the new value, then the old one. ABD without the write-back gives a regular register. Real time does not force one order of reads. x86-TSO sits in the session row of this column, as a loose analogy.[^tso]
+- **"Writes ordered, reads float" covers two cases.** In snapshot isolation, writes are ordered by commit, and reads float back to the snapshot at the start ([read points](#defined-from-the-clients-side)). That gap is what lets write skew through (Adya's G2, cycles of read-write edges). In a regular register ([Lamport 1986][lamport-ipc]), writes are ordered and respect real time, but each read may return the last finished write or any write it overlaps. So two reads in a row can see the new value, then the old one. ABD without the write-back gives a regular register. Real time does not force one order of reads. x86-TSO sits in the session row of this column, as a loose analogy.[^tso]
 - **Serializable and sequential sit in different rows.** Plain serializability ignores session order: a client's second transaction can be serialized before its first, so a client can miss its own write. The transactional counterpart of sequential is strong session serializable.
 - **Single-operation models get session order almost for free.** Causality includes program order by definition. So every single-operation model sits in the top two rows, except eventual consistency, which promises only convergence. Only transactional models drop session order altogether. That's why plain serializable feels oddly weak next to sequential.
 - **Up and left is stronger, with exceptions.** Repeatable read sits left of snapshot isolation, but the two are incomparable: repeatable read allows phantoms, and snapshot isolation allows write skew. So the grid has no arrows.
@@ -122,8 +122,42 @@ Strong write and strong partition serializable mix rows: they use one row for so
 
 - [Vogels][vogels-ec] (2007) splits consistency in two. *Client-side* consistency is what an observer sees: strong, weak, or eventual, plus session guarantees such as read-your-writes, monotonic reads, and monotonic writes. *Server-side* consistency is how updates flow: N replicas, a write quorum W, a read quorum R, and strong consistency when W + R > N.
 - [Crooks, Pu, Alvisi, and Clement][crooks-seeing] (PODC 2017) do the same for isolation. Adya defines each level by a history of low-level reads and writes, which clients never see. Crooks et al. define it by *read states*: the states of the store that a transaction could have read from. Each level becomes a test on those states, and they prove each test equivalent to Adya's definition.
-- The client's view makes write skew obvious. Serializability makes each transaction read from the state just before it commits. Snapshot isolation lets both doctors read the same complete but stale state, so neither sees the other's write.
-- It also strips out implementation details. Several variants of snapshot isolation turn out to be the same level: parallel snapshot isolation equals Adya's PL-2+, and generalized snapshot isolation equals ANSI snapshot isolation. ANSI defines serializable as banning four phenomena, but that equivalence holds only for single-version, lock-based databases. That gap is why Oracle's SERIALIZABLE bans all four and still allows write skew.
+
+**Each level is a rule about read points.** Picture one total order of commits. Each commit moves the store from one state to the next. Every read comes from some state on that timeline, its *read point*. The levels differ only in how many read points a transaction may have, and where they may sit relative to its commit:
+
+![Four isolation levels as points on one timeline of commits S0 to S5. Each transaction commits between S3 and S4. Serializable reads at S3, just before its commit. Snapshot isolation reads at S1, with no conflicting commit between S1 and its commit. Read committed reads at S0, S2 and S3. Read uncommitted reads values between states, from writes that may never commit.](/assets/agreement-series/read-points.svg)
+
+| Level | Points | Where reads may come from |
+| --- | --- | --- |
+| Serializable | 1 | the state just before the commit, called the *parent state* |
+| Snapshot isolation | 2 | one earlier state, as long as no transaction that writes the same objects commits between it and the commit |
+| Read committed | n + 1 | any committed state before the commit, possibly a different one for each read |
+| Read uncommitted | unconstrained | anywhere, including writes that never commit |
+
+- Serializable is snapshot isolation with the two points merged. Each transaction then seems to happen at one instant.
+- Snapshot isolation's extra rule is first-committer-wins. Without it, two transactions could read the same state, write the same key, and both commit. One write would be lost.
+- Write skew lives in the gap between the two points. Both doctors read the same state, both commit later, and neither sees the other's write. They write different rows, so the rule never fires.
+- Snapshot isolation does have a total order: the order of commits. What it lacks is an order in which each transaction happens at one point. That is the order the Hasse diagram's "no single agreed total order" band means, and the grid's "writes ordered, reads float" column draws the same gap.
+- Nothing ties the read point to a clock. Crooks et al. show that ANSI snapshot isolation and generalized snapshot isolation, which lets the read point lag behind, are the same level. To pin the read point to the transaction's start is a consistency rule: strong SI, one row up in the grid.
+- Repeatable read and cursor stability fit the picture less neatly. They pin reads of particular items, not whole states. A predicate read can still pick up new rows, and those new rows are phantoms.
+
+**The tests start from values.** Read points are the intuition, but a client never sees them. It sees only the values it read. So Crooks et al. build each test from values. Take one transaction T that reads x = 1, reads y = 0, and writes z = 1, while x and y change around it:
+
+![A worked commit test. States S0 to S4; T reads x = 1, reads y = 0, writes z = 1, and creates S4. x = 1 holds in S1 and S2; y = 0 holds in S0 and S1; so S1 is the complete state. The parent state is S3. From S1 to S3 only x and y change. Serializable fails because S3 has x = 2. Snapshot isolation passes because T writes only z. Read committed passes because each read has a read state.](/assets/agreement-series/read-states.svg)
+
+1. **Read states.** For each read, find every state that holds the value read. x = 1 holds in S1 and S2. y = 0 holds in S0 and S1.
+2. **Complete state.** A state that holds every value T read could have served all its reads at once. Here that is S1, where the two sets overlap. If the sets didn't overlap, T saw a mix of states. Read committed allows that. Snapshot isolation doesn't.
+3. **Parent state.** This is the state T's commit applies to, here S3.
+4. **The tests** compare steps 2 and 3:
+   - Serializable needs the parent state to be complete. S3 has x = 2, but T read x = 1, so the test fails.
+   - Snapshot isolation needs some complete state where nothing T writes changes between it and the parent. From S1 to S3, only x and y change, and T writes only z. The test passes.
+   - Read committed needs only that each read has some read state. The test passes.
+
+Change T to write y instead of z, and snapshot isolation fails too. T would overwrite the y = 1 written after its snapshot, without ever seeing it. That is a lost update.
+
+A level holds if *some* commit order passes every transaction's test. T fails serializable here only because the figure fixes where T commits. Move T's commit to just after S1, and its parent state is complete. Nobody else reads z, so every other test still passes. The doctors are different. Each doctor's read rules out every place the other could commit, so no order passes.
+
+- The client's view also strips out implementation details. Several variants of snapshot isolation turn out to be the same level: parallel snapshot isolation equals Adya's PL-2+, and generalized snapshot isolation equals ANSI snapshot isolation. ANSI defines serializable as banning four phenomena, but that equivalence holds only for single-version, lock-based databases. That gap is why Oracle's SERIALIZABLE bans all four and still allows write skew.
 - This post takes the client's side throughout. Part 1 defines every level by what a client can observe. Part 2 asks which server-side mechanism each level costs. This split is between definition and mechanism. It is not the split between CAP and FLP, which is about the failure model (Part 2).
 
 ## Part 2: What each rung costs
@@ -275,6 +309,8 @@ Each level strictly contains the one before: linearizability ⊂ set-linearizabi
 - Find a stable link for Daudjee and Salem, "Lazy Database Replication with Snapshot Isolation" (VLDB 2006), and for Adya's thesis.
 - Weihl's recovery pairing: check whether *forward* commutativity goes with intentions lists and *backward* commutativity with undo logs, before naming them. Sources: the IEEE ToC paper and "The Impact of Recovery on Concurrency Control" (MIT/LCS). The DTIC copies sit behind a bot wall.
 - Check Adya's exact rule for snapshot isolation (G-SI) before saying which rw cycles it allows.
+- Check whether Crooks et al. give commit tests for repeatable read or cursor stability, before saying they "fit less neatly."
+- Check that Crooks et al.'s read committed test lets a later read come from an earlier state than a previous read. The read points figure draws them in increasing order.
 
 [cacm-hierarchy]: https://cacm.acm.org/research/a-linearizability-based-hierarchy-for-concurrent-specifications/ "A Linearizability-based Hierarchy for Concurrent Specifications"
 [jacm-interval]: https://dl.acm.org/doi/10.1145/3266457 "Unifying Concurrent Objects and Distributed Tasks: Interval-Linearizability"
