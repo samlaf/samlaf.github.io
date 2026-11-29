@@ -137,9 +137,11 @@ Steal needs an undo log only if a write overwrites the old value. The ARIES quad
 | An abort | Rolls back from the undo log | Leaves dead versions behind |
 | Who pays | Long-running readers, who rebuild old versions | Every table, in bloat and garbage collection |
 
-The undo log lives in ordinary pages that pass through the buffer pool, and redo protects them like any other page. So in these engines, the log beside the buffer pool holds only redo.
+![Where old row versions go: Postgres keeps them in the heap and checks pg_xact; InnoDB overwrites the row and keeps changed columns in undo pages. Both log only redo.](/assets/crash-recovery/04-undo-vs-in-place.svg)
 
-This is the third axis again, one level up. InnoDB writes rows in place and keeps the old value aside, like a page engine with an undo log. Postgres writes each new row version elsewhere, and a transaction's commit status decides which version counts, the way a root pointer decides which page counts. Its pages are written in place; its rows are not.
+In InnoDB, the delta storage of Wu et al. and the undo log of ARIES are the same records. They do three jobs: they rebuild old versions for readers with older snapshots, they roll back an abort, and, after redo, they roll back the transactions that a crash cut off. The undo log lives in ordinary pages that pass through the buffer pool, and redo protects them like any other page. So in these engines, the log beside the buffer pool holds only redo.
+
+This is the third axis again, one level up. InnoDB writes rows in place and keeps the old value aside, like a page engine with an undo log.[^bw-tree] Postgres writes each new row version elsewhere, and a transaction's commit status decides which version counts, the way a root pointer decides which page counts. Its pages are written in place; its rows are not.
 
 DSQL is MVCC too, but it never needs old versions to roll back, because uncommitted writes never leave the query processor.
 
@@ -171,6 +173,7 @@ Write in place, and the log covers the gap between what the disk holds and the l
 9. [Are You Sure You Want to Use MMAP in Your Database Management System?][crotty-mmap] — Crotty, Leis, and Pavlo, CIDR 2022; why the kernel makes a poor buffer pool
 10. [Memory-mapped I/O][sqlite-mmap] — SQLite docs; a read-only map, and copies before changes
 11. [An Empirical Evaluation of In-Memory Multi-Version Concurrency Control][wu-mvcc] — Wu et al., VLDB 2017; append-only versus delta version storage
+12. [The Bw-Tree: A B-tree for New Hardware Platforms][bw-tree] — Levandoski, Lomet, and Sengupta, ICDE 2013; delta chains and a mapping table instead of in-place page updates
 
 [harder-reuter]: https://dl.acm.org/doi/10.1145/289.291 "Principles of Transaction-Oriented Database Recovery"
 [lorie]: https://dl.acm.org/doi/10.1145/320521.320540 "Physical Integrity in a Large Segmented Database"
@@ -183,9 +186,12 @@ Write in place, and the log covers the gap between what the disk holds and the l
 [crotty-mmap]: https://vldb.org/cidrdb/papers/2022/p13-crotty.pdf "Are You Sure You Want to Use MMAP in Your Database Management System?"
 [sqlite-mmap]: https://www.sqlite.org/mmap.html "SQLite: Memory-Mapped I/O"
 [wu-mvcc]: https://www.vldb.org/pvldb/vol10/p781-Wu.pdf "An Empirical Evaluation of In-Memory Multi-Version Concurrency Control"
+[bw-tree]: https://doi.org/10.1109/ICDE.2013.6544834 "The Bw-Tree: A B-tree for New Hardware Platforms"
 
 ## Footnotes <!-- omit in toc -->
 
 [^rocksdb-steal]: This is RocksDB's default transaction policy, WriteCommitted, which holds a transaction's writes in a batch until commit. Its WritePrepared and WriteUnprepared policies let uncommitted writes into the memtable and files earlier, which is a form of steal.
 
 [^mmap-other]: I/O stalls: any access can fault on an evicted page and block, and `mmap` offers no asynchronous reads. Error handling: an I/O error arrives as a `SIGBUS` wherever the code touches mapped memory, and page checksums must be checked on every access, since the kernel may have reloaded the page. Speed: on fast NVMe drives, page-table contention, single-threaded eviction, and TLB shootdowns cap throughput.
+
+[^bw-tree]: The [Bw-tree][bw-tree] (Levandoski, Lomet, and Sengupta, ICDE 2013) also keeps a base plus a chain of deltas, but points them the other way. It never changes a page in place. To change a page, a thread puts a delta record in front of it that describes the new change, and installs it with one compare-and-swap on a mapping table from page IDs to addresses. A reader applies the deltas on top of the older base page, and consolidation later folds them into a new base. InnoDB's deltas say how to go back; the Bw-tree's say how to go forward. They also serve a different purpose: the Bw-tree keeps one version, and its deltas exist so that threads never latch a page. The mapping table acts as a root pointer for each page, so the Bw-tree writes elsewhere, one page at a time.

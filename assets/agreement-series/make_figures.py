@@ -461,8 +461,163 @@ def read_states():
     return svg(width, y + 80, label, "\n".join(body))
 
 
+# ---------------------------------------------------------------- two families
+
+ADYA = ("none", "#7b4fc9", "#4a2f8a")
+LOCK = ("none", "#2e8b57", "#1f6b41")
+SI = ("none", "#c25e00", "#8a4300")
+ANOMALY = "#b23b33"
+LOCK_BANNED = "#2f6fd6"
+NOT_SI = "#8a8781"
+
+
+def halo_text(x, y, s, size=12, weight=400, fill=INK, anchor="start"):
+    """Text with a white outline, so it stays legible where it crosses a box edge."""
+    return (
+        f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{fill}" '
+        f'text-anchor="{anchor}" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" '
+        f'paint-order="stroke">{escape(s)}</text>'
+    )
+
+
+def region(x0, y0, x1, y1, colors, dashed=False, width=1.4):
+    _, stroke, _ = colors
+    dash = ' stroke-dasharray="7 4"' if dashed else ""
+    return (f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" rx="8" '
+            f'fill="none" stroke="{stroke}" stroke-width="{width}"{dash}/>')
+
+
+def families():
+    """Berenson et al.'s locking levels inside Adya's levels, with snapshot isolation across.
+
+    The picture is one-dimensional along x. Each locking band k starts inside Adya box k
+    and to the left of box k + 1, so it sits inside its own box and sticks out of the next
+    stronger one. The bands end at staggered right edges inside PL-3, which leaves room for
+    serializable histories that each band bans. Snapshot isolation splits each column by y:
+    the dots it allows sit low, inside its box, and the rest sit high.
+    """
+    W, frame_top, frame_bottom = 1196, 72, 852
+    # Adya boxes: left edges, tops, bottoms, right edges.
+    adya = [
+        ("PL-1", "no G0", 36, 112, 836, 1164),
+        ("PL-2 (read committed)", "no G1", 210, 152, 826, 1154),
+        ("PL-2.99 (repeatable read)", "no G1, G2-item", 420, 192, 816, 1144),
+        ("PL-3 (serializable)", "no G1, G2 · conflict serializable", 586, 232, 806, 1134),
+    ]
+    # Locking bands: left, right, top, bottom.
+    lock = [
+        ("no P0", "locking read uncommitted", 52, 996, 272, 790),
+        ("no P0, P1", "locking read committed; strict", 226, 896, 284, 758),
+        ("no P0–P2", "locking repeatable read; rigorous", 436, 756, 296, 726),
+        ("no P0–P3", "locking serializable", 600, 740, 308, 694),
+    ]
+    si_box = (238, 480, 950, 646)
+
+    body = [
+        text(20, 32, "Two families of isolation levels", 17, 600, INK, "start"),
+        text(20, 54, "Green bands ban patterns in the order of events (Berenson et al.). "
+             "Purple boxes ban cycles of dependencies (Adya). Each band sits inside its box.",
+             12, 400, MUTED, "start"),
+        f'<rect x="16" y="{frame_top}" width="{W - 32}" height="{frame_bottom - frame_top}" '
+        f'rx="10" fill="none" stroke="{BAND_EDGE}" stroke-width="1.2"/>',
+        text(W - 28, frame_top + 22, "all histories", 12, 400, MUTED, "end"),
+    ]
+    for name, rule, x0, y0, y1, x1 in adya:
+        body.append(region(x0, y0, x1, y1, ADYA))
+    for name, sub, x0, x1, y0, y1 in lock:
+        body.append(region(x0, y0, x1, y1, LOCK))
+    body.append(region(*si_box, SI, dashed=True, width=1.6))
+
+    for name, rule, x0, y0, _, _ in adya:
+        body.append(halo_text(x0 + 12, y0 + 22, name, 12.5, 600, ADYA[2]))
+        body.append(halo_text(x0 + 12 + 6.9 * len(name) + 10, y0 + 22, rule, 12, 400,
+                              ADYA[2]))
+    for i, (name, sub, x0, _, _, y1) in enumerate(lock):
+        if i == len(lock) - 1:
+            # The innermost band is too narrow for one line.
+            body.append(halo_text(x0 + 12, y1 - 28, name, 11.5, 400, LOCK[2]))
+            body.append(halo_text(x0 + 12, y1 - 12, sub, 11.5, 400, LOCK[2]))
+        else:
+            body.append(halo_text(x0 + 12, y1 - 12, f"{name} · {sub}", 11.5, 400, LOCK[2]))
+    sx0, sy0, sx1, sy1 = si_box
+    body.append(halo_text(sx1 - 12, sy0 + 20, "snapshot isolation (PL-SI)", 12.5, 600,
+                          SI[2], "end"))
+    body.append(halo_text(sx1 - 12, sy0 + 36, "no G1, G-SI", 12, 400, SI[2], "end"))
+
+    def mark(x, y, color, label, sub=None):
+        out = [f'<circle cx="{x}" cy="{y}" r="5" fill="{color}"/>',
+               halo_text(x + 11, y + 4.5, label, 12.5, 400, INK)]
+        if sub:
+            out.append(halo_text(x + 11, y + 20, sub, 11, 400, MUTED))
+        return "\n".join(out)
+
+    marks = [
+        (36, 92, ANOMALY, "dirty write · G0, P0", None),
+        (64, 350, ANOMALY, "aborted read", "G1a, P1"),
+        (64, 400, ANOMALY, "intermediate read", "G1b, P1"),
+        (250, 340, ANOMALY, "lost update", "G2-item, P4"),
+        (250, 385, ANOMALY, "fuzzy read", "G2-item, P2"),
+        (250, 430, ANOMALY, "read skew", "G2-item, A5A"),
+        (448, 350, ANOMALY, "phantom", "G2, P3"),
+        (250, 520, ANOMALY, "write skew", "G2-item, A5B"),
+        (250, 575, ANOMALY, "read-only", "anomaly, G2-item"),
+        (612, 350, NOT_SI, "fresh read", "G-SIa"),
+        (906, 350, LOCK_BANNED, "H1′", "dirty read, P1"),
+        (764, 540, LOCK_BANNED, "H2′", "fuzzy read, P2"),
+        (1010, 350, LOCK_BANNED, "concurrent", "blind writes, P0"),
+    ]
+    for x, y, color, label, sub in marks:
+        body.append(mark(x, y, color, label, sub))
+
+    # The serial histories: inside every band, every box, and snapshot isolation.
+    body.append(f'<rect x="612" y="518" width="116" height="36" rx="6" fill="{BAND}" '
+                f'stroke="{MUTED}" stroke-width="1.2"/>')
+    body.append(text(670, 541, "serial", 13, 600, INK))
+
+    ly = frame_bottom + 30
+    items = [
+        (f'<line x1="20" y1="{ly}" x2="44" y2="{ly}" stroke="{ADYA[1]}" stroke-width="2"/>',
+         "Adya: no dependency cycles of a kind"),
+        (f'<line x1="20" y1="{ly}" x2="44" y2="{ly}" stroke="{LOCK[1]}" stroke-width="2"/>',
+         "locking: no event pattern of a kind"),
+        (f'<line x1="20" y1="{ly}" x2="44" y2="{ly}" stroke="{SI[1]}" stroke-width="2" '
+         'stroke-dasharray="7 4"/>', "snapshot isolation"),
+    ]
+    cx = 0
+    for shape, label in items:
+        body.append(f'<g transform="translate({cx} 0)">{shape}</g>')
+        body.append(text(54 + cx, ly + 4, label, 12, 400, MUTED, "start"))
+        cx += 54 + 6.6 * len(label) + 36
+    ly2 = ly + 26
+    dots = [(ANOMALY, "anomaly"), (LOCK_BANNED, "serializable, but banned by a locking level"),
+            (NOT_SI, "serializable, but not snapshot isolation")]
+    cx = 0
+    for color, label in dots:
+        body.append(f'<circle cx="{32 + cx}" cy="{ly2}" r="5" fill="{color}"/>')
+        body.append(text(54 + cx, ly2 + 4, label, 12, 400, MUTED, "start"))
+        cx += 54 + 6.6 * len(label) + 36
+
+    label = (
+        "Two nested families of isolation levels. Adya's levels, drawn as purple boxes: PL-1 "
+        "bans G0, PL-2 bans G1, PL-2.99 also bans G2-item, PL-3 also bans G2. Berenson et "
+        "al.'s locking levels, drawn as green bands: no P0, then no P0 and P1, then no P0 to "
+        "P2, then no P0 to P3. The second band is BHG's strict, the third is rigorous, and PL-3 "
+        "is conflict serializable. Each band sits inside the Adya box of the same name and sticks "
+        "out of the next stronger box. Dirty write lies outside both families. Aborted and "
+        "intermediate reads lie in the first band, outside PL-2. Lost update, fuzzy read and "
+        "read skew lie in the second band, outside PL-2.99 and outside snapshot isolation. "
+        "Phantom lies in the third band, outside PL-3. Snapshot isolation, a dashed box, lies "
+        "inside PL-2 and crosses PL-2.99 and PL-3: it contains write skew, the read-only "
+        "anomaly, H2′ and the serial histories, but not fresh read. Inside PL-3 but outside "
+        "the bands: H1′, outside the second band; H2′, outside the third; concurrent blind "
+        "writes, outside every band."
+    )
+    return svg(W, ly2 + 22, label, "\n".join(body))
+
+
 if __name__ == "__main__":
     (OUT / "consistency-grid.svg").write_text(grid())
     (OUT / "consistency-hasse.svg").write_text(hasse())
     (OUT / "read-points.svg").write_text(read_points())
     (OUT / "read-states.svg").write_text(read_states())
+    (OUT / "isolation-families.svg").write_text(families())

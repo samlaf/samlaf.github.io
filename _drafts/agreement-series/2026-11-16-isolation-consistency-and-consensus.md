@@ -147,6 +147,36 @@ The table lines up the three heirs for each level. Read it down the columns, not
 
 [^g1]: G1 includes G0: G1c, a cycle of write-write and write-read edges, covers G0's cycles of write-write edges alone. So every level from read committed up also forbids G0.
 
+The picture puts the first two columns on one page. Each green band bans a pattern in the order of events, so it is what a lock scheduler lets through. Each purple box bans a kind of dependency cycle. Every band sits inside the box of the same level, and sticks out of the next stronger box. The gap between band and box is Adya's case: H1′ and H2′, from [Adya, Liskov, and O'Neil][adya-generalized] (ICDE 2000), are serializable, but the locking levels ban them.
+
+![Two nested families of isolation levels. Adya's levels, drawn as purple boxes: PL-1 bans G0, PL-2 bans G1, PL-2.99 also bans G2-item, PL-3 also bans G2. Berenson et al.'s locking levels, drawn as green bands: no P0, then no P0 and P1, then no P0 to P2, then no P0 to P3. The second band is BHG's strict, the third is rigorous, and PL-3 is conflict serializable. Each band sits inside the Adya box of the same name and sticks out of the next stronger box. Dirty write lies outside both families. Aborted and intermediate reads lie in the first band, outside PL-2. Lost update, fuzzy read and read skew lie in the second band, outside PL-2.99 and outside snapshot isolation. Phantom lies in the third band, outside PL-3. Snapshot isolation, a dashed box, lies inside PL-2 and crosses PL-2.99 and PL-3: it contains write skew, the read-only anomaly, H2′ and the serial histories, but not fresh read. Inside PL-3 but outside the bands: H1′, outside the second band; H2′, outside the third; concurrent blind writes, outside every band.](/assets/agreement-series/isolation-families.svg)
+
+Each history names the version it reads: `r1(x0)` reads the initial x, and `w2(x2)` writes T2's version.
+
+| Dot | History | Why it sits there |
+| --- | --- | --- |
+| dirty write | `w1(x1) w2(x2) w2(y2) w1(y1) c1 c2` | the writes to x and y go in opposite orders, a write cycle (G0) |
+| aborted read | `w1(x1) r2(x1) c2 a1` | T2 commits after reading a write that never commits (G1a). Adya's G1a is where recoverability lives. |
+| intermediate read | `w1(x1.1) r2(x1.1) w1(x1.2) c1 c2` | T2 reads a version that T1 later overwrites (G1b) |
+| lost update | `r1(x0) r2(x0) w2(x2) c2 w1(x1) c1` | T1 overwrites x without seeing T2's write |
+| fuzzy read | `r1(x0) w2(x2) c2 r1(x2) c1` | T1 reads x twice and gets two values |
+| read skew | `r1(x0) w2(x2) w2(y2) c2 r1(y2) c1` | T1 sees x from before T2, and y from after |
+| phantom | `r1(P: x0, y0) w2(z2) w2(sum2) c2 r1(sum2) c1` | T2 inserts z, which matches T1's predicate P. Only the predicate edge closes the cycle, so it is G2 but not G2-item. |
+| write skew | `r1(x0) r1(y0) r2(x0) r2(y0) w1(x1) w2(y2) c1 c2` | the doctors: two anti-dependencies, and no write-write conflict for snapshot isolation to catch |
+| read-only anomaly | `r2(x0) r2(y0) r1(y0) w1(y1) c1 r3(x0) r3(y1) c3 w2(x2) c2` | T1 and T2 alone are serializable. The read-only T3 sees a state that no serial order produces (Fekete, O'Neil, and O'Neil, 2004). |
+| H1′ | `r1(x0) w1(x1) r1(y0) w1(y1) r2(x1) r2(y1) c1 c2` | a dirty read, serializable as T1, T2 |
+| H2′ | `r2(x0) r1(x0) w1(x1) r1(y0) r2(y0) w1(y1) c2 c1` | the fuzzy-read pattern, serializable as T2, T1 |
+| concurrent blind writes | `r1(x0) r2(x0) w1(z1) w2(z2) c1 c2` | serializable, but two concurrent transactions write z, so first-committer-wins rejects one |
+| fresh read | `r1(y0) w2(x2) c2 r1(x2) c1` | serializable as T2, T1, and every locking level allows it. But T1's snapshot starts before T2 commits, and T1 still reads x2 (G-SIa). |
+
+- Snapshot isolation crosses PL-3 in both directions. Adya's thesis says so outright: snapshot isolation "is incomparable with PL-3." Write skew is snapshot isolation, but not serializable. Fresh read and concurrent blind writes are serializable, but not snapshot isolation.
+- The second direction rests on one choice. Adya records each transaction's start point in the history, just as he records the version order. Fix the start point, and some serializable histories fail. Let it move freely, as Crooks et al.'s read states and Jepsen's generalized snapshot isolation do, and every serializable history passes. Snapshot isolation is then strictly weaker than serializable, which is what the Hasse diagram draws.
+- Adya's snapshot isolation also lets a transaction read uncommitted data, as long as G1 holds and the start points fit. That is why its box leaves the locking read committed band.
+- The bands judge the order of events in one copy of each object. The boxes take any version order. A single-version history is the case where only one version is visible at a time, so both families judge the same histories.
+- Three of BHG's names land on lines already drawn. Strict is the "no P0, P1" band, rigorous is the "no P0–P2" band, and PL-3 is conflict serializability.
+- Recoverable and cascadeless are left out on purpose. They say when a transaction may commit, not what a committed transaction saw. Adya judges only committed transactions, and keeps only the part that changes what they saw: G1a, a committed transaction that read a write that was aborted. Cascadeless means no P1, and Adya argues that an engine may let a transaction read uncommitted data, as long as it aborts the reader when the writer aborts. H1′ is such a history. Recoverable is what an engine does to avoid G1a when it can't yet tell whether a writer will commit: it holds the reader's commit until the writer commits. That is a duty of the implementation, not an isolation level. Both still matter for engines and for crash recovery. Link the recovery post, which doesn't cover them yet.
+- View serializable and multiversion view serializable (MVSR) are left out too. MVSR asks whether *some* version order makes the history serializable ([Weikum and Vossen][weikum-vossen-mv], Theorem 5.4). Adya takes the version order that the system chose. So PL-3 is a little narrower than MVSR, and the difference shows only in edge cases with blind writes.
+
 ### Defined from the client's side
 
 - [Vogels][vogels-ec] (2007) splits consistency in two. *Client-side* consistency is what an observer sees: strong, weak, or eventual, plus session guarantees such as read-your-writes, monotonic reads, and monotonic writes. *Server-side* consistency is how updates flow: N replicas, a write quorum W, a read quorum R, and strong consistency when W + R > N.
@@ -340,8 +370,6 @@ Each level strictly contains the one before: linearizability ⊂ set-linearizabi
 - Check the grid's placement of cursor stability (one order per object, roughly) and of PSI (one order per observer, with session order).
 - Find a stable link for Daudjee and Salem, "Lazy Database Replication with Snapshot Isolation" (VLDB 2006), and for Adya's thesis.
 - Weihl's recovery pairing: check whether *forward* commutativity goes with intentions lists and *backward* commutativity with undo logs, before naming them. Sources: the IEEE ToC paper and "The Impact of Recovery on Concurrency Control" (MIT/LCS). The DTIC copies sit behind a bot wall.
-- Check Adya's exact rule for snapshot isolation (G-SI) before saying which rw cycles it allows.
-- Check the Adya column of the table in "From schedules to read states" against Adya's thesis or Adya, Liskov, and O'Neil (ICDE 2000): PL-1, PL-2, PL-CS, PL-2.99, PL-SI, and PL-3.
 - Check whether Crooks et al. give commit tests for repeatable read or cursor stability, before saying they "fit less neatly."
 - Check that Crooks et al.'s read committed test lets a later read come from an earlier state than a previous read. The read points figure draws them in increasing order.
 
@@ -370,6 +398,8 @@ Each level strictly contains the one before: linearizability ⊂ set-linearizabi
 [etcd-guarantees]: https://etcd.io/docs/v3.5/learning/api_guarantees/ "etcd API guarantees"
 [vogels-ec]: https://www.allthingsdistributed.com/2007/12/eventually_consistent.html "Eventually Consistent"
 [crooks-seeing]: https://www.cs.cornell.edu/lorenzo/papers/Crooks17Seeing.pdf "Seeing is Believing: A Client-Centric Specification of Database Isolation"
+[weikum-vossen-mv]: https://db.in.tum.de/teaching/ss19/transactions/pdf/chapter5.pdf "Transactional Information Systems, Chapter 5: Multiversion Concurrency Control (slides)"
+[adya-generalized]: https://www.cs.cmu.edu/~15721-f24/papers/Generalized_Isolation_Levels_Definitions.pdf "Generalized Isolation Level Definitions"
 [generic-consensus]: https://gsd.di.uminho.pt/teaching/DC/2009/papers/GS98.pdf "The Generic Consensus Service"
 [cac]: https://www.cs.utexas.edu/~dahlin/papers/cac-tr.pdf "Consistency, Availability, and Convergence"
 [viotti-vukolic]: https://dl.acm.org/doi/10.1145/2926965 "Consistency in Non-Transactional Distributed Storage Systems"

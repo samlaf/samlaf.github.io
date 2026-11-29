@@ -132,20 +132,23 @@ Versions don't help here. Wu et al. leave ranges out of their study for this rea
 
 ## How does the engine check?
 
-Once the engine knows what to watch, it needs a way to catch a conflict. There are four:
+Once the engine knows what to watch, it needs a way to catch a conflict. There are four, plus a way to avoid checking at all. Each works whether or not the engine keeps versions:
 
-| Mechanism | When the order is fixed | How it catches a conflict | Examples |
-| --- | --- | --- | --- |
-| Locks (2PL) | as transactions take their locks | the second access waits, and a deadlock aborts someone | InnoDB's locking reads, SQL Server, System R |
-| Timestamps (TO) | at the start, by timestamp | a write aborts if a transaction with a later timestamp already read the item | MVTO in Wu et al.; CockroachDB's timestamp cache, in a distributed form |
-| Validation (OCC) | at commit | at commit, the transaction checks that nothing it read has changed | Silo, Hekaton, RocksDB's optimistic transactions |
-| Dependency graph | never written down: it only ensures that some order exists | it tracks read-write edges between concurrent transactions, and aborts when they could form a cycle | Postgres `SERIALIZABLE` (SSI) |
+| Mechanism | When the order is fixed | How it catches a conflict | Examples: keeps nothing | Examples: keeps versions |
+| --- | --- | --- | --- | --- |
+| Locks (2PL) | as transactions take their locks | the second access waits, and a deadlock aborts someone | System R, SQL Server by default | InnoDB `SERIALIZABLE`; Postgres's write locks |
+| Timestamps (TO) | at the start, by timestamp | a write aborts if a transaction with a later timestamp already read the item | basic TO, in textbooks | MVTO in Wu et al.; CockroachDB's timestamp cache, in a distributed form |
+| Validation (OCC) | at commit | at commit, the transaction checks that nothing it read has changed | Silo | Hekaton, RocksDB optimistic transactions |
+| Dependency graph | never written down: it only ensures that some order exists | it tracks read-write edges between concurrent transactions, and aborts when they could form a cycle | graph testing, in textbooks | Postgres `SERIALIZABLE` (SSI) |
+| One writer at a time\* | by arrival | nothing to catch: writes never overlap | H-Store, VoltDB, Redis | LMDB |
+
+\* One writer at a time isn't a way to check for conflicts. It makes checking unnecessary: two writes can't conflict if they never overlap. H-Store and Redis run one transaction at a time. LMDB lets readers run beside its one writer, on the old pages.
 
 [Making reads go brrrr](/programming/making-reads-go-brr.html#serializable-yes) follows the same four, plus Calvin's deterministic order, through distributed systems, and asks what each one costs a read.
 
-The mechanism is mostly independent of the other two answers. InnoDB and Silo both protect ranges, one with gap locks, the other with leaf counters, but one locks and the other validates. The independence has limits, though:
+The mechanism is mostly independent of the other two answers. Every mechanism appears in both example columns, at least in textbooks. InnoDB and Silo both protect ranges, one with gap locks, the other with leaf counters, but one locks and the other validates. The independence has limits, though:
 
-- **Some mechanisms need versions.** A timestamp protocol over versions lets a late reader read an older version instead of aborting. The dependency graph of serializable snapshot isolation (SSI) runs on top of snapshots, so it needs versions too.
+- **Some mechanisms gain from versions, and SSI needs them.** A timestamp protocol over versions lets a late reader read an older version instead of aborting. The dependency graph of serializable snapshot isolation (SSI) runs on top of snapshots, so it needs them.
 - **A single writer collapses all three.** LMDB versions pages, but it lets only one write transaction run at a time. Its unit is the whole database, and its mechanism is one mutex.
 
 ## One trade-off, three prices

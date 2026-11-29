@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="470" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" viewBox="0 0 760 470" role="img" aria-label="Where old row versions go, while uncommitted transaction 15 updates a row that transactions 10 and 12 wrote. Postgres keeps all three versions in the heap page, linked old to new, and pg_xact records which transactions committed, so readers skip v3. InnoDB keeps only v3 in the clustered index page; its roll pointer leads to undo records holding the changed columns of v2, then v1. The undo records live in ordinary pages. Both engines log only redo. If 15 aborts, Postgres leaves v3 dead until VACUUM, and InnoDB copies v2 back from undo." font-size="13">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f1e1d"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="19" y="30" font-size="15" font-weight="600" fill="#1f1e1d">Where old row versions go</text>
+<text x="19" y="50" font-size="11.5" fill="#6b6a66">Transaction 15 updates a row that transactions 10 and 12 wrote. It has not committed yet.</text>
+
+<!-- Left panel: Postgres -->
+<rect x="15" y="70" width="355" height="380" rx="6" fill="#ffffff" stroke="#d9d7d0"/>
+<text x="192.5" y="96" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1e1d">Postgres</text>
+<text x="192.5" y="112" text-anchor="middle" font-size="11" fill="#6b6a66">old versions stay in the table</text>
+
+<rect x="35" y="128" width="315" height="96" rx="4" fill="#f7f6f3" stroke="#d9d7d0"/>
+<text x="47" y="146" font-size="12" font-weight="600" fill="#1f1e1d">Heap page</text>
+<text x="117" y="146" font-size="11" fill="#6b6a66">all versions, side by side</text>
+<rect x="50" y="156" width="80" height="36" rx="4" fill="#f1f0ec" stroke="#b8b5ae"/>
+<text x="90" y="172" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f1e1d">v1</text>
+<text x="90" y="186" text-anchor="middle" font-size="10.5" fill="#6b6a66">xmin 10</text>
+<rect x="150" y="156" width="80" height="36" rx="4" fill="#f1f0ec" stroke="#b8b5ae"/>
+<text x="190" y="172" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f1e1d">v2</text>
+<text x="190" y="186" text-anchor="middle" font-size="10.5" fill="#6b6a66">xmin 12</text>
+<rect x="250" y="156" width="80" height="36" rx="4" fill="#e3eef9" stroke="#2f6fb3"/>
+<text x="290" y="172" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1d4f86">v3</text>
+<text x="290" y="186" text-anchor="middle" font-size="10.5" fill="#1d4f86">xmin 15</text>
+<line x1="130" y1="174" x2="148" y2="174" stroke="#1f1e1d" stroke-width="1.25" marker-end="url(#arr)"/>
+<line x1="230" y1="174" x2="248" y2="174" stroke="#1f1e1d" stroke-width="1.25" marker-end="url(#arr)"/>
+<text x="47" y="212" font-size="10.5" fill="#6b6a66">t_ctid links each version to the next, old → new</text>
+
+<rect x="35" y="240" width="315" height="96" rx="4" fill="#f7f6f3" stroke="#d9d7d0"/>
+<text x="47" y="258" font-size="12" font-weight="600" fill="#1f1e1d">pg_xact</text>
+<text x="101" y="258" font-size="11" fill="#6b6a66">commit status of each transaction</text>
+<rect x="47" y="268" width="92" height="36" rx="4" fill="#f1f0ec" stroke="#b8b5ae"/>
+<text x="93" y="284" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f1e1d">10</text>
+<text x="93" y="298" text-anchor="middle" font-size="10.5" fill="#6b6a66">committed</text>
+<rect x="145" y="268" width="92" height="36" rx="4" fill="#f1f0ec" stroke="#b8b5ae"/>
+<text x="191" y="284" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f1e1d">12</text>
+<text x="191" y="298" text-anchor="middle" font-size="10.5" fill="#6b6a66">committed</text>
+<rect x="243" y="268" width="92" height="36" rx="4" fill="#e3eef9" stroke="#2f6fb3"/>
+<text x="289" y="284" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1d4f86">15</text>
+<text x="289" y="298" text-anchor="middle" font-size="10.5" fill="#1d4f86">running</text>
+<text x="47" y="326" font-size="10.5" fill="#6b6a66">readers skip versions whose writer has not committed</text>
+
+<rect x="35" y="352" width="315" height="40" rx="4" fill="#fdf3e1" stroke="#c98a1c"/>
+<text x="192.5" y="368" text-anchor="middle" font-size="12" font-weight="600" fill="#7a4f05">WAL: redo only</text>
+<text x="192.5" y="383" text-anchor="middle" font-size="10.5" fill="#7a4f05">covers heap pages and commit status</text>
+
+<text x="30" y="416" font-size="11.5" fill="#1f1e1d"><tspan font-weight="600">If 15 aborts:</tspan> v3 stays as a dead version</text>
+<text x="30" y="432" font-size="11.5" fill="#1f1e1d">until VACUUM removes it.</text>
+
+<!-- Right panel: InnoDB -->
+<rect x="385" y="70" width="360" height="380" rx="6" fill="#ffffff" stroke="#d9d7d0"/>
+<text x="565" y="96" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1e1d">InnoDB</text>
+<text x="565" y="112" text-anchor="middle" font-size="11" fill="#6b6a66">the row is overwritten; old values go to undo</text>
+
+<rect x="405" y="128" width="320" height="96" rx="4" fill="#f7f6f3" stroke="#d9d7d0"/>
+<text x="417" y="146" font-size="12" font-weight="600" fill="#1f1e1d">Clustered index page</text>
+<text x="548" y="146" font-size="11" fill="#6b6a66">newest version only</text>
+<rect x="420" y="156" width="290" height="36" rx="4" fill="#e3eef9" stroke="#2f6fb3"/>
+<text x="565" y="179" text-anchor="middle" font-size="11.5" fill="#1d4f86"><tspan font-weight="600">v3</tspan> · trx_id 15 · roll_ptr</text>
+<text x="417" y="212" font-size="10.5" fill="#6b6a66">the update overwrote v2 in place</text>
+
+<rect x="405" y="240" width="320" height="96" rx="4" fill="#f7f6f3" stroke="#d9d7d0"/>
+<text x="417" y="258" font-size="12" font-weight="600" fill="#1f1e1d">Undo pages</text>
+<text x="489" y="258" font-size="11" fill="#6b6a66">ordinary pages, in the buffer pool</text>
+<rect x="420" y="268" width="130" height="36" rx="4" fill="#f1f0ec" stroke="#b8b5ae"/>
+<text x="485" y="284" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f1e1d">Δ v1</text>
+<text x="485" y="298" text-anchor="middle" font-size="10.5" fill="#6b6a66">trx_id 10</text>
+<rect x="580" y="268" width="130" height="36" rx="4" fill="#f1f0ec" stroke="#b8b5ae"/>
+<text x="645" y="284" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f1e1d">Δ v2</text>
+<text x="645" y="298" text-anchor="middle" font-size="10.5" fill="#6b6a66">trx_id 12 · roll_ptr</text>
+<line x1="692" y1="192" x2="692" y2="266" stroke="#1f1e1d" stroke-width="1.25" marker-end="url(#arr)"/>
+<line x1="580" y1="286" x2="552" y2="286" stroke="#1f1e1d" stroke-width="1.25" marker-end="url(#arr)"/>
+<text x="417" y="326" font-size="10.5" fill="#6b6a66">each record holds only the columns that changed</text>
+
+<rect x="405" y="352" width="320" height="40" rx="4" fill="#fdf3e1" stroke="#c98a1c"/>
+<text x="565" y="368" text-anchor="middle" font-size="12" font-weight="600" fill="#7a4f05">Redo log: redo only</text>
+<text x="565" y="383" text-anchor="middle" font-size="10.5" fill="#7a4f05">covers index pages and undo pages alike</text>
+
+<text x="400" y="416" font-size="11.5" fill="#1f1e1d"><tspan font-weight="600">If 15 aborts:</tspan> the undo record copies v2</text>
+<text x="400" y="432" font-size="11.5" fill="#1f1e1d">back over the row.</text>
+</svg>

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1196" height="930" viewBox="0 0 1196 930" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Two nested families of isolation levels. Adya's levels, drawn as purple boxes: PL-1 bans G0, PL-2 bans G1, PL-2.99 also bans G2-item, PL-3 also bans G2. Berenson et al.'s locking levels, drawn as green bands: no P0, then no P0 and P1, then no P0 to P2, then no P0 to P3. The second band is BHG's strict, the third is rigorous, and PL-3 is conflict serializable. Each band sits inside the Adya box of the same name and sticks out of the next stronger box. Dirty write lies outside both families. Aborted and intermediate reads lie in the first band, outside PL-2. Lost update, fuzzy read and read skew lie in the second band, outside PL-2.99 and outside snapshot isolation. Phantom lies in the third band, outside PL-3. Snapshot isolation, a dashed box, lies inside PL-2 and crosses PL-2.99 and PL-3: it contains write skew, the read-only anomaly, H2′ and the serial histories, but not fresh read. Inside PL-3 but outside the bands: H1′, outside the second band; H2′, outside the third; concurrent blind writes, outside every band.">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="32" font-size="17" font-weight="600" fill="#1f1e1d" text-anchor="start">Two families of isolation levels</text>
+<text x="20" y="54" font-size="12" font-weight="400" fill="#6b6a66" text-anchor="start">Green bands ban patterns in the order of events (Berenson et al.). Purple boxes ban cycles of dependencies (Adya). Each band sits inside its box.</text>
+<rect x="16" y="72" width="1164" height="780" rx="10" fill="none" stroke="#e6e4df" stroke-width="1.2"/>
+<text x="1168" y="94" font-size="12" font-weight="400" fill="#6b6a66" text-anchor="end">all histories</text>
+<rect x="36" y="112" width="1128" height="724" rx="8" fill="none" stroke="#7b4fc9" stroke-width="1.4"/>
+<rect x="210" y="152" width="944" height="674" rx="8" fill="none" stroke="#7b4fc9" stroke-width="1.4"/>
+<rect x="420" y="192" width="724" height="624" rx="8" fill="none" stroke="#7b4fc9" stroke-width="1.4"/>
+<rect x="586" y="232" width="548" height="574" rx="8" fill="none" stroke="#7b4fc9" stroke-width="1.4"/>
+<rect x="52" y="272" width="944" height="518" rx="8" fill="none" stroke="#2e8b57" stroke-width="1.4"/>
+<rect x="226" y="284" width="670" height="474" rx="8" fill="none" stroke="#2e8b57" stroke-width="1.4"/>
+<rect x="436" y="296" width="320" height="430" rx="8" fill="none" stroke="#2e8b57" stroke-width="1.4"/>
+<rect x="600" y="308" width="140" height="386" rx="8" fill="none" stroke="#2e8b57" stroke-width="1.4"/>
+<rect x="238" y="480" width="712" height="166" rx="8" fill="none" stroke="#c25e00" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="48" y="134" font-size="12.5" font-weight="600" fill="#4a2f8a" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">PL-1</text>
+<text x="85.6" y="134" font-size="12" font-weight="400" fill="#4a2f8a" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no G0</text>
+<text x="222" y="174" font-size="12.5" font-weight="600" fill="#4a2f8a" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">PL-2 (read committed)</text>
+<text x="376.9" y="174" font-size="12" font-weight="400" fill="#4a2f8a" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no G1</text>
+<text x="432" y="214" font-size="12.5" font-weight="600" fill="#4a2f8a" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">PL-2.99 (repeatable read)</text>
+<text x="614.5" y="214" font-size="12" font-weight="400" fill="#4a2f8a" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no G1, G2-item</text>
+<text x="598" y="254" font-size="12.5" font-weight="600" fill="#4a2f8a" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">PL-3 (serializable)</text>
+<text x="739.1" y="254" font-size="12" font-weight="400" fill="#4a2f8a" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no G1, G2 · conflict serializable</text>
+<text x="64" y="778" font-size="11.5" font-weight="400" fill="#1f6b41" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no P0 · locking read uncommitted</text>
+<text x="238" y="746" font-size="11.5" font-weight="400" fill="#1f6b41" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no P0, P1 · locking read committed; strict</text>
+<text x="448" y="714" font-size="11.5" font-weight="400" fill="#1f6b41" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no P0–P2 · locking repeatable read; rigorous</text>
+<text x="612" y="666" font-size="11.5" font-weight="400" fill="#1f6b41" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no P0–P3</text>
+<text x="612" y="682" font-size="11.5" font-weight="400" fill="#1f6b41" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">locking serializable</text>
+<text x="938" y="500" font-size="12.5" font-weight="600" fill="#8a4300" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">snapshot isolation (PL-SI)</text>
+<text x="938" y="516" font-size="12" font-weight="400" fill="#8a4300" text-anchor="end" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no G1, G-SI</text>
+<circle cx="36" cy="92" r="5" fill="#b23b33"/>
+<text x="47" y="96.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">dirty write · G0, P0</text>
+<circle cx="64" cy="350" r="5" fill="#b23b33"/>
+<text x="75" y="354.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">aborted read</text>
+<text x="75" y="370" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">G1a, P1</text>
+<circle cx="64" cy="400" r="5" fill="#b23b33"/>
+<text x="75" y="404.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">intermediate read</text>
+<text x="75" y="420" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">G1b, P1</text>
+<circle cx="250" cy="340" r="5" fill="#b23b33"/>
+<text x="261" y="344.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">lost update</text>
+<text x="261" y="360" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">G2-item, P4</text>
+<circle cx="250" cy="385" r="5" fill="#b23b33"/>
+<text x="261" y="389.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">fuzzy read</text>
+<text x="261" y="405" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">G2-item, P2</text>
+<circle cx="250" cy="430" r="5" fill="#b23b33"/>
+<text x="261" y="434.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">read skew</text>
+<text x="261" y="450" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">G2-item, A5A</text>
+<circle cx="448" cy="350" r="5" fill="#b23b33"/>
+<text x="459" y="354.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">phantom</text>
+<text x="459" y="370" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">G2, P3</text>
+<circle cx="250" cy="520" r="5" fill="#b23b33"/>
+<text x="261" y="524.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">write skew</text>
+<text x="261" y="540" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">G2-item, A5B</text>
+<circle cx="250" cy="575" r="5" fill="#b23b33"/>
+<text x="261" y="579.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">read-only</text>
+<text x="261" y="595" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">anomaly, G2-item</text>
+<circle cx="612" cy="350" r="5" fill="#8a8781"/>
+<text x="623" y="354.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">fresh read</text>
+<text x="623" y="370" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">G-SIa</text>
+<circle cx="906" cy="350" r="5" fill="#2f6fd6"/>
+<text x="917" y="354.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">H1′</text>
+<text x="917" y="370" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">dirty read, P1</text>
+<circle cx="764" cy="540" r="5" fill="#2f6fd6"/>
+<text x="775" y="544.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">H2′</text>
+<text x="775" y="560" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">fuzzy read, P2</text>
+<circle cx="1010" cy="350" r="5" fill="#2f6fd6"/>
+<text x="1021" y="354.5" font-size="12.5" font-weight="400" fill="#1f1e1d" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">concurrent</text>
+<text x="1021" y="370" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">blind writes, P0</text>
+<rect x="612" y="518" width="116" height="36" rx="6" fill="#f7f6f3" stroke="#6b6a66" stroke-width="1.2"/>
+<text x="670" y="541" font-size="13" font-weight="600" fill="#1f1e1d" text-anchor="middle">serial</text>
+<g transform="translate(0 0)"><line x1="20" y1="882" x2="44" y2="882" stroke="#7b4fc9" stroke-width="2"/></g>
+<text x="54" y="886" font-size="12" font-weight="400" fill="#6b6a66" text-anchor="start">Adya: no dependency cycles of a kind</text>
+<g transform="translate(327.6 0)"><line x1="20" y1="882" x2="44" y2="882" stroke="#2e8b57" stroke-width="2"/></g>
+<text x="381.6" y="886" font-size="12" font-weight="400" fill="#6b6a66" text-anchor="start">locking: no event pattern of a kind</text>
+<g transform="translate(648.6 0)"><line x1="20" y1="882" x2="44" y2="882" stroke="#c25e00" stroke-width="2" stroke-dasharray="7 4"/></g>
+<text x="702.6" y="886" font-size="12" font-weight="400" fill="#6b6a66" text-anchor="start">snapshot isolation</text>
+<circle cx="32" cy="908" r="5" fill="#b23b33"/>
+<text x="54" y="912" font-size="12" font-weight="400" fill="#6b6a66" text-anchor="start">anomaly</text>
+<circle cx="168.2" cy="908" r="5" fill="#2f6fd6"/>
+<text x="190.2" y="912" font-size="12" font-weight="400" fill="#6b6a66" text-anchor="start">serializable, but banned by a locking level</text>
+<circle cx="542.0" cy="908" r="5" fill="#8a8781"/>
+<text x="564.0" y="912" font-size="12" font-weight="400" fill="#6b6a66" text-anchor="start">serializable, but not snapshot isolation</text>
+</svg>
