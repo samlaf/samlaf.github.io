@@ -1,19 +1,20 @@
 ---
 title:  "Making reads go brrrr"
-series: "Databases, Part 2"
+series: "Databases, Part 3"
 series_url: "/programming/db-series-intro.html"
 category: programming
 date:   2026-11-21
 ---
 
-> This is Part 2 of a six-part [series on databases](/programming/db-series-intro.html).
+> This is Part 3 of a seven-part [series on databases](/programming/db-series-intro.html).
 >
 > 1. **[Carving a database at its joints](/programming/carving-a-database-at-its-joints.html)** — *where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits.
-> 2. **Making reads go brrrr** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
-> 3. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
-> 4. **[Incremental computation](/programming/incremental-computation.html)** — *copies computed from changes*: keeping a view current by redoing only the work a change affects.
-> 5. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
-> 6. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
+> 2. **[Versions and conflicts](/programming/versions-and-conflicts.html)** — *copies in time*: what one engine keeps of the past, what it checks for conflicts, and how.
+> 3. **Making reads go brrrr** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
+> 4. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
+> 5. **[Incremental computation](/programming/incremental-computation.html)** — *copies computed from changes*: keeping a view current by redoing only the work a change affects.
+> 6. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
+> 7. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
 
 How fast can reads be? Every read pays for the answers to two questions. How fresh must it be? And does anyone need to know it happened?
 
@@ -238,7 +239,7 @@ So a serializable protocol gives you one order, and strict serializability needs
 [megastore]: https://www.cidrdb.org/cidr2011/Papers/CIDR11_Paper32.pdf "Megastore: Providing Scalable, Highly Available Storage for Interactive Services"
 [crdb-follower]: https://www.cockroachlabs.com/docs/stable/follower-reads "CockroachDB: Follower Reads"
 [crdb-global]: https://www.cockroachlabs.com/docs/stable/global-tables "CockroachDB: Global Tables"
-[berenson-critique]: https://dl.acm.org/doi/10.1145/223784.223785 "A Critique of ANSI SQL Isolation Levels"
+[berenson-critique]: https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr-95-51.pdf "A Critique of ANSI SQL Isolation Levels"
 [dsql-reads]: https://brooker.co.za/blog/2024/12/04/inside-dsql.html "DSQL Vignette: Reads and Compute"
 [dsql-writes]: https://brooker.co.za/blog/2024/12/05/inside-dsql-writes.html "DSQL Vignette: Transactions and Durability"
 [cahill-ssi]: https://dl.acm.org/doi/10.1145/1376616.1376690 "Serializable Isolation for Snapshot Databases"

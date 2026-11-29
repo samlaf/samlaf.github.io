@@ -23,14 +23,15 @@ The series moves in three steps. It starts inside one database, moves out to cop
 **Inside the database**
 
 1. **[Carving a database at its joints](/programming/carving-a-database-at-its-joints.html)** — *where the copies go*. Every distributed database, from sharded Postgres to Spanner, Aurora, and Calvin, is the same engine cut in different places. Each design picks where it splits the data, where it replicates it, and who decides what commits.
-2. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*. What each rung of consistency costs a read, the three ways a replica can know it has caught up, and when a read must leave a trace for writers to find.
+2. **[Versions and conflicts](/programming/versions-and-conflicts.html)** — *copies in time*. Inside one engine, concurrency control answers three questions: what it keeps of the past, what it checks for conflicts, and how it checks. MVCC is one answer to the first question, and it doesn't stop phantoms on its own.
+3. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*. What each rung of consistency costs a read, the three ways a replica can know it has caught up, and when a read must leave a trace for writers to find.
 
 **Beyond the database**
 
-3. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*. A cache can lack an entry, hold a stale one, or hold a write its source doesn't have yet. Each case needs its own mechanism, and someone pays for each.
-4. **[Incremental computation](/programming/incremental-computation.html)** — *copies computed from changes*. A view kept current by redoing only the work a change affects, and what databases add: changes that can be added and subtracted.
+4. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*. A cache can lack an entry, hold a stale one, or hold a write its source doesn't have yet. Each case needs its own mechanism, and someone pays for each.
+5. **[Incremental computation](/programming/incremental-computation.html)** — *copies computed from changes*. A view kept current by redoing only the work a change affects, and what databases add: changes that can be added and subtracted.
 
 **When things fail**
 
-5. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*. The buffer pool is a write-back cache. Steal, force, and where a changed page goes decide what the log must hold.
-6. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*. Replication masks faults that strike one copy at a time, and copies every other fault faithfully. The defenses work in time and in space instead.
+6. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*. The buffer pool is a write-back cache. Steal, force, and where a changed page goes decide what the log must hold.
+7. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*. Replication masks faults that strike one copy at a time, and copies every other fault faithfully. The defenses work in time and in space instead.

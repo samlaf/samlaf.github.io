@@ -23,8 +23,8 @@ class Svg:
         self.add(f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="{size}" '
                  f'font-weight="{weight}" fill="{fill}">{escape(s)}</text>')
 
-    def rect(self, x, y, w, h, fill=WHITE, stroke=LINE, rx=4, extra=""):
-        s = f' stroke="{stroke}" stroke-width="1.25"' if stroke else ""
+    def rect(self, x, y, w, h, fill=WHITE, stroke=LINE, rx=4, extra="", sw=1.25):
+        s = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ""
         self.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}"{s}{extra}/>')
 
     def line(self, x1, y, x2, color, dashed):
@@ -142,182 +142,127 @@ def three_choices():
     return svg.render()
 
 
+def seg(svg, x1, y1, x2, y2, color, width=2, dashed=False, dash="4 3"):
+    d = f' stroke-dasharray="{dash}"' if dashed else ""
+    svg.add(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{color}" stroke-width="{width}"{d}/>')
+
+
+def node(svg, cx, y, w, h, label, decides=False, fill=WHITE, stack=False, size=11.5):
+    """A box centered on cx. A dark outline marks the node that decides; a stack marks a replica group."""
+    x = cx - w / 2
+    if stack:
+        for off in (8, 4):
+            svg.rect(x + off, y + off, w, h, fill)
+    if decides:
+        svg.rect(x, y, w, h, fill, FG, sw=2.25)
+    else:
+        svg.rect(x, y, w, h, fill)
+    svg.text(cx, y + h / 2 + 4, label, size, 600 if decides else 400)
+
+
 def two_sequences():
-    pw, gap_g, gap_b = 350, 12, 6
-    r0, r1, r2, bh, oh = 68, 180, 258, 40, 24
-    svg = Svg(760, r2 + bh + 72,
-              "Two panels. Left, split, validate, replicate, as in Vitess and most designs: the application and "
-              "router sit on top; a blue line splits the data into two shards, keys a to m and n to z; each shard "
-              "then validates its own writes in its own SQL engine; an orange line below replicates each shard three "
-              "times through its binlog. Right, order, replicate, split, validate, as in Calvin: a sequencer first "
-              "fixes one order for every key; an orange line then replicates the input log of transactions to three "
-              "replicas; a blue line then splits each replica into two partitions, and each partition locks its keys "
-              "in log order and runs the transactions that touch them. Both end "
-              "with six pieces, but Vitess has one order per shard and Calvin one order for all, and in Calvin each "
-              "replica repeats far more of the work.")
+    # Each panel is a tree: blue edges split by key, orange edges copy.
+    # Which color branches first is the whole point of the figure.
+    svg = Svg(800, 320,
+              "Two trees. Left, Vitess splits, then replicates: a router branches by key into two shards, a to m "
+              "and n to z; each shard decides what commits for its keys, and copies its changes to a stack of "
+              "replicas. Right, Calvin orders, replicates, then splits: one sequencer decides the order for every "
+              "key, and copies it to three replicas; each replica then branches by key into two partitions, so "
+              "every replica runs every transaction.")
+    r1, r2, r3, h = 70, 150, 230, 36
 
-    def groups(px, n_groups, n_boxes):
-        gw = (pw - gap_g * (n_groups - 1)) / n_groups
-        bw = (gw - gap_b * (n_boxes - 1)) / n_boxes
-        return [(px + g * (gw + gap_g), gw, bw) for g in range(n_groups)]
+    def gutter(px, y, label, color):
+        svg.text(px, y + 4, label, 11.5, 600, color, "start")
 
-    def two_line_box(x, y, w, top, sub, fill=WHITE):
-        svg.rect(x, y, w, bh, fill)
-        svg.text(x + w / 2, y + 17, top, 11.5)
-        svg.text(x + w / 2, y + 31, sub, 10, fill=DIM)
+    # Left: split, then replicate.
+    px, cx = 20, 20 + 70 + 150
+    svg.text(px, 28, "Vitess: split, then replicate", 13, 600, anchor="start")
+    svg.text(px, 46, "Each shard decides for its keys. Its replicas apply its changes.", 11, fill=DIM, anchor="start")
+    node(svg, cx, r1, 150, h, "Router")
+    gutter(px, (r1 + h + r2) / 2, "split", BLUE)
+    gutter(px, (r2 + h + r3) / 2, "replicate", ORANGE)
+    for dx, key in [(-75, "a–m"), (75, "n–z")]:
+        seg(svg, cx + dx / 3, r1 + h, cx + dx, r2, BLUE)
+        node(svg, cx + dx, r2, 120, h, f"Shard {key}", decides=True)
+        seg(svg, cx + dx, r2 + h, cx + dx, r3, ORANGE)
+        node(svg, cx + dx, r3, 120, h, "Replicas", fill=STORE, stack=True)
 
-    # Drawn like the validate and order markers in the whole-picture figure.
-    def step_box(x, y, w, label, validate):
-        if validate:
-            svg.rect(x, y, w, oh, STORE, DIM, 4, ' stroke-dasharray="4 3"')
-        else:
-            svg.rect(x, y, w, oh, WHITE, FG)
-        svg.text(x + w / 2, y + 16, label, 10.5)
-
-    def boundary(px, y, color, dashed, label):
-        svg.line(px, y, px + pw, color, dashed)
-        svg.text(px, y - 7, label, 10.5, fill=color, anchor="start")
-
-    def shade(px, y):
-        svg.rect(px - 6, y + 4, pw + 12, r2 + bh + 26 - (y + 4), ORANGE, None, 6, ' fill-opacity="0.07"')
-
-    # Left: split, then each shard validates and replicates its own writes.
-    px, split_y, repl_y = 20, 132, 246
-    shade(px, repl_y)
-    svg.text(px, r0 - 40, "Split, validate, replicate", 13, 600, anchor="start")
-    svg.text(px, r0 - 23, "Vitess, and most designs", 11, fill=DIM, anchor="start")
-    two_line_box(px, r0, pw, "Application + router", "every query enters here")
-    boundary(px, split_y, BLUE, False, "split: the router sends each statement to its shard")
-    boundary(px, repl_y, ORANGE, True, "replicate: each shard ships its binlog")
-    for (gx, gw, bw), key in zip(groups(px, 2, 3), ["a–m", "n–z"]):
-        step_box(gx, split_y + 10, gw, f"validate: the shard locks keys {key}", True)
-        two_line_box(gx, r1, gw, "SQL", f"keys {key}, runs each write once")
-        for b in range(3):
-            two_line_box(gx + b * (bw + gap_b), r2, bw, key, "storage", STORE)
-        svg.text(gx + gw / 2, r2 + bh + 17, f"three replicas of {key}", 10.5, fill=DIM)
-    svg.text(px, r2 + bh + 44, "Each shard validates its own writes.", 11, anchor="start")
-    svg.text(px, r2 + bh + 60, "Each replica only applies the row changes.", 11, fill=DIM, anchor="start")
-
-    # Right: one order for every key, then replicate it, then split.
-    px, repl_y, split_y = 390, 166, 246
-    shade(px, repl_y)
-    svg.text(px, r0 - 40, "Order, replicate, split, validate", 13, 600, anchor="start")
-    svg.text(px, r0 - 23, "Calvin", 11, fill=DIM, anchor="start")
-    two_line_box(px, r0, pw, "Application", "every transaction enters here")
-    step_box(px, r0 + bh + 10, pw, "order: the sequencer fixes one order for every key", False)
-    boundary(px, repl_y, ORANGE, True, "replicate: the input log of transactions")
-    boundary(px, split_y, BLUE, False, "split: each replica partitions the log by key")
-    for n, (gx, gw, bw) in enumerate(groups(px, 3, 2), 1):
-        two_line_box(gx, r1, gw, "Input log", "all keys")
-        for b, key in enumerate(["a–m", "n–z"]):
-            two_line_box(gx + b * (bw + gap_b), r2, bw, key, "lock, run", STORE)
-        svg.text(gx + gw / 2, r2 + bh + 17, f"replica {n}", 10.5, fill=DIM)
-    svg.text(px, r2 + bh + 44, "Each replica runs every transaction.", 11, anchor="start")
-    svg.text(px, r2 + bh + 60, "That works only because execution is deterministic.", 11, fill=DIM, anchor="start")
+    # Right: order, replicate, then split.
+    px, cx = 410, 410 + 70 + 150
+    svg.text(px, 28, "Calvin: order, replicate, then split", 13, 600, anchor="start")
+    svg.text(px, 46, "One order decides. Every replica runs every transaction.", 11, fill=DIM, anchor="start")
+    node(svg, cx, r1, 150, h, "Sequencer", decides=True)
+    gutter(px, (r1 + h + r2) / 2, "replicate", ORANGE)
+    gutter(px, (r2 + h + r3) / 2, "split", BLUE)
+    for n, dx in enumerate([-100, 0, 100], 1):
+        seg(svg, cx + dx / 3, r1 + h, cx + dx, r2, ORANGE)
+        node(svg, cx + dx, r2, 88, h, f"Replica {n}")
+        for kdx, key in [(-23, "a–m"), (23, "n–z")]:
+            seg(svg, cx + dx + kdx / 2, r2 + h, cx + dx + kdx, r3, BLUE)
+            node(svg, cx + dx + kdx, r3, 42, h, key, fill=STORE, size=10.5)
+    svg.rect(20, 293, 22, 14, WHITE, FG, 3, sw=2.25)
+    svg.text(50, 304, "decides what commits", 10.5, fill=DIM, anchor="start")
     return svg.render()
 
 
-def state_placement():
-    ONE, SPLIT, STEP, STREAM, NONE = range(5)
-    # Per answer to "who decides?": its designs, each with cells for locks, cache, and log.
-    groups = [
-        ("Single-decider", "the one writer decides", [
-            ("Read replicas", "Postgres, MySQL",
-             [(ONE, ["the primary"]), (ONE, ["the primary"]), (ONE, ["the primary's WAL"])]),
-            ("Log-based storage", "Aurora",
-             [(ONE, ["the one writer"]), (ONE, ["the writer's;", "replicas follow redo"]),
-              (ONE, ["written by the writer,", "kept by storage"])]),
-        ]),
-        ("Owner-decider", "the nodes that hold the data decide", [
-            ("Routed shards", "Vitess, Citus",
-             [(SPLIT, ["per shard"]), (SPLIT, ["per shard"]), (SPLIT, ["per shard"])]),
-            ("Range owners", "CockroachDB, Spanner",
-             [(SPLIT, ["per range, at", "its leaseholder"]), (SPLIT, ["per node, for", "its own ranges"]),
-              (SPLIT, ["Raft log", "per range"])]),
-            ("Object owners", "FaRM",
-             [(SPLIT, ["per object,", "at its primary"]), (NONE, ["none: reads go", "to the primary"]),
-              (SPLIT, ["per primary, copied", "to its backups"])]),
-        ]),
-        ("Separate-decider", "nodes that don't hold the data decide", [
-            ("Deterministic", "Calvin",
-             [(SPLIT, ["per partition,", "in log order"]), (SPLIT, ["per partition"]),
-              (STREAM, ["one input log,", "merged by epoch"])]),
-            ("Unbundled", "DSQL",
-             [(SPLIT, ["adjudicators,", "per key range"]), (SPLIT, ["in storage,", "per key range"]),
-              (STREAM, ["the journal, one", "shared service"])]),
-            ("Disaggregated memory", "NAM-DB",
-             [(SPLIT, ["per record, by CAS", "in memory servers"]), (NONE, ["none"]),
-              (STEP, ["per compute thread,", "merged at recovery"])]),
-            ("Coherent caches", "Oracle RAC",
-             [(SPLIT, ["per resource, at", "its master node"]), (STEP, ["one per node, coherent;", "a master per block"]),
-              (STEP, ["one per node,", "merged by SCN"])]),
-        ]),
-    ]
-    heads = [("Locks", "who checks conflicts"), ("Cache", "hot pages or rows"),
-             ("Log", "the order, made durable")]
-    nx, cx0, cw, gap = 20, 192, 176, 8
-    right = cx0 + 3 * cw + 2 * gap
-    top, rh, rgap, gh, ggap = 124, 40, 5, 26, 12
-    n_rows = sum(len(rows) for _, _, rows in groups)
-    legend_y = top + len(groups) * (gh + ggap) + n_rows * (rh + rgap) + 20
-    h = legend_y + 40
-    svg = Svg(760, h, "Where each design keeps the state that checks conflicts: locks, cache, and log, grouped by "
-              "who decides. In single-decider designs, read replicas and Aurora, all three stay "
-              "in one node. In owner-decider designs, routed shards, range owners, and FaRM's object "
-              "owners, the locks split with the data, per shard, range, or object, and so do the caches and logs, "
-              "except that FaRM keeps no cache. In separate-decider designs, the locks still split, "
-              "per partition, key range, record, or resource, but caches and logs vary most: Calvin and DSQL share "
-              "one log stream, and NAM-DB and Oracle RAC keep one log per node and merge them; RAC also keeps one "
-              "coherent cache per node.")
-    svg.header("Where each design keeps the state that checks conflicts",
-               ["With one writer, all three stay in one node. With many, the locks always split, so each slice has",
-                "one owner. With separate deciders, caches and logs have the most options."])
-    for i, (t, sub) in enumerate(heads):
-        x = cx0 + i * (cw + gap)
-        svg.text(x + cw / 2, 100, t, 12, 600)
-        svg.text(x + cw / 2, 114, sub, 10, fill=DIM)
-
-    def cell(x, y, kind, lines, w=cw):
-        if kind == ONE:
-            svg.rect(x, y, w, rh, STORE, None)
-        elif kind == SPLIT:
-            svg.rect(x, y, w, rh, BLUE, None, extra=' fill-opacity="0.12"')
-        elif kind == STEP:
-            svg.add(f'<rect x="{x + 0.75}" y="{y + 0.75}" width="{w - 1.5}" height="{rh - 1.5}" rx="4" '
-                    f'fill="{WHITE}" stroke="{BLUE}" stroke-width="1.5"/>')
-        elif kind == STREAM:
-            svg.add(f'<rect x="{x + 0.75}" y="{y + 0.75}" width="{w - 1.5}" height="{rh - 1.5}" rx="4" '
-                    f'fill="{STORE}" stroke="{DIM}" stroke-width="1.25" stroke-dasharray="4 3"/>')
-        color = DIM if kind == NONE else FG
-        if len(lines) == 1:
-            svg.text(x + w / 2, y + rh / 2 + 4, lines[0], 10, fill=color)
+def four_deciders():
+    # One template for all four answers: the access layer on top, the data at the bottom.
+    # Only which box decides, and how the edges branch, changes from panel to panel.
+    svg = Svg(800, 340,
+              "Four panels, one per answer to who decides what commits. No-decider, as in Cassandra and Riak: the "
+              "access layer sends each write to every peer, no box decides, and the peers merge writes later. "
+              "Single-decider, as in Aurora and read replicas: one writer decides inside itself, and storage splits "
+              "below it into replicated segments. Owner-decider, as in Vitess and CockroachDB: the access layer "
+              "branches by key to two owners, each decides for its keys, and the access layer coordinates 2PC, "
+              "which only collects their votes. Separate-decider, as in Calvin and DSQL: the access layer sends commits to a separate "
+              "decider, possibly sharded, which branches by key to data nodes that never veto a commit.")
+    pw, gap, r1, r2, r3, h = 175, 20, 70, 136, 200, 34
+    panels = [("No-decider", "Cassandra, Riak", ["No one decides.", "Peers merge writes later."]),
+              ("Single-decider", "Aurora, read replicas", ["One writer decides, inside itself.", "Storage splits below it."]),
+              ("Owner-decider", "Vitess, CockroachDB", ["Each owner decides for its keys.", "2PC only collects votes."]),
+              ("Separate-decider", "Calvin, DSQL", ["A separate service decides.", "The data nodes never veto."])]
+    for i, (title, ex, notes) in enumerate(panels):
+        px = 20 + i * (pw + gap)
+        cx = px + pw / 2
+        svg.text(px, 28, title, 13, 600, anchor="start")
+        svg.text(px, 46, ex, 11, fill=DIM, anchor="start")
+        for j, s in enumerate(notes):
+            svg.text(px, r3 + h + 40 + 15 * j, s, 10.5, fill=FG if j == 0 else DIM, anchor="start")
+        if i == 0:
+            node(svg, cx, r1, 140, h, "Access layer")
+            for dx in (-56, 0, 56):
+                seg(svg, cx + dx / 3, r1 + h, cx + dx, r3, ORANGE)
+                node(svg, cx + dx, r3, 44, h, "peer", fill=STORE, size=10.5)
+        elif i == 1:
+            node(svg, cx, r1, 140, h, "Writer", decides=True)
+            for dx in (-56, 0, 56):
+                seg(svg, cx + dx / 3, r1 + h, cx + dx, r3, BLUE)
+                node(svg, cx + dx, r3, 40, h, "slice", fill=STORE, stack=True, size=10)
+        elif i == 2:
+            # The coordinator is the access layer itself: Vitess's VTGate, CockroachDB's gateway.
+            svg.rect(cx - 70, r1, 140, h)
+            svg.text(cx, r1 + 15, "Access layer", 11.5)
+            svg.text(cx, r1 + 28, "coordinates 2PC", 9.5, fill=DIM)
+            for dx, key in [(-46, "a–m"), (46, "n–z")]:
+                seg(svg, cx + dx / 3, r1 + h, cx + dx, r3, BLUE)
+                node(svg, cx + dx, r3, 64, h, key, decides=True, fill=STORE, stack=True, size=10.5)
         else:
-            svg.text(x + w / 2, y + rh / 2 - 3, lines[0], 10, fill=color)
-            svg.text(x + w / 2, y + rh / 2 + 10, lines[1], 10, fill=color)
-
-    y = top
-    for title, gloss, rows in groups:
-        y += ggap
-        svg.text(nx, y + 12, title, 12, 600, anchor="start")
-        svg.text(nx + 7 * len(title) + 10, y + 12, gloss, 10.5, fill=DIM, anchor="start")
-        svg.add(f'<line x1="{nx}" y1="{y + 19}" x2="{right}" y2="{y + 19}" stroke="{LINE}" stroke-width="1"/>')
-        y += gh
-        for name, ex, cells in rows:
-            svg.text(nx + 10, y + 17, name, 11.5, 600, anchor="start")
-            svg.text(nx + 10, y + 31, ex, 10, fill=DIM, anchor="start")
-            for i, (kind, lines) in enumerate(cells):
-                cell(cx0 + i * (cw + gap), y, kind, lines)
-            y += rh + rgap
-
-    legend = [(ONE, "in one node"), (SPLIT, "split: each slice has one owner"),
-              (STEP, "one per node, kept coherent or merged"), (STREAM, "one shared stream")]
-    lx = nx
-    for kind, label in legend:
-        svg.add(f'<g transform="translate({lx} {legend_y}) scale(0.5)">')
-        cell(0, 0, kind, [""], 40)
-        svg.add('</g>')
-        svg.text(lx + 26, legend_y + 14, label, 10.5, fill=DIM, anchor="start")
-        lx += 60 + len(label) * 5.2
+            node(svg, cx, r1, 140, h, "Access layer")
+            seg(svg, cx, r1 + h, cx, r2, DIM)
+            node(svg, cx, r2, 110, h, "Decider(s)", decides=True)
+            for dx, key in [(-46, "a–m"), (46, "n–z")]:
+                seg(svg, cx + dx / 3, r2 + h, cx + dx, r3, BLUE)
+                node(svg, cx + dx, r3, 64, h, key, fill=STORE, stack=True, size=10.5)
+    ly = 318
+    svg.rect(20, ly - 11, 22, 14, WHITE, FG, 3, sw=2.25)
+    svg.text(50, ly, "decides what commits", 10.5, fill=DIM, anchor="start")
+    seg(svg, 200, ly - 4, 222, ly - 4, BLUE)
+    svg.text(230, ly, "split into slices", 10.5, fill=DIM, anchor="start")
+    seg(svg, 345, ly - 4, 367, ly - 4, ORANGE)
+    svg.text(375, ly, "every peer takes the write", 10.5, fill=DIM, anchor="start")
+    for off in (6, 3, 0):
+        svg.rect(538 + off, ly - 12 + off, 18, 11, STORE, rx=2)
+    svg.text(572, ly, "replicas of one order", 10.5, fill=DIM, anchor="start")
     return svg.render()
 
 
@@ -799,7 +744,7 @@ def calvin():
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
 for name, fig in [("01b-three-choices", three_choices), ("02-two-sequences", two_sequences), ("03-joints-map", joints_map),
                   ("04-replication-paths", replication_paths),
-                  ("07-decision-tree", decision_tree), ("08-state-placement", state_placement),
+                  ("07-decision-tree", decision_tree), ("08-four-deciders", four_deciders),
                   ("09-cockroachdb", cockroachdb), ("10-aurora", aurora), ("11-dsql", dsql),
                   ("12-calvin", calvin), ("13-space-time", space_time)]:
     open(f"{out}/{name}.svg", "w").write(fig())

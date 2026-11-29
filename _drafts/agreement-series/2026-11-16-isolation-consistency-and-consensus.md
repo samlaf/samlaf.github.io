@@ -118,6 +118,35 @@ Strong write and strong partition serializable mix rows: they use one row for so
 - The names fight the grid. [etcd][etcd-guarantees] calls its local, possibly stale reads "serializable," which fits one key at any prefix. Abadi's lost-update example shows the other direction. Two linearizable increments can still lose one, because consistency covers single operations, and only isolation makes a read and its write atomic.
 - History: [Cockroach Labs][crdb-iso-cons] add a point about history. A database on one node is linearizable without trying, so for decades serializable quietly meant strict serializable. What is new is serializable without strict.
 
+### From schedules to read states
+
+Isolation has been defined in three ways. Each view kept what the one before it got right.
+
+| View | Defines a level by | Weak levels? |
+| --- | --- | --- |
+| Schedules (1976–1987) | the order of reads and writes in one interleaved history: serializable means its conflict graph has no cycle | no: a history is serializable or not |
+| Dependency graphs (Adya, 1999) | the same graph, with each edge labeled write-write, write-read, or read-write | yes: each level forbids certain cycles |
+| Read states (Crooks et al., 2017) | the states of the store each transaction could have read from | yes: each level is a test on those states |
+
+- The schedule view came first. [Eswaran, Gray, Lorie, and Traiger][eswaran-predicate] (1976) called two operations a conflict when they touch the same item and at least one writes, and showed that two-phase locking keeps transactions serializable. The same year, Gray et al.'s [degrees of consistency][gray-granularity] did define weaker levels, in three ways at once: by locks, by dependency graphs, and by anomalies. Each way has heirs. Locks became how engines build the levels, the graphs became Adya's, and the anomalies became the SQL standard's phenomena. Schedule theory itself never took the weaker levels in. [Bernstein and Goodman][bernstein-goodman-81] (1981) split the conflicts into read-write and write-write, and built distributed methods by picking one technique for each half. Bernstein, Hadzilacos, and Goodman's [book][bhg] (1987) collected the theory, along with the recovery properties: recoverable, cascadeless, and strict.
+- It judges every history against serializability alone, and it assumes one copy of each item. So when the SQL standard (1992) defined weaker levels by the phenomena they ban, so that engines without locks could meet them too, nothing in the theory said what those levels meant. [Berenson et al.][berenson-critique] (1995), whose authors include both Bernstein and Gray, tested the phenomena with the schedule toolkit. For single-version histories, they found the phenomena "are disguised versions of locking," and even extended, they "lack the power to characterize Snapshot isolation."
+- Adya kept the graph and labeled its edges. A level is then the set of cycles it forbids, and that works for versions and optimistic engines too. [Conflicts are pairs that don't commute](#conflicts-are-pairs-that-dont-commute) lists the cycles for each level.
+- Adya's phenomena are shapes in that graph. G0 is a cycle of write-write edges, G1c a cycle of write-write and write-read edges, and G2 a cycle with a read-write edge. The SQL standard's phenomena, P0 to P3, are patterns in the order of events instead, and so are Berenson et al.'s additions: lost update (P4), read skew (A5A), and write skew (A5B). [Jepsen's list of phenomena][jepsen-phenomena] gives both families, and notes that the event-order family is "less useful for distributed systems."
+- Crooks et al. kept Adya's levels but dropped the graph, because its edges come from low-level reads and writes that clients never see. The next section shows their tests.
+
+The table lines up the three heirs for each level. Read it down the columns, not across: each column defines a different set of histories, so cells in one row are not equal. Locks allow the fewest histories, because a lock scheduler also refuses some serializable ones, and the phenomena, read broadly, are "disguised versions of locking." Adya's definitions allow the most, by design, so that engines with versions or optimistic checks can meet them.
+
+| Level | Locks ([Berenson et al.][berenson-critique], Table 2) | Adya forbids[^g1] | Event-order phenomena ruled out (Berenson et al., Table 4) |
+| --- | --- | --- | --- |
+| Read uncommitted | no read locks; long write locks | G0 | P0 |
+| Read committed | short read locks; long write locks | G1 | P0, P1 |
+| Cursor stability | a read lock on the cursor's current row; long write locks | G1, G-cursor | P0, P1, P4C |
+| Repeatable read | long read locks on items, short ones on predicates; long write locks | G1, G2-item | all except phantoms (P3) |
+| Snapshot isolation | none: versions, and the first committer wins | G1, G-SI | all except write skew (A5B), and some phantoms |
+| Serializable | long read locks on items and predicates; long write locks | G1, G2 | all |
+
+[^g1]: G1 includes G0: G1c, a cycle of write-write and write-read edges, covers G0's cycles of write-write edges alone. So every level from read committed up also forbids G0.
+
 ### Defined from the client's side
 
 - [Vogels][vogels-ec] (2007) splits consistency in two. *Client-side* consistency is what an observer sees: strong, weak, or eventual, plus session guarantees such as read-your-writes, monotonic reads, and monotonic writes. *Server-side* consistency is how updates flow: N replicas, a write quorum W, a read quorum R, and strong consistency when W + R > N.
@@ -259,9 +288,12 @@ A level holds if *some* commit order passes every transaction's test. T fails se
 
 - An isolation level stands in for what the application needs. Serializability coordinates on every conflict, whether or not any rule of the application depends on it.
 - CALM ([Hellerstein and Alvaro][calm], CACM 2020): a program has a consistent implementation without coordination exactly when it is monotonic, meaning new input never takes back an earlier output. Adding to a set is monotonic. "This name is free" is not: a later write can make it false.
-- Invariant confluence ([Bailis et al.][iconfluence], VLDB 2015) asks the same question of a database's transactions. They need coordination only if running them on separate copies, then merging, could break one of the application's invariants. "Each ID is unique" needs coordination. "Each order points to an existing customer" doesn't, as long as customers are only added, never deleted. Bailis et al. found that most of TPC-C's invariants need none.
-- Escrow sits between the two. "A balance stays at or above zero" isn't confluent in general: two concurrent debits can overdraw it. But it is while the balance is far from zero. Split the slack among the replicas, and each one debits its share alone. The [replication post's operation axis](/programming/replication-in-four-cells.html#operation-axis-pay-for-order-only-when-needed) covers escrow and its relatives.
+- Invariant confluence ([Bailis et al.][iconfluence], VLDB 2015) asks the same question of a database's transactions. They need coordination only if running them on separate copies, then merging, could break one of the application's invariants. "Each order points to an existing customer" needs none, as long as customers are only added, never deleted. Bailis et al. found that most of TPC-C's invariants need none.
+- Whether unique IDs need coordination depends on who picks them. "Give this user the ID 5" does: two replicas can each give 5 to a different user. "Give this user some unique ID" doesn't, if each replica picks from its own part of the ID space, such as its replica ID followed by a local counter. Random UUIDs keep the same promise with high probability. Twitter's [Snowflake][snowflake] keeps it with machine numbers handed out in advance.[^ids] IDs with no gaps need coordination again, because two replicas can't both take the next number. [Brooker][brooker-nosql] counts sequences and auto-increment among the features that are "inherently scalability killers." He uses "write skew" there for load that piles onto one shard, not for the anomaly. TPC-C's order numbers must have no gaps, which is one of the two TPC-C invariants that need coordination. Bailis et al. confine it to one server: each new order works under a temporary unique ID, and takes the next number with one atomic increment just before commit.
+- Escrow sits between needing coordination and not. "A balance stays at or above zero" isn't confluent in general: two concurrent debits can overdraw it. But it is while the balance is far from zero. Split the slack among the replicas, and each one debits its share alone. The [replication post's operation axis](/programming/replication-in-four-cells.html#operation-axis-pay-for-order-only-when-needed) covers escrow and its relatives.
 - So the slogan has a footnote of its own: isolation needs agreement, but the application may need less than isolation. Coordination follows the invariants, not the isolation level.
+
+[^ids]: A Snowflake ID is a time in milliseconds, then a machine number, then a counter. [Lamport's total order][lamport-clocks] (1978) has the same shape: a clock value, then the process number to break ties. Snowflake uses a physical clock instead of a logical one, so its IDs sort roughly by time, not by cause. Clocks drift, so its README promises the order only to within about a second. A later event can get a smaller ID, so these IDs can't serve as commit timestamps unless the drift is bounded, as Spanner does by waiting out its clock uncertainty before it commits. Time-ordered UUIDs (version 7) work the same way, and random ones (version 4) don't sort at all. Postgres sequences sit in between: one counter hands out increasing numbers, but a rollback never returns its number, so gaps appear and inserts don't wait for each other.
 
 ### CAS is universal, but doesn't compose
 
@@ -309,6 +341,7 @@ Each level strictly contains the one before: linearizability ⊂ set-linearizabi
 - Find a stable link for Daudjee and Salem, "Lazy Database Replication with Snapshot Isolation" (VLDB 2006), and for Adya's thesis.
 - Weihl's recovery pairing: check whether *forward* commutativity goes with intentions lists and *backward* commutativity with undo logs, before naming them. Sources: the IEEE ToC paper and "The Impact of Recovery on Concurrency Control" (MIT/LCS). The DTIC copies sit behind a bot wall.
 - Check Adya's exact rule for snapshot isolation (G-SI) before saying which rw cycles it allows.
+- Check the Adya column of the table in "From schedules to read states" against Adya's thesis or Adya, Liskov, and O'Neil (ICDE 2000): PL-1, PL-2, PL-CS, PL-2.99, PL-SI, and PL-3.
 - Check whether Crooks et al. give commit tests for repeatable read or cursor stability, before saying they "fit less neatly."
 - Check that Crooks et al.'s read committed test lets a later read come from an earlier state than a previous read. The read points figure draws them in increasing order.
 
@@ -320,11 +353,18 @@ Each level strictly contains the one before: linearizability ⊂ set-linearizabi
 [ramp]: https://dl.acm.org/doi/10.1145/2588555.2588562 "Scalable Atomic Visibility with RAMP Transactions"
 [calm]: https://arxiv.org/abs/1901.01930 "Keeping CALM: When Distributed Consistency Is Easy"
 [iconfluence]: https://www.vldb.org/pvldb/vol8/p185-bailis.pdf "Coordination Avoidance in Database Systems"
+[brooker-nosql]: https://brooker.co.za/blog/2023/01/30/nosql.html "NoSQL: The Baby and the Bathwater"
+[bernstein-goodman-81]: https://dl.acm.org/doi/10.1145/356842.356846 "Concurrency Control in Distributed Database Systems"
+[eswaran-predicate]: https://dl.acm.org/doi/10.1145/360363.360369 "The Notions of Consistency and Predicate Locks in a Database System"
+[bhg]: https://www.microsoft.com/en-us/research/people/philbe/book/ "Concurrency Control and Recovery in Database Systems"
+[gray-granularity]: https://jimgray.azurewebsites.net/papers/granularity%20of%20locks%20and%20degrees%20of%20consistency%20rj%201654.pdf "Granularity of Locks and Degrees of Consistency in a Shared Data Base"
+[snowflake]: https://github.com/twitter-archive/snowflake/tree/snowflake-2010 "Snowflake: a network service for generating unique ID numbers"
+[lamport-clocks]: https://lamport.azurewebsites.net/pubs/time-clocks.pdf "Time, Clocks, and the Ordering of Events in a Distributed System"
 [jepsen-serializable]: https://jepsen.io/consistency/models/serializable "Jepsen: Serializability"
 [jepsen-sequential]: https://jepsen.io/consistency/models/sequential "Jepsen: Sequential Consistency"
 [terry-baseball]: https://dl.acm.org/doi/10.1145/2500500 "Replicated Data Consistency Explained Through Baseball"
 [swtch-hwmm]: https://research.swtch.com/hwmm "Hardware Memory Models"
-[berenson-critique]: https://dl.acm.org/doi/10.1145/223784.223785 "A Critique of ANSI SQL Isolation Levels"
+[berenson-critique]: https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr-95-51.pdf "A Critique of ANSI SQL Isolation Levels"
 [abadi-iso-cons]: https://dbmsmusings.blogspot.com/2019/08/an-explanation-of-difference-between.html "An explanation of the difference between Isolation levels vs. Consistency levels"
 [crdb-iso-cons]: https://www.cockroachlabs.com/blog/db-consistency-isolation-terminology/ "How to talk about consistency and isolation in distributed DBs"
 [etcd-guarantees]: https://etcd.io/docs/v3.5/learning/api_guarantees/ "etcd API guarantees"
@@ -334,6 +374,7 @@ Each level strictly contains the one before: linearizability ⊂ set-linearizabi
 [cac]: https://www.cs.utexas.edu/~dahlin/papers/cac-tr.pdf "Consistency, Availability, and Convergence"
 [viotti-vukolic]: https://dl.acm.org/doi/10.1145/2926965 "Consistency in Non-Transactional Distributed Storage Systems"
 [lamport-ipc]: https://doi.org/10.1007/BF01786227 "On Interprocess Communication, Part I: Basic Formalism"
+[jepsen-phenomena]: https://jepsen.io/consistency/phenomena "Jepsen: Phenomena"
 [jepsen-map]: https://jepsen.io/consistency "Jepsen: Consistency Models"
 [hat]: https://www.vldb.org/pvldb/vol7/p181-bailis.pdf "Highly Available Transactions: Virtues and Limitations"
 [weihl-commute]: https://doi.org/10.1109/12.9728 "Commutativity-Based Concurrency Control for Abstract Data Types"

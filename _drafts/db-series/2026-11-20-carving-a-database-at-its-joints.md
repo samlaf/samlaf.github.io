@@ -6,14 +6,15 @@ category: programming
 date:   2026-11-20
 ---
 
-> This is Part 1 of a six-part [series on databases](/programming/db-series-intro.html).
+> This is Part 1 of a seven-part [series on databases](/programming/db-series-intro.html).
 >
 > 1. **Carving a database at its joints** — *where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits.
-> 2. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
-> 3. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
-> 4. **[Incremental computation](/programming/incremental-computation.html)** — *copies computed from changes*: keeping a view current by redoing only the work a change affects.
-> 5. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
-> 6. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
+> 2. **[Versions and conflicts](/programming/versions-and-conflicts.html)** — *copies in time*: what one engine keeps of the past, what it checks for conflicts, and how.
+> 3. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
+> 4. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
+> 5. **[Incremental computation](/programming/incremental-computation.html)** — *copies computed from changes*: keeping a view current by redoing only the work a change affects.
+> 6. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
+> 7. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
 
 > [The second principle is] that of dividing things again by classes, where the natural joints are, and not trying to break any part, after the manner of a bad carver.
 > -- Plato, *Phaedrus* 265e
@@ -24,6 +25,7 @@ date:   2026-11-20
   - [Splitting: where data divides](#splitting-where-data-divides)
   - [Validation: where accesses meet](#validation-where-accesses-meet)
     - [Ordering: a time but no place](#ordering-a-time-but-no-place)
+    - [Versions: where a read can skip the decider](#versions-where-a-read-can-skip-the-decider)
 - [How the three choices fit together](#how-the-three-choices-fit-together)
 - [Four designs up close](#four-designs-up-close)
   - [CockroachDB: every range decides for itself](#cockroachdb-every-range-decides-for-itself)
@@ -69,7 +71,7 @@ Most people know the classic sharded database. A router above SQL sends each que
 
 Sharded designs like these split first, then validate and replicate within each slice. [Calvin](#calvin-the-log-comes-first) orders first, then replicates, then splits, and validates last, in each partition.
 
-![Two panels. Left, split, validate, replicate, as in Vitess: a router splits the data into two shards, each shard validates its own writes, and each shard ships its binlog to three replicas. Right, order, replicate, split, validate, as in Calvin: a sequencer fixes one order for every key, the input log goes to three replicas, each replica splits into two partitions, and each partition locks its keys in log order and runs the transactions that touch them](/assets/db-cuts/02-two-sequences.svg)
+![Two trees. Left, Vitess splits, then replicates: a router branches by key into two shards, a to m and n to z; each shard decides what commits for its keys, and copies its changes to a stack of replicas. Right, Calvin orders, replicates, then splits: one sequencer decides the order for every key, and copies it to three replicas; each replica then branches by key into two partitions, so every replica runs every transaction](/assets/db-cuts/02-two-sequences.svg)
 
 This figure shows only the sequence. Any joint can be a design's split joint or replication joint, and, as we'll see, its validation joint. The three choices are not fully independent, though. For example, a replica must never be left to choose between conflicting writes, so the replication joint never sits above the validation joint.
 
@@ -173,7 +175,9 @@ Two of [Miller's][miller-decomposing] steps deal with conflicts. *Ordering* pick
 
 In most designs, validation decides what commits. Calvin is the exception. It orders each transaction first, and that order alone decides. Its partitions still validate: each one locks its keys in log order. But that validation never rejects a transaction. It only makes every partition, on every replica, follow the order the log already fixed. So this post names designs by who *decides* what commits, not by who validates.
 
-A conflict is two accesses to the same item, where at least one is a write. Snapshot isolation checks only write against write. Serializability also checks read against write, because a transaction that read a value must come before one that overwrote it.
+A conflict is two accesses to the same item, where at least one is a write. Snapshot isolation checks only write against write. Serializability also checks read against write, because a transaction that read a value must come before one that overwrote it.[^rw-ww]
+
+[^rw-ww]: The split goes back to [Bernstein and Goodman][bernstein-goodman-81] (1981). They divided concurrency control into read-write and write-write synchronization, and built 48 distributed methods by picking one technique for each half. Snapshot isolation, named fourteen years later, keeps the write-write half and drops the read-write half.
 
 Most of a design follows from one question: who decides what commits? The *decider* is the node that settles it: by validating, in most designs, or by ordering, in Calvin. Three smaller questions sort the answers: must anyone decide, how many nodes may write, and, if many, which nodes decide. That leaves four answers: no-decider, single-decider, owner-decider, and separate-decider. Each one fixes where a design keeps its locks, cache, and log, where its validation joint sits, if it has one, and whether its shards show.[^ziegler-axes]
 
@@ -185,11 +189,11 @@ Most of a design follows from one question: who decides what commits? The *decid
     | Partitioned-Writer | owner-decider | CockroachDB, Spanner, FaRM |
     | Shared-Writer | separate-decider | DSQL, NAM-DB, Oracle RAC |
 
-    The two disagree where writing and deciding happen on different nodes. Aurora Multi-Master is Shared-Writer but owner-decider: any node can write any page, but storage picks the winner. Calvin is Partitioned-Writer but separate-decider: each partition writes only its own rows, but the input log decides. Ziegler et al. also split Shared-Writer by whether caches are coherent. Here, that shows up only in the cache column of the state figure.
+    The two disagree where writing and deciding happen on different nodes. Aurora Multi-Master is Shared-Writer but owner-decider: any node can write any page, but storage picks the winner. Calvin is Partitioned-Writer but separate-decider: each partition writes only its own rows, but the input log decides. Ziegler et al. also split Shared-Writer by whether caches are coherent. Here, that shows up only in how a design keeps its caches.
 
 ![A decision tree with three questions and four answers. First: must anyone decide? If not, no node decides (no-decider): replicas merge writes in any order, which is safe only if merging breaks no rule the data must keep, as in Cassandra, Riak, and CRDTs. If so: how many nodes may write? With one writer, the writer decides, inside itself, at no joint (single-decider); its locks, cache, and log stay private, and shards, if any, stay hidden, as in Aurora and read replicas. With many writers, the locks, cache, and log must be split or kept coherent. Then: which nodes decide? If the data owners decide (owner-decider), they validate at the split, in each slice; the locks split with the data, and shards show to whoever coordinates commits, the application or the engine, as in Vitess, CockroachDB, and FaRM. If something else decides (separate-decider), it decides at the split on other nodes, or above it; the locks still split, and the data shards stay hidden, as in Calvin, DSQL, and Oracle RAC](/assets/db-cuts/07-decision-tree.svg)
 
-**No-decider.** Replicas copy each write first and merge later, so no node decides, and there is no validation joint. Leaderless stores such as Cassandra and Riak work this way, and so do CRDTs and local-first databases such as [cr-sqlite][cr-sqlite].[^leaders] Merging is safe only when new writes can never make an earlier answer wrong, which Hellerstein and Alvaro's [CALM theorem][calm] calls being monotonic. A uniqueness check fails this test, because a later write can turn an earlier "yes, that name is free" into a "no." Merging also needs to know what the data means, and pages and disk blocks don't carry that, so no design we know of merges below the access methods. The rest of this post covers designs that decide.
+**No-decider.** Replicas copy each write first and merge later, so no node decides, and there is no validation joint. Each copy accepts writes on its own, so the copies are peers, not followers of one order. Leaderless stores such as Cassandra and Riak work this way, and so do CRDTs and local-first databases such as [cr-sqlite][cr-sqlite].[^leaders] Merging is safe only when new writes can never make an earlier answer wrong, which Hellerstein and Alvaro's [CALM theorem][calm] calls being monotonic. A uniqueness check fails this test, because a later write can turn an earlier "yes, that name is free" into a "no." Merging also needs to know what the data means, and pages and disk blocks don't carry that, so no design we know of merges below the access methods. The rest of this post covers designs that decide.
 
 [^leaders]: Replication is often sorted by which replicas accept writes: single-leader, multi-leader, or leaderless, as in Kleppmann's [Designing Data-Intensive Applications][ddia]. That axis differs from who decides:
 
@@ -207,12 +211,14 @@ Most of a design follows from one question: who decides what commits? The *decid
 
 **Owner-decider.** Each item lives in one slice, so the slice's owner sees every conflict on its data, as long as the reads that matter pass through it too.[^reads-pass] The locks split with the data, for free. Two-phase commit doesn't change who decides: its coordinator checks no conflicts, it only collects each shard's vote, and any shard can veto. Routed shards, range owners, and FaRM's object owners work this way, and so did Aurora Multi-Master, whose storage took the first write to each page.
 
-[^reads-pass]: Reads pass through the owner in one of three ways. They take read locks, as in Spanner. They leave read timestamps, as in CockroachDB's timestamp cache. Or the transaction checks its reads again at commit, against the owner's current versions, as in FaRM. A separate decider sees only what is sent to it, which is why most of them give only snapshot isolation: DSQL, NAM-DB, and Oracle RAC, whose SERIALIZABLE level is snapshot isolation. FoundationDB sends its read sets to its resolvers along with its write sets, and gets serializability.
+[^reads-pass]: Reads pass through the owner in one of three ways. They take read locks, as in Spanner. They leave read timestamps, as in CockroachDB's timestamp cache. Or the transaction checks its reads again at commit, against the owner's current versions, as in FaRM. A separate decider sees only what is sent to it, which is why most of them give only snapshot isolation: DSQL, NAM-DB, and Oracle RAC, whose SERIALIZABLE level is snapshot isolation. FoundationDB sends its read sets to its resolvers along with its write sets, and gets serializability. Passing through isn't enough on its own. 2PC only makes a commit atomic. Isolation across shards comes from what each owner does while a transaction sits prepared: it keeps its locks until the decision arrives, and readers wait on them, or on its intents, as in CockroachDB. [Bernstein and Goodman][bernstein-goodman-81] (1981) describe the locking version: the first phase of commit takes each write lock, and the second releases it. Vitess's shards serve plain reads from MySQL snapshots, which take no locks. So a query that reads several shards during a commit can see it on one shard and not yet on another, which the [Vitess docs][vitess-2pc] call fractured reads. Vitess [documents][vitess-isolation] its transactions as `REPEATABLE READ` within one shard and `READ COMMITTED` across shards, and leaves it to the application to take explicit locks, with `SELECT … FOR UPDATE`, where it needs more.
 
-The price is that the shards show. A slice boundary must show to whoever coordinates commits across it, and here that coordinator is the layer just above the split. It pays for a commit protocol each time a transaction crosses the boundary.
+The price is that the shards show. A slice boundary must show to whoever coordinates commits across it, and here that coordinator is the layer just above the split. It pays for a commit protocol each time a transaction crosses the boundary.[^commit-cost]
 
 - **Routed shards** show their shards to the schema. Each shard is a whole database, so a transaction that spans shards needs 2PC to be atomic. Someone must pick a shard key for each table, and that choice decides which queries are cheap.
 - **Range owners** show their shards to the engine only. The engine runs the commit protocol across ranges, so the application writes ordinary SQL. It sees ranges only through speed: a transaction over many ranges is slower, and keys that only increase pile up on one range.
+
+[^commit-cost]: [Brooker][brooker-commitment] puts a number on this price. If each transaction touches N keys spread evenly over s slices, it visits about k = s(1 − ((s − 1)/s)^N) of them, and total throughput grows only as s/k. With N = 10, a second slice adds about 0.1%, and ten slices add about 54%. It gets worse when each slice can run only so many transactions at once. Two transactions can each take the last place on one slice, then wait for the other's slice, and both fail. So splitting can even lower throughput. The same count applies to DSQL's adjudicators, which also split by key. This is why designs try to keep most transactions inside one slice.
 
 This is also why designs below SQL split and move their data on their own. A range below SQL is small, and moving it changes only who serves it, never which queries are legal. A shard above SQL is a whole database. Citus and Vitess can move data between shards online, but an operator starts the move, and changing the shard key is a schema change.
 
@@ -220,9 +226,9 @@ This is also why designs below SQL split and move their data on their own. A ran
 
 Because the deciders coordinate commits, the data shards stay out of sight. Calvin's partitions and DSQL's storage are split by key, but a transaction pays no commit protocol to touch several of them. DSQL's adjudicators own key ranges, so the protocol runs among them instead.
 
-The figure gathers where each design keeps its locks, cache, and log, grouped by the three answers that have a decider.
+The figure draws all four answers on one template, adapted from [Brooker's][brooker-nosql] picture of a sharded database: the access layer on top, the data at the bottom. Only the box that decides, and the way the lines branch, change from one answer to the next.
 
-![Where each design keeps the state that checks conflicts: locks, cache, and log, grouped by who decides. In single-decider designs, read replicas and Aurora, all three stay in one node. In owner-decider designs, routed shards, range owners, and FaRM's object owners, the locks split with the data, per shard, range, or object, and so do the caches and logs, except that FaRM keeps no cache. In separate-decider designs, the locks still split, per partition, key range, record, or resource, but caches and logs vary most: Calvin and DSQL share one log stream, NAM-DB and Oracle RAC keep one log per node and merge them, and RAC also keeps one coherent cache per node](/assets/db-cuts/08-state-placement.svg)
+![Four panels, one per answer to who decides what commits. No-decider, as in Cassandra and Riak: the access layer sends each write to every peer, no box decides, and the peers merge writes later. Single-decider, as in Aurora and read replicas: one writer decides inside itself, and storage splits below it into replicated slices. Owner-decider, as in Vitess and CockroachDB: the access layer branches by key to two owners, each decides for its keys, and the access layer coordinates 2PC, which only collects their votes. Separate-decider, as in Calvin and DSQL: the access layer sends commits to a separate decider, possibly sharded, which branches by key to data nodes that never veto a commit.](/assets/db-cuts/08-four-deciders.svg)
 
 [^multi-leader]: Many writers here does not mean multi-leader replication. Conflicts are still settled before writes commit, through shared locks or a check at commit.
 
@@ -237,6 +243,17 @@ Ordering picks each transaction's commit version. It needs no joint, so [the gri
 [^miller-order]: In [Miller's][miller-decomposing] words: "When validation happens after ordering, it checks to see if the assigned order is valid. When validation happens before ordering, it provides a range of acceptable commit versions, and the ordering step chooses one of them." Spanner bounds its version the way CockroachDB does: its coordinator must pick a commit timestamp after every participant's prepare timestamp. Oracle RAC assigns each commit an SCN, as Postgres assigns an LSN.
 
 Ordering never changes which joint a design picks. It changes what validation does: bound a version picked later, confirm a version picked in advance, or enforce it.
+
+#### Versions: where a read can skip the decider
+
+A design can keep some reads away from the decider by keeping old versions. Here a version is a kept copy of old data. The commit version that ordering picks is something else: a timestamp that says where a transaction sits in the order. Each kept copy is stamped with one. A read then names the time it wants, by timestamp or by LSN, and any layer that holds versions can answer it. Unlike ordering, versions have a place: the layer that keeps them. That place limits which reads can skip the decider:
+
+- **A read can skip the decider only if versions live at or below the layer it reaches, and every interface in between carries the timestamp.** DSQL's storage keeps row versions and serves rows as of a timestamp, so reads never reach the adjudicators. CockroachDB keeps versions in its key-value layer, so any replica of a range can serve a read at a timestamp the leaseholder has closed. Aurora's storage returns a page as of an LSN, so its read replicas can share the writer's volume. Each replica reads pages as of the log position it has applied, and MVCC inside the engine then decides which rows in each page a transaction sees.
+- **A plain disk keeps no versions.** A block read returns the latest write, just as a block write always overwrites. So plain shared storage can't serve an older state, just as it can't decide.
+- **The lower the layer, the coarser the version, and the less it knows.** A row version records the transaction that wrote it, so the engine can give each transaction its own snapshot. A page as of an LSN is one state of the whole page, and the rows inside still need their own versions to tell transactions apart. A disk snapshot is one instant of everything, which is enough for a backup, but can't give each transaction its own snapshot.
+- **Cleanup must reach every reader, past the replication joint too.** A Postgres standby replays the primary's WAL, including the removal of old row versions. If a query on the standby still needs those versions, the standby must delay replay, cancel the query, or ask the primary to keep them, with `hot_standby_feedback`.
+
+Under snapshot isolation, every read can go to the versions, so no read needs to pass the validation joint. That is why DSQL stops at snapshot isolation. Under serializability, a read must still leave a trace at the decider, even when it reads an old version: a read lock, a read timestamp, or a check at commit.
 
 ## How the three choices fit together
 
@@ -345,6 +362,7 @@ Aurora DSQL keeps Postgres's SQL engine but replaces everything beneath it with 
 ![Calvin's four steps over time and across layers: order and persist in the sequencer, above execution; then every replica validates by locking in log order, executes, and writes its own storage](/assets/db-cuts/12-calvin.svg)
 
 - **Sequencers** collect transaction requests into 10 ms batches, called epochs, and replicate each batch by Paxos. Once the batch is replicated, the transaction will run: this is the commit. Calvin can also replicate batches asynchronously. That is faster, but a failed sequencer can then lose its last batches.
+- **The idea is older than Calvin.** [Bernstein and Goodman's][bernstein-goodman-81] conservative timestamp ordering (1981) also runs operations in timestamp order and never rejects one, and they note that it "need not be tightly integrated" with 2PC for the same reason. Its weak spot was a scheduler that never hears from some site: it "will 'get stuck'." Their fix was null operations sent at regular intervals. Calvin's epochs do the same job: every sequencer sends every scheduler in its replica a message each epoch, so each scheduler knows when an epoch's order is complete.
 - **Schedulers**, one per partition (Calvin's name for a shard of each replica), take the locks each transaction needs, in log order. Replicas that read the same log take the same locks in the same order. This is Calvin's validate step, but it never aborts a transaction: it only makes each one wait its turn.
 - **Executors** run the transaction. When it spans partitions, each partition reads its own rows and sends them to the partitions that write. Each writing partition then has every input, and computes the same result.
 - **Storage** can be any store that reads and writes by key.
@@ -408,6 +426,12 @@ Finally, follow one request: pick a design, and step a read-write or a read-only
 24. [cr-sqlite][cr-sqlite] — vlcn.io; SQLite tables that merge across devices, column by column
 25. [Designing Data-Intensive Applications][ddia] — Kleppmann, O’Reilly; single-leader, multi-leader, and leaderless replication
 26. [MySQL 8.0.34 release notes][mysql-binlog-deprecation] — Oracle, 2023; `binlog_format` deprecated, so the binlog will log only row changes
+27. [NoSQL: The Baby and the Bathwater][brooker-nosql] — Brooker, 2023; sharding across, replication down, and coordination as the limit on both
+28. [Atomic Commitment: The Unscalability Protocol][brooker-commitment] — Brooker, 2022; how many shards a transaction visits, and why 2PC can lower throughput
+29. [Distributed Transactions][vitess-2pc] — Vitess docs; transaction modes, and 2PC that is atomic but allows fractured reads
+30. [Atomic Distributed Transaction design][vitess-2pc-design] — Vitess; VTGate as the stateless coordinator, and one shard as the Metadata Manager
+31. [MySQL Compatibility][vitess-isolation] — Vitess docs; `REPEATABLE READ` within a shard, `READ COMMITTED` across shards
+32. [Concurrency Control in Distributed Database Systems][bernstein-goodman-81] — Bernstein, Goodman, ACM Computing Surveys 1981; read-write and write-write synchronization, 2PL tied to 2PC, and conservative timestamp ordering
 
 [aurora-ascendant]: https://www.allthingsdistributed.com/2019/03/amazon-aurora-design-cloud-native-relational-database.html "Amazon Aurora ascendant: How we designed a cloud-native relational database"
 [aurora-paper]: https://www.allthingsdistributed.com/files/p1041-verbitski.pdf "Amazon Aurora: Design Considerations for High Throughput Cloud-Native Relational Databases"
@@ -435,5 +459,11 @@ Finally, follow one request: pick a design, and step a read-write or a read-only
 [cr-sqlite]: https://vlcn.io/docs/cr-sqlite/intro "cr-sqlite"
 [ddia]: https://dataintensive.net/ "Designing Data-Intensive Applications"
 [mysql-binlog-deprecation]: https://dev.mysql.com/doc/relnotes/mysql/8.0/en/news-8-0-34.html "MySQL 8.0.34 release notes"
+[brooker-nosql]: https://brooker.co.za/blog/2023/01/30/nosql.html "NoSQL: The Baby and the Bathwater"
+[brooker-commitment]: https://brooker.co.za/blog/2022/10/04/commitment.html "Atomic Commitment: The Unscalability Protocol"
+[vitess-2pc]: https://vitess.io/docs/reference/features/distributed-transaction/ "Vitess: Distributed Transactions"
+[vitess-2pc-design]: https://github.com/vitessio/vitess/blob/main/doc/design-docs/AtomicDistributedTransaction.md "Vitess: Atomic Distributed Transaction design"
+[vitess-isolation]: https://vitess.io/docs/reference/compatibility/mysql-compatibility/ "Vitess: MySQL Compatibility"
+[bernstein-goodman-81]: https://dl.acm.org/doi/10.1145/356842.356846 "Concurrency Control in Distributed Database Systems"
 
 ## Footnotes <!-- omit in toc -->

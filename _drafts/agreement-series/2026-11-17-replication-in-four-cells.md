@@ -72,7 +72,7 @@ He ends with two rules:
 I differ on two points, and the rest of the post builds on them.
 
 1. **Raft's advantage is not on Miller's metrics.** He compares storage, bandwidth, round trips, and unavailability, and Raft never wins. But Raft gives each group one total order. Any replica can take a local snapshot, a lagging replica catches up on only what it missed, and read-modify-write is easy. His quorum talk lists exactly these as its wishlist for leaderless designs. Reconfiguration gets the same order from its primary, which is why his second rule pairs it with Raft.
-2. **Reconfiguration doesn't avoid consensus; it moves it.** Its data path needs no consensus, but membership changes do. They go to a separate service. [Where consensus runs](#where-consensus-runs) shows why.
+2. **Reconfiguration doesn't avoid consensus; it moves it.** Its data path needs no consensus, but membership changes do. They go to a separate service. [Brooker][brooker-scaling] calls this *leveraged coordination*: one round of coordination pays for many requests, and coordination comes back only for failures, scaling, and moving data. [Where consensus runs](#where-consensus-runs) shows why.
 
 ## Four cells
 
@@ -298,6 +298,7 @@ Raft is the top-left cell, with a timeout as its switch. Miller calls its one un
 27. [Scaling Strongly Consistent Replication][pigpaxos] — Charapko, Ailijiang, Demirbas, SIGMOD 2021; PigPaxos, relay followers that fan out the leader's messages
 28. [Scaling Replicated State Machines with Compartmentalization][compartmentalization] — Whittaker et al., VLDB 2021; proxy leaders and other roles scaled on their own
 29. [Object Storage on CRAQ][craq] — Terrace, Freedman, USENIX ATC 2009; chain replication with reads at any node
+30. [The Fundamental Mechanism of Scaling][brooker-scaling] — Brooker, 2021; a spectrum from coordinated to uncoordinated systems, with leveraged coordination in between
 
 [miller-spectrum]: https://transactional.blog/blog/2024-data-replication-design-spectrum "Data Replication Design Spectrum"
 [miller-raft]: https://transactional.blog/talk/enough-with-all-the-raft "Enough With All The Raft"
@@ -325,6 +326,7 @@ Raft is the top-left cell, with a timeout as its switch. Miller calls its one un
 [paxos-commit]: https://lamport.azurewebsites.net/pubs/paxos-commit.pdf "Consensus on Transaction Commit"
 [helland-uncoordinated]: https://pathelland.substack.com/p/i-am-so-glad-im-uncoordinated "I Am So Glad I'm Uncoordinated"
 [brooker-availability]: https://brooker.co.za/blog/2018/02/25/availability-liveness.html "Availability and availability"
+[brooker-scaling]: https://brooker.co.za/blog/2021/01/22/cloud-scale.html "The Fundamental Mechanism of Scaling"
 [mencius]: https://www.usenix.org/legacy/event/osdi08/tech/full_papers/mao/mao.pdf "Mencius: Building Efficient Replicated State Machines for WANs"
 [pigpaxos]: https://arxiv.org/abs/2003.07760 "Scaling Strongly Consistent Replication"
 [compartmentalization]: https://arxiv.org/abs/2012.15762 "Scaling Replicated State Machines with Compartmentalization"

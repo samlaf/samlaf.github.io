@@ -96,6 +96,7 @@ The second question. Joe Armstrong asked for three webs:
 | UUIDs | one thing whose content changes over time | the content changes, the name doesn't |
 | hashes (`sha1://…`) | one exact value | never |
 
+- A key plus a timestamp sits between a UUID and a hash. `users/42` as of time *t* binds to one version of one thing. Like a hash, it never changes once that version exists. Like a UUID, it still says which thing the version belongs to. Databases that keep old versions name data this way: Datomic's `as-of`, Bigtable's timestamped cells, any read at a snapshot. Unlike a hash, the name works only while the database keeps that version, and the client can't check the data against it.
 - A hash name is the far end of location independence. It says nothing about where, so any copy will do. The client checks the data itself, so it doesn't need to trust the server.
 - Package managers use all three in one file:
 

@@ -1,19 +1,20 @@
 ---
 title:  "Incremental computation"
-series: "Databases, Part 4"
+series: "Databases, Part 5"
 series_url: "/programming/db-series-intro.html"
 category: programming
 date:   2026-11-23
 ---
 
-> This is Part 4 of a six-part [series on databases](/programming/db-series-intro.html).
+> This is Part 5 of a seven-part [series on databases](/programming/db-series-intro.html).
 >
 > 1. **[Carving a database at its joints](/programming/carving-a-database-at-its-joints.html)** — *where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits.
-> 2. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
-> 3. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
-> 4. **Incremental computation** — *copies computed from changes*: keeping a view current by redoing only the work a change affects.
-> 5. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
-> 6. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
+> 2. **[Versions and conflicts](/programming/versions-and-conflicts.html)** — *copies in time*: what one engine keeps of the past, what it checks for conflicts, and how.
+> 3. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
+> 4. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
+> 5. **Incremental computation** — *copies computed from changes*: keeping a view current by redoing only the work a change affects.
+> 6. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
+> 7. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
 
 <!-- TODO: reframe around derived copies (streaming, dataflow, views fed by the log). Keep the database sections; move Make, signals, FRP, and CPS to a footnote or a separate post. Caches keeps the miss-path view of Readyset and Materialize; this part owns dataflow. -->
 
