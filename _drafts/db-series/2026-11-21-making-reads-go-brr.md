@@ -1,12 +1,23 @@
 ---
 title:  "Making reads go brrrr"
+series: "Copies, Part 2"
+series_url: "/programming/db-series-intro.html"
 category: programming
-date:   2026-11-01
+date:   2026-11-21
 ---
+
+> This is Part 2 of a six-part [series on copies of data](/programming/db-series-intro.html).
+>
+> 1. **[Carving a database at its joints](/programming/carving-a-database-at-its-joints.html)** — *where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits.
+> 2. **Making reads go brrrr** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
+> 3. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
+> 4. **[Incremental computation](/programming/incremental-computation.html)** — *copies computed from changes*: keeping a view current by redoing only the work a change affects.
+> 5. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
+> 6. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
 
 How fast can reads be? Every read pays for the answers to two questions. How fresh must it be? And does anyone need to know it happened?
 
-These are the two axes that [Abadi][abadi-iso-cons] pulls apart: consistency and isolation. Consistency says what an operation must see of the operations that finished before it began. Isolation says how concurrent transactions may interleave. Most named levels bundle one of each, so this post takes the axes one at a time and asks what each costs a read. Writes pay on both axes too, and [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html) covers who checks their conflicts.
+These are the two axes that [Abadi][abadi-iso-cons] pulls apart: consistency and isolation. Consistency says what an operation must see of the operations that finished before it began. Isolation says how concurrent transactions may interleave. Most named levels bundle one of each, so this post takes the axes one at a time and asks what each costs a read. Writes pay on both axes too, and [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html) covers who decides what commits.
 
 Picture a replicated system as one log of writes. Each replica applies some prefix of the log, and a read on a replica returns the state after that prefix. The first question, consistency, asks how far along the log a read must land. The weaker the rule, the more replicas can serve the read, and the less they must talk to anyone first.
 
