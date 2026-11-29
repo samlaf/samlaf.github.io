@@ -1,12 +1,12 @@
 ---
 title:  "What survives a crash"
-series: "Copies, Part 5"
+series: "Databases, Part 5"
 series_url: "/programming/db-series-intro.html"
 category: programming
 date:   2026-11-24
 ---
 
-> This is Part 5 of a six-part [series on copies of data](/programming/db-series-intro.html).
+> This is Part 5 of a six-part [series on databases](/programming/db-series-intro.html).
 >
 > 1. **[Carving a database at its joints](/programming/carving-a-database-at-its-joints.html)** — *where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits.
 > 2. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.

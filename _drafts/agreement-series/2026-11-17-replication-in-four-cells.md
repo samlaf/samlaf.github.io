@@ -37,7 +37,6 @@ The first two parts of this series took correctness apart. [Progress conditions]
 
 - [Miller's spectrum](#millers-spectrum)
 - [Four cells](#four-cells)
-- [What the grid leaves out: topology](#what-the-grid-leaves-out-topology)
 - [Where consensus runs](#where-consensus-runs)
 - [Three quorums, two rules](#three-quorums-two-rules)
 - [The bottom-left cell: register or consensus](#the-bottom-left-cell-register-or-consensus)
@@ -77,7 +76,9 @@ I differ on two points, and the rest of the post builds on them.
 
 ## Four cells
 
-Two questions sort every design: does one leader propose every operation, and how many replicas must each write reach?
+Two questions sort every design: does one leader propose every operation, and how many replicas must each write reach?[^topology]
+
+[^topology]: Neither question asks what path a write takes to reach those replicas. The path changes what a cell costs, but not which failures it masks. A PacificA primary sends each write to every backup, so its outgoing traffic grows with the group. Chain replication passes the write down a line: each node sends it once, but a commit takes N hops. A Raft leader's link caps throughput the same way. [PigPaxos][pigpaxos] (Charapko, Ailijiang, and Demirbas, SIGMOD 2021) has a few followers relay messages to the rest, and [Compartmentalization][compartmentalization] (Whittaker et al., VLDB 2021) moves the fan-out onto proxy leaders. Pulling instead of pushing, as Kafka's followers do, and shipping writes in batches change the cost too. None of these changes a quorum, so none moves a design to another cell.
 
 ```
               writes reach a quorum (Q2 < N)     writes reach all (Q2 = N)
@@ -107,16 +108,6 @@ The leader axis still matters for throughput. Any Hermes replica can take a writ
 [^aurora]: The top-left shape also appears at other joints of an engine. Aurora has one writer, whose failure must be detected. Below it, storage persists each write to four of six copies with no leader per segment, so a failed copy is simply outvoted. Raft is the same pattern at the key-value joint.
 
 [^many-leaders]: The leader row has a middle, too. [Mencius][mencius] (Mao, Junqueira, and Marzullo, OSDI 2008) rotates the leader role: each replica owns a share of the log's slots and proposes into them. Per-range leaders, as in CockroachDB, spread leadership across shards instead. Both share out the leader's load. But each slot or range still has one leader, and the others must detect its failure before they take over its share. So for failure handling, both stay in the top row.
-
-## What the grid leaves out: topology
-
-The grid sorts designs by who orders writes and how many replicas must hold them. It says nothing about the path a write takes to reach them. That path changes what a cell costs, but not which failures it masks.
-
-Take the right column. PacificA's primary sends each write to every backup itself, so the primary's outgoing traffic grows with the group. Chain replication passes each write down a line of replicas. Each node sends the write once, but it takes N hops to commit. Both write to all, so both stall when any replica fails.
-
-The left column has the same lever. A Raft leader sends every entry to every follower, so the leader's network link caps throughput. [PigPaxos][pigpaxos] (Charapko, Ailijiang, and Demirbas, SIGMOD 2021) has a few followers relay the leader's messages to the rest and gather their replies. [Compartmentalization][compartmentalization] (Whittaker et al., VLDB 2021) moves the fan-out onto proxy leaders, and scales each role on its own. Neither changes a quorum, so both stay in the top-left cell.
-
-Two smaller choices belong here too. Kafka's followers pull from the leader, where a Raft leader pushes. The leader learns what each follower holds from its next fetch, so the write quorum is the same either way. And shipping writes in batches widens the lag in every cell, without changing what commits.
 
 ## Where consensus runs
 
