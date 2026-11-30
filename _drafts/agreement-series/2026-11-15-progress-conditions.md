@@ -6,20 +6,21 @@ category: programming
 date:   2026-11-15
 ---
 
-> This is Part 1 of a three-part [series on agreement](/programming/agreement-series-intro.html).
+> This is Part 1 of a four-part [series on agreement](/programming/agreement-series-intro.html).
 >
 > 1. **Progress conditions** — *liveness*: how much an operation depends on the scheduler, why a crash is a thread that never runs again, and why Paxos is only obstruction-free.
-> 2. **[Isolation, consistency, and consensus](/programming/isolation-consistency-and-consensus.html)** — *safety*: two separate axes, how much liveness each rung gives up, why isolation needs consensus, and how state machine replication follows.
-> 3. **[Replication in four cells](/programming/replication-in-four-cells.html)** — *both*: Miller's spectrum as a two-by-two grid, quorum rules that keep each cell safe, and leaders, timeouts, and hybrids that keep it live.
+> 2. **[Isolation and consistency](/programming/isolation-and-consistency.html)** — *safety*: two separate axes, the anomalies each one rules out, one grid for both, and how isolation came to be defined by what clients see.
+> 3. **[Why isolation needs consensus](/programming/why-isolation-needs-consensus.html)** — *the price of safety*: how much liveness each rung gives up, why preventing a lost update forces consensus, and how state machine replication follows.
+> 4. **[Agreeing while machines fail](/programming/agreeing-while-machines-fail.html)** — *both*: Miller's spectrum as a two-by-two grid, quorum rules that keep each cell safe, and leaders, timeouts, and hybrids that keep it live.
 
 Working title.
 
-**Thesis:** this post is about liveness alone: whether an operation finishes, not what it returns. Part 2 covers safety. A progress condition says how much an operation depends on the scheduler. A crash is a thread the scheduler never runs again, so the same ladder measures fault tolerance. Consensus sits low on it: Paxos is only obstruction-free, and a leader or randomness buys the rest.
+**Thesis:** this post is about liveness alone: whether an operation finishes, not what it returns. Parts 2 and 3 cover safety. A progress condition says how much an operation depends on the scheduler. A crash is a thread the scheduler never runs again, so the same ladder measures fault tolerance. Consensus sits low on it: Paxos is only obstruction-free, and a leader or randomness buys the rest.
 
 **Scope:** this post owns the liveness terms: wait-free, lock-free, obstruction-free, starvation-free, deadlock-free, termination. Links out:
 
-- Consensus numbers and the cost tiers live in Part 2. This post points there for what each object can build wait-free.
-- The leader axis (QuePaxa, Raft elections) lives in Part 3. Section 5 hands off to it.
+- Consensus numbers and the cost tiers live in Part 3. This post points there for what each object can build wait-free.
+- The leader axis (QuePaxa, Raft elections) lives in Part 4. Section 5 hands off to it.
 - Wait-free linearizable reads (Gryff, Ellis Michael) live in the reads post.
 
 ## 1. The scheduler as adversary
@@ -124,7 +125,7 @@ Examples:
 - FLP forbids a deterministic protocol that always terminates in an asynchronous network with one crash. There are four ways out, and each gives something up:
   - **A leader.** Chandra, Hadzilacos, and Toueg (1996): Ω, an eventual leader, is the weakest failure detector that solves consensus. Raft's timed elections implement Ω. Partial synchrony is how real systems build it: after GST, a timeout that keeps growing stops suspecting correct nodes. Guerraoui and Schiper ([Consensus: the Big Misunderstanding](https://doi.org/10.1109/FTDCS.1997.644722), 1997) read the failure detector the same way: not a device to build, but a specification for your timeouts, whose "forever" only has to last "until the problem (e.g., consensus) is solved." Obstruction-free code plus a contention manager is the shared-memory version of the same idea.
   - **Randomness.** Ben-Or (1983); QuePaxa terminates with probability 1 and uses the leader only as a hint.
-  - **A weaker object.** ABD builds a register, not consensus, so it is wait-free while a majority is alive. Part 2 covers why a register needs no agreement.
+  - **A weaker object.** ABD builds a register, not consensus, so it is wait-free while a majority is alive. [Part 3](/programming/why-isolation-needs-consensus.html#what-each-rung-costs) covers why a register needs no agreement.
   - **Weaker termination.** Bracha's reliable broadcast must terminate only if the sender is correct, or once any correct node delivers. [BFT Broadcast](/blockchain/bft-broadcast.html) covers this ladder.
 - The first two keep consensus and add power. The last two keep the model and solve less.
 - The first two exits are closer than they look. Song, van Renesse, Schneider, and Dolev ([The Building Blocks of Consensus](https://www.cs.cornell.edu/home/rvr/papers/icdcn08.pdf), ICDCN 2008) build Paxos, Chandra–Toueg, and Ben-Or from one skeleton. The protocols differ mainly in who picks each round's proposal: a leader, or every node, at random.

@@ -8,7 +8,7 @@ Crash-tolerant consensus needs a majority of correct nodes. Byzantine consensus 
 
 A Byzantine node can do anything, but only one of its powers matters for agreement: it can *equivocate*, telling different nodes different things. Every Byzantine protocol is built to stop that. There are two places to stop it. A vote round stops equivocation *across space*: a node can't tell two peers two different things without being caught. A disk stops it *across time*: a node can't say one thing today and forget it tomorrow. Crash-tolerant protocols need only the disk. Byzantine protocols need both, and the thresholds above say how much each costs.
 
-This is a sequel to [BFT Broadcast](/blockchain/bft-broadcast.html), which covered the broadcast side of the picture. [Replication in four cells](/programming/replication-in-four-cells.html) covers the crash-tolerant side, and the one-round bounds this post explains.
+This is a sequel to [BFT Broadcast](/blockchain/bft-broadcast.html), which covered the broadcast side of the picture. [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html) covers the crash-tolerant side, and the one-round bounds this post explains.
 
 - [The one power that matters](#the-one-power-that-matters)
 - [Space: a vote before the commit](#space-a-vote-before-the-commit)
@@ -74,7 +74,7 @@ So at least 2f + 1 reports say X. Can another value Y look just as strong? At le
 | Byzantine, f < n/3 | two rounds | more than 67% (a certificate) | more than 67% locked, in a second round |
 | Byzantine, f < n/5 | one round | more than 40% | more than 80%, in the same round |
 
-This is the quorum axis of [Replication in four cells](/programming/replication-in-four-cells.html#quorum-axis-a-bigger-quorum-for-fewer-rounds). Martin and Alvisi's [FaB Paxos][fab] proved that one round costs n ≥ 5f + 1 when all f faulty nodes may also be silent.[^5f-1] Solana's [Alpenglow][alpenglow] runs both paths at once: one round at 80% of stake, or two rounds at 60%. Because a blockchain can't add stake, it pays by lowering f instead.
+This is the quorum axis of [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html#quorum-axis-a-bigger-quorum-for-fewer-rounds). Martin and Alvisi's [FaB Paxos][fab] proved that one round costs n ≥ 5f + 1 when all f faulty nodes may also be silent.[^5f-1] Solana's [Alpenglow][alpenglow] runs both paths at once: one round at 80% of stake, or two rounds at 60%. Because a blockchain can't add stake, it pays by lowering f instead.
 
 Crash-tolerant protocols pay the same kind of price when they drop the leader. In [Fast Paxos][fast-paxos], clients send values straight to the replicas, so two clients can propose different values in the same round. Concurrent clients act like one equivocating leader. That is why a fast quorum needs about three quarters of the replicas, not a majority.
 

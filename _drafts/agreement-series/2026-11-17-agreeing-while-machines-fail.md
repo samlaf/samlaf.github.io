@@ -1,18 +1,23 @@
 ---
-title:  "Replication in four cells"
-series: "Agreement, Part 3"
+title:  "Agreeing while machines fail"
+series: "Agreement, Part 4"
 series_url: "/programming/agreement-series-intro.html"
 category: programming
 date:   2026-11-17
 ---
 
-> This is Part 3 of a three-part [series on agreement](/programming/agreement-series-intro.html).
+> This is Part 4 of a four-part [series on agreement](/programming/agreement-series-intro.html).
 >
 > 1. **[Progress conditions](/programming/progress-conditions.html)** — *liveness*: how much an operation depends on the scheduler, why a crash is a thread that never runs again, and why Paxos is only obstruction-free.
-> 2. **[Isolation, consistency, and consensus](/programming/isolation-consistency-and-consensus.html)** — *safety*: two separate axes, how much liveness each rung gives up, why isolation needs consensus, and how state machine replication follows.
-> 3. **Replication in four cells** — *both*: Miller's spectrum as a two-by-two grid, quorum rules that keep each cell safe, and leaders, timeouts, and hybrids that keep it live.
+> 2. **[Isolation and consistency](/programming/isolation-and-consistency.html)** — *safety*: two separate axes, the anomalies each one rules out, one grid for both, and how isolation came to be defined by what clients see.
+> 3. **[Why isolation needs consensus](/programming/why-isolation-needs-consensus.html)** — *the price of safety*: how much liveness each rung gives up, why preventing a lost update forces consensus, and how state machine replication follows.
+> 4. **Agreeing while machines fail** — *both*: Miller's spectrum as a two-by-two grid, quorum rules that keep each cell safe, and leaders, timeouts, and hybrids that keep it live.
 
-Alex Miller has a complaint: every discussion of replication is about Raft. In [Data Replication Design Spectrum][miller-spectrum], he places replication algorithms on one axis, by how they handle a failure. At one end, quorums *mask* it: the survivors carry on. At the other end, reconfiguration *detects* it: the group stops, swaps out the failed node, and resumes. Raft sits in between. Its followers mask failures, but its leader's failure must be detected.
+The first three parts of this series took correctness apart. [Progress conditions](/programming/progress-conditions.html) covered liveness: whether an operation finishes. [Isolation and consistency](/programming/isolation-and-consistency.html) covered safety: what an operation may return. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html) covered what safety costs, and ended on state machine replication: a log of consensus slots that every replica applies in order. This post asks how a replica group keeps agreeing on that log while its machines fail. It needs safety and liveness at once, and gets them from different places. Quorum intersection keeps every path safe, whatever fails.[^independent] Masking failures, electing a leader, or using randomness keeps the group live.
+
+[^independent]: Whatever fails within the failure model: at most f of n replicas, each failing on its own. Every f-of-n bound assumes that faults are independent. A bug that runs on every replica, or a config pushed to all of them, fails them together, and replication copies the mistake instead of masking it. [Who fails?](/programming/who-fails.html) covers the defenses those faults need, in time and in space.
+
+Alex Miller has a complaint: every discussion of replication is about Raft. In [Data Replication Design Spectrum][miller-spectrum], he places replication algorithms on one axis, by how they handle a failure. At one end, quorums *mask* it: the survivors carry on. At the other end, reconfiguration *detects* it: the group stops, swaps out the failed node, and resumes. Raft sits in between. Its followers mask failures, but its leader's failure must be detected. So his axis measures liveness: a design that masks a failure keeps answering, and one that detects it stalls until a timeout fires.
 
 I agree with most of his argument. This post redraws his axis as a two-by-two grid. The grid shows why his spectrum has exactly three points, where consensus hides in each design, and how the best recent protocols move between cells: a fast path for the common case, and a fallback that is always correct.
 
@@ -30,10 +35,6 @@ This post looks inside one replica group. [Carving a database at its joints](/pr
     | Calvin | transaction inputs | Paxos |
 
     The [operation axis](#operation-axis-pay-for-order-only-when-needed) is the one place where the two meet.
-
-The first two parts of this series took correctness apart. [Progress conditions](/programming/progress-conditions.html) covered liveness: whether an operation finishes. [Isolation, consistency, and consensus](/programming/isolation-consistency-and-consensus.html) covered safety: what an operation may return, and which operations need consensus at all. A replication protocol needs both at once, and gets them from different places. Quorum intersection keeps every path safe, whatever fails.[^independent] Masking failures, electing a leader, or using randomness keeps the protocol live. Miller's axis measures the second half: a design that masks a failure keeps answering, and one that detects it stalls until a timeout fires.
-
-[^independent]: Whatever fails within the failure model: at most f of n replicas, each failing on its own. Every f-of-n bound assumes that faults are independent. A bug that runs on every replica, or a config pushed to all of them, fails them together, and replication copies the mistake instead of masking it. [Who fails?](/programming/who-fails.html) covers the defenses those faults need, in time and in space.
 
 - [Miller's spectrum](#millers-spectrum)
 - [Four cells](#four-cells)
@@ -173,7 +174,7 @@ Operations fall on a range between the two:
                                        near the limit)    debit with a check)
 ```
 
-[Isolation, consistency, and consensus](/programming/isolation-consistency-and-consensus.html) explains why the line falls there: a register has consensus number 1, and compare-and-swap has consensus number ∞. This post only needs the consequence. A leaderless design pays for consensus on exactly the operations that need a final order.
+[Why isolation needs consensus](/programming/why-isolation-needs-consensus.html) explains why the line falls there: a register has consensus number 1, and compare-and-swap has consensus number ∞. This post only needs the consequence. A leaderless design pays for consensus on exactly the operations that need a final order.
 
 ## Fast paths and fallbacks
 
