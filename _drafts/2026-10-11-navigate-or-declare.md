@@ -106,14 +106,29 @@ lockfile         resolved: https://…/1.3.0.tgz  a location
                  integrity: sha512-…            a hash: checked against the content
 ```
 
+- Subresource Integrity puts the lockfile's last two lines into one reference: a location and a hash.
 - A mutable name over an immutable one, every time: Docker tag and digest, Git ref and commit, IPNS name and IPFS CID, magnet link and BitTorrent infohash.
-- Variations: Nix store paths hash the build's *inputs*, not its output (content-addressed derivations are still experimental; fetchers have always been content-addressed). Unison names are labels on hashes of code. Venti is Plan 9's content-addressed block store. Subresource Integrity puts a location and a hash in one reference.
 - **The costs.**
   - Content can't change in place, so every system above adds a mutable name on top. Identity Part 6 says it: "Self-certification does not remove the binding problem. It moves it to the layer above." Link to [Binding without a CA](/programming/binding-without-a-ca.html#self-certifying-names).
   - Deletion is hard.
   - You're stuck with your hash function. Git has supported SHA-256 repositories since 2020, but interoperation with SHA-1 repositories is still unfinished. <!-- TODO: recheck Git 3.0 status before publishing -->
 - Link to [The Unbeknownst Pervasiveness of Immutability](/programming/unbeknownst-pervasiveness-of-immutability.html) rather than repeat its examples.
 - NDN sits on both axes: names are hierarchical (declare, with structure kept for routing), and the producer's signature binds name to content.
+
+### What the hash covers
+
+- Armstrong's third web treats every hash name alike. They differ in what goes into the hash. The more detail goes in, the more changes give the thing a new name.
+
+![Three levels of content addressing: Unison hashes the syntax tree, Nix hashes the build recipe, DDIs and UKIs hash the bytes](/assets/navigate-or-declare/what-the-hash-covers.png)
+
+- Each arrow is a lowering step. Code becomes a build recipe, and the recipe runs and writes bytes to disk. Each step commits to more incidental detail, so the hash gets pickier.
+- **Meaning.** Unison hashes the syntax tree, with local variable names stripped out. `factorial` is a label that points at a hash. Two functions with the same structure get the same hash. A dependency is a hash too, so two versions of a library can't conflict, and nothing is built twice.
+- **Recipe.** Classic Nix names a store path by hashing the derivation: sources, dependencies, builder and environment. It trusts the same recipe to produce the same bytes. That holds only when builds are reproducible, which takes deliberate work. Content-addressed derivations hash the output instead, which moves Nix down a level.
+- **Bytes.** Git hashes a blob's contents (plus a short header), a tree's entries, and a commit's tree and parents. IPFS and Plan 9's Venti work the same way. dm-verity names a disk image by the root of a Merkle tree over its blocks, and the kernel checks each block as it reads it. A UKI is a PE file, named by a hash of its bytes and signed for Secure Boot. Rebuild either with one different timestamp and you get a new name.
+- Most systems sit at the bottom. "Content-addressed" with no qualifier means bytes. Recipe hashing is rarer, and meaning hashing is rare, because the language must be designed for it: a canonical syntax tree, and names kept in a separate layer.[^unison-retrofit]
+- The section's tradeoff in small: the higher the level, the more change a name survives, and the more machinery the system needs to compute it (a canonical form, a reproducible build).
+
+[^unison-retrofit]: Retrofitting this onto Python or Rust is close to impossible. Their semantics depend on textual identity in ways that would have to be unwound first.
 
 ## Which side each field chose
 
@@ -136,3 +151,7 @@ lockfile         resolved: https://…/1.3.0.tgz  a location
 - M. Seltzer, N. Murphy, *Hierarchical File Systems are Dead*, HotOS XII, 2009.
 - J. Armstrong, [The web of names, hashes and UUIDs](https://joearms.github.io/published/2015-03-12-The_web_of_names.html), 2015.
 - S. Quinlan, S. Dorward, *Venti: a new approach to archival storage*, FAST, 2002.
+- Unison, [The big idea](https://www.unison-lang.org/docs/the-big-idea/).
+- L. Poettering, [Fitting everything together](https://0pointer.net/blog/fitting-everything-together.html), 2022.
+- [Unison talk](https://www.youtube.com/watch?v=hbIMBWJTx5s). <!-- TODO: add speaker, title and year -->
+- E. Dolstra, [The Purely Functional Software Deployment Model](https://edolstra.github.io/pubs/phd-thesis.pdf), PhD thesis, 2006.
