@@ -24,6 +24,7 @@ This post is about safety: which results an operation may return. It defines bot
 - [The consistency ladder](#the-consistency-ladder)
 - [The isolation ladder](#the-isolation-ladder)
 - [One grid instead of the Jepsen chart](#one-grid-instead-of-the-jepsen-chart)
+  - [Session guarantees](#session-guarantees)
 - [Named levels are pairs](#named-levels-are-pairs)
 - [Where isolation's definitions came from](#where-isolations-definitions-came-from)
   - [Three families of definitions](#three-families-of-definitions)
@@ -136,6 +137,23 @@ The usual picture is the [Jepsen chart][jepsen-map]. It comes from Bailis et al.
 A Hasse diagram is still the right tool to check whether one model implies another:
 
 ![Implication diagram of consistency models in four bands: total order plus real time, total order plus session order, total order only, and no single agreed total order. Arrows point to the stronger model. Single operations on the left: linearizable above sequential, which is above causal; PRAM and writes-follow-reads point to causal, and monotonic reads, monotonic writes, and read-your-writes point to PRAM. Transactions on the right: strict serializable above strong session serializable above serializable. Linearizable points to strict serializable, and sequential to strong session serializable. Repeatable read and snapshot isolation point to serializable. Monotonic atomic view points to both; cursor stability points to repeatable read; read committed points to monotonic atomic view and cursor stability; read uncommitted points to read committed. Colors mark availability under partition.](/assets/agreement-series/consistency-hasse.svg)
+
+### Session guarantees
+
+The bottom of the diagram comes from [Terry et al.][terry-session] (PDIS 1994), who built Bayou. A *session* is one client's sequence of operations, such as everything a user does between logging in and logging out. Each guarantee rules out one way that a client moving between replicas can see time go wrong:
+
+| Guarantee | Promise | What a client sees without it |
+| --- | --- | --- |
+| read your writes | a read sees the session's own earlier writes | you post a comment, reload, and it is gone |
+| monotonic reads | a read never sees an older state than an earlier read in the session | a comment appears, then disappears on the next reload |
+| monotonic writes | the session's writes take effect in the order it made them | a replica applies your edit to a post before the post exists |
+| writes follow reads | a write made after reading X is ordered after X, for every session | others see your answer before the question it answers |
+
+The first three are about one session. Writes follow reads reaches across sessions: it carries what you read into what others see. [Bailis et al.][hat] note that it "corresponds to Lamport's 'happens-before' relation," and Brzezinski et al. call it *session causality*.
+
+The diagram's arrows into PRAM and causal are exact equalities. PRAM is read your writes plus monotonic reads plus monotonic writes: each session's operations seem to run in order, but sessions don't agree on each other's order. Add writes follow reads, and you get causal consistency ([Brzezinski, Sobaniec, and Wawrzyniak][brzezinski-causal], PDP 2004). So causal consistency is nothing more than all four session guarantees.
+
+Their colors differ. Read your writes is sticky, and the other three are totally available. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html#what-each-rung-costs) explains why.
 
 ## Named levels are pairs
 
@@ -288,5 +306,7 @@ The grid shows what clients observe, not what it costs. A linearizable register 
 [fekete-readonly]: https://dl.acm.org/doi/10.1145/1031570.1031573 "A Read-Only Transaction Anomaly Under Snapshot Isolation"
 [weikum-vossen-mv]: https://db.in.tum.de/teaching/ss19/transactions/pdf/chapter5.pdf "Transactional Information Systems, Chapter 5: Multiversion Concurrency Control (slides)"
 [vogels-ec]: https://www.allthingsdistributed.com/2007/12/eventually_consistent.html "Eventually Consistent"
+[terry-session]: https://doi.org/10.1109/PDIS.1994.331722 "Session Guarantees for Weakly Consistent Replicated Data"
+[brzezinski-causal]: https://ieeexplore.ieee.org/document/1271440 "From Session Causality to Causal Consistency"
 
 ## Footnotes <!-- omit in toc -->
