@@ -49,7 +49,7 @@ So "every request is eventually answered" cannot be enforced at run time. In pra
 
 A *hyperproperty* is a rule about sets of runs. The classic one is *noninterference*, from [Goguen and Meseguer][goguen-meseguer] (1982). In its usual form for programs, it says that any two runs that agree on public inputs also agree on public outputs. No single run can break it. A run that sends "42" is fine, unless another run with the same public inputs and a different secret sends "41". [Terauchi and Aiken][terauchi-aiken] call this *2-safety*: a violation is a pair of finite runs. That also says how to check it. Run two copies of the program side by side and feed them different secrets. Noninterference becomes an ordinary safety property of the pair, a trick [Barthe, D'Argenio and Rezk][self-composition] named *self-composition*.
 
-The trick needs a fixed number of runs. In *k-safety*, a violation is always a set of at most k finite runs, so k copies side by side suffice. *Hypersafety* only promises that a violation is some finite set of finite runs, with no bound on how many. Clarkson and Schneider's example is secret sharing: "for any k, a system cannot output all k shares of a secret from a k-secret sharing." Each k needs its own k runs, so no fixed number of copies catches every violation. The liveness side lifts the same way. Termination-sensitive noninterference says that whether a program halts must not depend on the secret, and a halt that never comes never shows up in a finite run. *Generalized noninterference* says that whatever an observer sees, every secret is still possible. No finite set of runs breaks it, because the run that keeps a secret possible may simply not have been observed yet. Clarkson and Schneider also lift Alpern and Schneider's split: every hyperproperty is the intersection of a hypersafety property and a *hyperliveness* property.
+The trick needs a fixed number of runs. In *k-safety*, a violation is always a set of at most k finite runs, so k copies side by side suffice. *Hypersafety* only promises that a violation is some finite set of finite runs, with no bound on how many. Clarkson and Schneider's example is secret sharing: "for any k, a system cannot output all k shares of a secret from a k-secret sharing." Each k needs its own k runs, so no fixed number of copies catches every violation. The liveness side lifts the same way. Termination-sensitive noninterference says that whether a program halts must not depend on the secret, and a halt that never comes never shows up in a finite run. *Generalized noninterference* says that whatever an observer sees, every secret is still possible. No finite set of runs breaks it, because the run that keeps a secret possible may simply not have been observed yet.[^gni] Clarkson and Schneider also lift Alpern and Schneider's split: every hyperproperty is the intersection of a hypersafety property and a *hyperliveness* property.
 
 Put the two splits together and you get a grid. The columns count how many runs a violation needs. The rows ask whether a finite part of those runs can show it. The last two columns go past sets of runs, and [a later section](#past-sets-of-runs) comes back to them.
 
@@ -209,6 +209,7 @@ The 1970s met this in position five. A Trojan horse running as a cleared user co
 26. [On the Foundations of Quantitative Information Flow - Smith][quantitative-flow]
 27. [Detecting Violations of Differential Privacy - Ding, Wang, Wang, Zhang and Kifer][dp-violations]
 28. [Probabilistic Relational Reasoning for Differential Privacy - Barthe, Köpf, Olmedo and Zanella-Béguelin][aprhl]
+29. [Secrecy in Multiagent Systems - O'Neill and Halpern][secrecy-multiagent]
 
 [hyperproperties]: https://www.cs.cornell.edu/fbs/publications/Hyperproperties.pdf "Hyperproperties - Clarkson and Schneider"
 [sabelfeld-myers]: https://www.cs.cornell.edu/andru/papers/jsac/sm-jsac03.pdf "Language-Based Information-Flow Security - Sabelfeld and Myers"
@@ -238,3 +239,8 @@ The 1970s met this in position five. A Trojan horse running as a cleared user co
 [quantitative-flow]: https://doi.org/10.1007/978-3-642-00596-1_21 "On the Foundations of Quantitative Information Flow - Smith"
 [dp-violations]: https://doi.org/10.1145/3243734.3243818 "Detecting Violations of Differential Privacy - Ding, Wang, Wang, Zhang and Kifer"
 [aprhl]: https://doi.org/10.1145/2103656.2103670 "Probabilistic Relational Reasoning for Differential Privacy - Barthe, Köpf, Olmedo and Zanella-Béguelin"
+[secrecy-multiagent]: https://arxiv.org/abs/cs/0307057 "Secrecy in Multiagent Systems - O'Neill and Halpern"
+
+## Footnotes <!-- omit in toc -->
+
+[^gni]: "Every secret is still possible" is a statement about knowledge: the observer never knows which secret it is. [O'Neill and Halpern][secrecy-multiagent] (2002, full version 2008) define secrecy this way, in the logic of knowledge over sets of runs, and show that generalized noninterference is a special case. Distributed systems use the same logic for the opposite goal: to make every node know that every node knows. [Common knowledge](/programming/common-knowledge.html) follows that side.

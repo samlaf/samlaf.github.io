@@ -101,7 +101,7 @@ Examples:
 - CAP's availability is wait-freedom for every live node under any partition. FLP's termination allows only minority crashes. Both are liveness: neither sets a deadline. A deadline turns either into safety, and that is what operators mean by availability (Part 3). The theory post uses this distinction; define it here. See [Brooker, "Availability and availability"](https://brooker.co.za/blog/2018/02/25/availability-liveness.html).
 - **Timing models are scheduler powers.** In message passing, the scheduler delivers messages. Synchronous: every message arrives within a known bound Δ. Asynchronous: the scheduler may delay any message for any finite time. Partially synchronous ([Dwork, Lynch, and Stockmeyer, 1988](https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf)): the bound holds only after an unknown global stabilization time (GST). So asynchrony is section 1's adversarial scheduler, and partial synchrony is a scheduler that turns fair at a moment no one can see. Parts 2 and 3 use all three terms; define them here.
 - **Links.** All three models assume reliable links: a message between correct nodes arrives, exactly once. Cachin, Guerraoui, and Rodrigues build this from *fair-loss* links, which may drop, duplicate, or reorder. Retransmitting forever gives *stubborn* links, and dropping duplicates gives *perfect* links. TCP does both, while the connection lasts. A MAC on each message, as in TLS, makes them *authenticated* perfect links. [From IPC to RPC](/programming/ipc-to-rpc.html) covers why exactly-once processing still needs deduplication at the ends.
-- Perfect links still can't coordinate an action. Two generals shows it for lossy links. Halpern and Moses (1990) show it for reliable links with no delay bound: common knowledge needs timing.
+- Perfect links still can't coordinate a simultaneous action. Two generals shows it for lossy links. [Halpern and Moses](https://arxiv.org/abs/cs/0006009) (1990) go further. Everyone reaches common knowledge at the same instant, so only a system that can make things happen simultaneously can create it. Unbounded delay rules that out, and so does any uncertainty in delivery time, even a bounded one. A known bound buys only *ε-common knowledge*: everyone knows within ε of each other. [Common knowledge](/programming/common-knowledge.html) covers the weaker kinds that real systems settle for.
 
 ## 4. Wait-free for whom?
 
@@ -158,7 +158,6 @@ Examples:
 
 - Verify the Herlihy–Shavit table, especially clash-free.
 - Verify Chandra–Hadzilacos–Toueg's statement of Ω, and whether the Hadzilacos paper below is it.
-- Verify the Halpern–Moses claim in section 3: common knowledge is unattainable with guaranteed delivery but no delay bound.
 - Wait-free in practice: helping-based queues are rare because they are complex. Is wait-freedom mostly academic?
 - Verify the database claims in section 2: Spanner uses wound-wait, CockroachDB combines push priorities with distributed deadlock detection, and Rosenkrantz–Stearns–Lewis let a committing wounded transaction survive. Check how PostgreSQL and InnoDB pick a deadlock victim, and whether any of them guards against starvation.
 - Memory reclamation: the old notes listed epoch-based reclamation as lock-free. Check it: a stalled thread can block every epoch from advancing, so it may only be blocking, unlike hazard pointers.
@@ -168,6 +167,7 @@ Examples:
 - Herlihy and Shavit, ["On the Nature of Progress"](https://lrita.github.io/images/posts/datastructure/on-the-nature-of-progress.pdf), OPODIS 2011
 - Herlihy, Luchangco, Moir, ["Obstruction-Free Synchronization: Double-Ended Queues as an Example"](https://cs.brown.edu/people/mph/HerlihyLM03/main.pdf), ICDCS 2003
 - Chandra, Hadzilacos, Toueg, "The Weakest Failure Detector for Solving Consensus," JACM 1996
+- Halpern and Moses, ["Knowledge and Common Knowledge in a Distributed Environment"](https://arxiv.org/abs/cs/0006009), JACM 1990
 - Guerraoui, Schiper, [Consensus: the Big Misunderstanding](https://doi.org/10.1109/FTDCS.1997.644722), FTDCS 1997
 - Song, van Renesse, Schneider, Dolev, [The Building Blocks of Consensus](https://www.cs.cornell.edu/home/rvr/papers/icdcn08.pdf), ICDCN 2008
 - Rosenkrantz, Stearns, Lewis, "System Level Concurrency Control for Distributed Database Systems," ACM TODS 1978
