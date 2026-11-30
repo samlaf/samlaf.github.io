@@ -29,7 +29,7 @@ The series moves in three steps. It starts inside one database, moves out to cop
 **Beyond the database**
 
 4. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*. A cache can lack an entry, hold a stale one, or hold a write its source doesn't have yet. Each case needs its own mechanism, and someone pays for each.
-5. **[Incremental computation](/programming/incremental-computation.html)** — *copies computed from changes*. A view kept current by redoing only the work a change affects, and what databases add: changes that can be added and subtracted.
+5. **[Derived data](/programming/derived-data.html)** — *copies computed from changes*. A view kept current by computing each change's effect directly, since database changes can be added and subtracted, and by knowing when its inputs are complete.
 
 **When things fail**
 
