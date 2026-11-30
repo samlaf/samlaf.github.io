@@ -1,8 +1,17 @@
 ---
 title:  "Pointers all the way down"
+series: "Storage engines, Part 3"
+series_url: "/programming/storage-engines-series-intro.html"
 category: programming
-date:   2026-11-11
+date:   2026-11-28
 ---
+
+> This is Part 3 of a four-part [series on storage engines](/programming/storage-engines-series-intro.html).
+>
+> 1. **[Stores as abstract types](/programming/stores-as-abstract-types.html)** — *the contract*: what a store promises, separate from how it is reached and how it is built, and why a log and a queue differ in one operation.
+> 2. **[Combining data structures](/programming/combining-data-structures.html)** — *the structures*: everything built from arrays and pointers, and why real systems pair two structures to answer two kinds of question.
+> 3. **Pointers all the way down** — *the layout*: what following a pointer costs in RAM and on disk, and how that cost sets the size of a node.
+> 4. **[When the database fits in memory](/programming/in-memory-engines.html)** — *the engine*: what is left of a database once the disk stops being the bottleneck, and how close that comes to transactional memory.
 
 - [1. In RAM, everything hangs off a few registers](#1-in-ram-everything-hangs-off-a-few-registers)
 - [2. On disk, pointers become page numbers](#2-on-disk-pointers-become-page-numbers)

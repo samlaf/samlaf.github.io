@@ -60,7 +60,8 @@ One short subsection per domain, each with its strongest example:
 - A pathname is navigation: a sequence of lookups, one directory at a time. A file descriptor is the result, resolved once. Link to [Everything is a file, §2](/programming/everything-is-a-file.html#2-resolve-once-use-by-handle).
 - The declarative filesystem keeps being tried: BeOS BFS with indexed attributes and live queries, WinFS, Spotlight. Seltzer and Murphy, *Hierarchical File Systems are Dead* (HotOS 2009).
 - Search got bolted on beside the hierarchy instead of replacing it. Why? Humans browse; programs need stable paths.
-- Link to *The Shapes of I/O* on query as an interface. <!-- TODO: link once published -->
+- Query is the better interface for discovery. A hierarchy answers "what is at this path?" It can't answer "all jobs owned by this user," "all files this workflow changed," or "all processes using more than X memory." A query over indexed state can.
+- But query is a poor authority boundary: see the footnote on decision granularity in [How authority is enforced](/programming/authority-enforcement.html#granularity-and-the-routes-down). Use query inside, or through scoped views, and expose narrower operations outside.
 
 ### Memory: pointers and handles
 

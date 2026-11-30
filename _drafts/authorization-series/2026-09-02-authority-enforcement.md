@@ -238,7 +238,7 @@ Keep that scale apart from a second one: how fine the *decision* is. A decision 
 
 *The AuthZEN interop Todo scenario, from [authzen-interop.net][authzen-interop].*
 
-The API gateway asks its PDP about an HTTP method and a route. The middleware in the backend asks about a `can_*_todo` action on one todo, with the todo's owner as a property. The principal is the same user both times, the `sub` of the JWT. The second decision is finer because its PEP sits where the resource has a meaning: only the application knows that this route names this todo, owned by that user. Fine decisions need nothing more than a PEP in the right place and a PDP that can answer.
+The API gateway asks its PDP about an HTTP method and a route. The middleware in the backend asks about a `can_*_todo` action on one todo, with the todo's owner as a property. The principal is the same user both times, the `sub` of the JWT. The second decision is finer because its PEP sits where the resource has a meaning: only the application knows that this route names this todo, owned by that user. Fine decisions need nothing more than a PEP in the right place and a PDP that can answer.[^command-strings]
 
 The ladder measures the other scale, and three routes lead down it. Conflating them causes real confusion, because sandboxes, containers, seccomp and LSMs plainly do get below the user, and none of them are capability systems.
 
@@ -493,3 +493,5 @@ Between those monitors, decisions have to travel. A token issued in one domain i
 ## Footnotes <!-- omit in toc -->
 
 [^ambient-caps]: The vocabulary collides here. A Linux *ambient capability* is authority that survives `exec` with nobody designating anything, which is ambient authority in this series' sense. `--ambient-caps` is the `setpriv` knob that grants it, and `no_cap_ambient_raise` is the securebit that takes the knob away.
+
+[^command-strings]: The PEP also has to be able to read the operation. A SQL statement such as `DELETE FROM objects WHERE owner = 'alice'` packs the name, the operation, and its arguments into one string, so a PEP in the right place must still parse the whole language to decide anything finer than "SQL or not." That is why raw SQL doesn't face the internet. SQL isn't bad. But a REST, RPC, or stored-procedure API in front of it gives the PEP operations it can see.
