@@ -117,7 +117,7 @@ The theory is from the 1970s too. [Lampson's confinement problem][confinement] (
 
 What is new is that an LLM has no second channel. Instructions and data arrive as the same text, and there is no parameterized query for English. So the shape is Hardy's, thirty-five years on. The injected text supplies a designator — a path, a URL, a repository. The agent's ambient authority supplies the rest. It is a confused deputy whose confusion is now the normal operating mode rather than a bug, because reading untrusted input and acting on it *is* the product. LLMs also change the economics on the attacker's side: they cheapen the attacks whose rarity used to bound the model.
 
-**Implementation.** Open, and the breaks are already real. [EchoLeak][echoleak] (2025) made Microsoft 365 Copilot send internal data to an attacker after it read one crafted email, with no click from the user. The cure is probably the old one: take away the ambient authority, so that the injected designator names nothing worth having. How far that gets you in practice is still being worked out. The [LLM sandboxing article](/programming/llm-sandbox.html) works through it for coding agents.
+**Implementation.** Open, and the breaks are already real. [EchoLeak][echoleak] (2025) made Microsoft 365 Copilot send internal data to an attacker after it read one crafted email, with no click from the user. The cure is probably the old one: take away the ambient authority, so that the injected designator names nothing worth having. How far that gets you in practice is still being worked out. [What agents change](/programming/what-agents-change.html) works through it for coding agents.
 
 ## Aside - Adversary Model
 
@@ -139,7 +139,7 @@ The seven positions are also the three series:
 - **The identity binding** is the [identity series](/programming/identity-series-intro.html): DNS, the Web PKI, identity providers, attestation, and the roots they all bottom out in.
 - **The gate** is shared. Crypto Part 3 covers proving you hold a key, and identity Part 4 covers accounts and sessions.
 - **Positions four to six** are the [authorization series](/programming/authorization-series-intro.html). It asks what a correctly identified party may do, and what makes the answer bind when the party is a program.
-- **Position seven** is the [LLM sandboxing article](/programming/llm-sandbox.html), which applies all three series to AI agents.
+- **Position seven** is [What agents change](/programming/what-agents-change.html), which applies all three series to AI agents.
 
 ## References <!-- omit in toc -->
 

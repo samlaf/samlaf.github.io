@@ -38,7 +38,7 @@ Only two cells are shared. Designate · Written is where names come from: identi
 
 Every cell on the grid exists to stop someone, so [the prologue](/programming/threat-model.html) asks where that someone lives. It names seven places, ordered by distance: the wire, the identity binding, the gate, a hostile party inside the boundary, code running as you, a delegate you authorized, and the data that delegate reads. Each one is where attacks go once the positions before it are closed. History ran the other way at first. The earliest work sat at the inside end of the list, networking pulled attention outward, and once the outer positions became infrastructure, the open problems came back inside.
 
-The positions split across the series. Crypto covers the wire, identity covers the binding, and the two share the gate. Authorization covers the next three. The last position belongs to the [LLM sandboxing article](/programming/llm-sandbox.html), which applies all three series to AI agents.
+The positions split across the series. Crypto covers the wire, identity covers the binding, and the two share the gate. Authorization covers the next three. The last position belongs to [What agents change](/programming/what-agents-change.html), which applies all three series to AI agents.
 
 ## The guarantee
 
