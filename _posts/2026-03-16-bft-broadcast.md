@@ -118,10 +118,10 @@ The design choice DAG protocols face is: do you want totality baked into every P
 
 ## References
 
-- https://dcl.epfl.ch/site/_media/education/sdc_byzconsensus.pdf
-- https://decentralizedthoughts.github.io/2020-09-19-living-with-asynchrony-brachas-reliable-broadcast/
-- https://decentralizedthoughts.github.io/2020-09-14-broadcast-from-agreement-and-agreement-from-broadcast/
-- https://decentralizedthoughts.github.io/2025-02-14-partial-synchrony-protocols/
+- [Byzantine Broadcasts and Randomized Consensus](https://dcl.epfl.ch/site/_media/education/sdc_byzconsensus.pdf) — Christian Cachin, Secure Distributed Computing lecture notes, EPFL (2009)
+- [Living with Asynchrony: Bracha's Reliable Broadcast](https://decentralizedthoughts.github.io/2020-09-19-living-with-asynchrony-brachas-reliable-broadcast/) — Ittai Abraham and Kartik Nayak, Decentralized Thoughts
+- [Broadcast from Agreement and Agreement from Broadcast](https://decentralizedthoughts.github.io/2020-09-14-broadcast-from-agreement-and-agreement-from-broadcast/) — Ittai Abraham and Kartik Nayak, Decentralized Thoughts
+- [Key Principles Underlying Partial Synchrony BFT](https://decentralizedthoughts.github.io/2025-02-14-partial-synchrony-protocols/) — Kartik Nayak and Ittai Abraham, Decentralized Thoughts
 
 ## Footnotes
 
