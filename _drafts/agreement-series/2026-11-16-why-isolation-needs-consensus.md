@@ -162,6 +162,14 @@ An isolation level stands in for what the application needs. Serializability coo
 
 CALM ([Hellerstein and Alvaro][calm], CACM 2020) says a program has a consistent implementation without coordination exactly when it is *monotonic*: new input never takes back an earlier output. Adding to a set is monotonic. "This name is free" is not, because a later write can make it false.
 
+CALM's promise is *confluence*,[^confluence] and it differs from the convergence that CRDTs promise. [Helland][helland-con] (2021), following Alvaro, separates the two. Convergence is about state: replicas that have seen the same updates hold the same value. Confluence is about outputs: a program gives the same outputs for every order of its inputs. A converged store can still feed a program whose output depends on order. Two replicas of a counter agree once every increment arrives. But a reader that asks "is it below 10?" before then can get yes from one replica and no from the other. "Is it at least 10?" is safe: once true, it stays true.
+
+[^confluence]: A confluence is where two rivers flow together. The term comes from term rewriting, where it is also called the Church–Rosser property: when a term can be rewritten in two different ways, both paths can always be continued until they meet at a common term. Alvaro's diverging paths are the different orders in which inputs arrive, and they must flow back to the same outputs. Bailis's invariant confluence uses the same picture: two copies diverge, and merging them always gives back a state where the invariants hold.
+
+A non-monotonic question can still be answered once its input is *sealed*: no more inputs will arrive.[^seal] Once every writer has promised to add no more names, "this name is free" stays true. Sealing doesn't remove coordination. It batches it: the writers agree once that a set is complete, and every question about the set afterward is free.
+
+[^seal]: Stream processors use the same idea. A *punctuation* is a producer's promise to send no more messages for some part of a stream, and [Blazes][blazes] (Alvaro et al., 2013) uses seals of this kind to avoid global coordination in Storm and Bloom programs. A *watermark* in [the Dataflow model][dataflow] (Akidau et al., VLDB 2015) seals event time: no more events before time t will arrive, so a window that ends before t can emit its final count. A perfect watermark is a true seal, and waiting for it costs latency. A heuristic watermark is a guess. When late data proves it wrong, the window fires again and can retract what it emitted, which is exactly what a monotonic program never has to do.
+
 Invariant confluence ([Bailis et al.][iconfluence], VLDB 2015) asks the same question of a database's transactions. They need coordination only if running them on separate copies and then merging could break one of the application's invariants. "Each order points to an existing customer" needs none, as long as customers are only added, never deleted. Bailis et al. found that most of TPC-C's invariants need none.
 
 Whether unique IDs need coordination depends on who picks them. "Give this user the ID 5" does: two replicas can each give 5 to a different user. "Give this user some unique ID" doesn't, if each replica picks from its own part of the ID space, such as its replica ID followed by a local counter. Random UUIDs keep the same promise with high probability. Twitter's [Snowflake][snowflake] keeps it with machine numbers handed out in advance.[^ids] IDs with no gaps need coordination again, because two replicas can't both take the next number. [Brooker][brooker-nosql] counts sequences and auto-increment among the features that are "inherently scalability killers."[^brooker-skew] TPC-C's order numbers must have no gaps, which makes them one of the two TPC-C invariants that need coordination. Bailis et al. confine it to one server. Each new order works under a temporary unique ID, and takes the next number with one atomic increment just before commit.
@@ -218,6 +226,9 @@ A full round of consensus for every slot is slow. A stable leader makes most slo
 8. [Keeping CALM][calm] — Hellerstein, Alvaro, CACM 2020; monotonic programs need no coordination
 9. [Coordination Avoidance in Database Systems][iconfluence] — Bailis et al., VLDB 2015; invariant confluence
 10. [Implementing Fault-Tolerant Services Using the State Machine Approach][schneider-smr] — Schneider, ACM Computing Surveys 1990; the SMR tutorial
+11. [Don't Get Stuck in the "Con" Game (V2)][helland-con] — Helland, 2021; consistency, convergence, confluence, and sealing
+12. [Blazes: Coordination Analysis for Distributed Programs][blazes] — Alvaro, Conway, Hellerstein, Maier, 2013; seals as punctuations that replace global coordination
+13. [The Dataflow Model][dataflow] — Akidau et al., VLDB 2015; windows, watermarks, triggers, and retractions
 
 [berenson-critique]: https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr-95-51.pdf "A Critique of ANSI SQL Isolation Levels"
 [cac]: https://www.cs.utexas.edu/~dahlin/papers/cac-tr.pdf "Consistency, Availability, and Convergence"
@@ -237,6 +248,9 @@ A full round of consensus for every slot is slow. A stable leader makes most slo
 [weihl-commute]: https://doi.org/10.1109/12.9728 "Commutativity-Based Concurrency Control for Abstract Data Types"
 [calm]: https://arxiv.org/abs/1901.01930 "Keeping CALM: When Distributed Consistency Is Easy"
 [iconfluence]: https://www.vldb.org/pvldb/vol8/p185-bailis.pdf "Coordination Avoidance in Database Systems"
+[helland-con]: https://pathelland.substack.com/p/dont-get-stuck-in-the-con-game-v2 "Don't Get Stuck in the \"Con\" Game (V2)"
+[blazes]: https://arxiv.org/abs/1309.3324 "Blazes: Coordination Analysis for Distributed Programs"
+[dataflow]: https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf "The Dataflow Model: A Practical Approach to Balancing Correctness, Latency, and Cost in Massive-Scale, Unbounded, Out-of-Order Data Processing"
 [snowflake]: https://github.com/twitter-archive/snowflake/tree/snowflake-2010 "Snowflake: a network service for generating unique ID numbers"
 [lamport-clocks]: https://lamport.azurewebsites.net/pubs/time-clocks.pdf "Time, Clocks, and the Ordering of Events in a Distributed System"
 [brooker-nosql]: https://brooker.co.za/blog/2023/01/30/nosql.html "NoSQL: The Baby and the Bathwater"

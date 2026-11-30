@@ -126,7 +126,9 @@ Put the two ladders at right angles. The rows are the consistency ladder: which 
 
 **Serializable and sequential sit in different rows.** Plain serializability ignores session order. A client's second transaction can be serialized before its first, so a client can miss its own write. The transactional counterpart of sequential consistency is *strong session serializable*.
 
-**Single-operation models get session order almost for free.** Causality includes program order by definition, so every single-operation model sits in the top two rows. The one exception is eventual consistency, which promises only convergence. Only transactional models drop session order altogether. That is why plain serializable feels oddly weak next to sequential.
+**Single-operation models get session order almost for free.** Causality includes program order by definition, so every single-operation model sits in the top two rows. The one exception is eventual consistency, which promises only convergence.[^eventual] Only transactional models drop session order altogether. That is why plain serializable feels oddly weak next to sequential.
+
+[^eventual]: [Helland][helland-con] (2021) reports that Doug Terry, who used the term for Bayou, said he should have called it *eventual convergence*.
 
 **Up and to the left is stronger, with exceptions.** Repeatable read sits left of snapshot isolation, but the two are incomparable. Repeatable read allows phantoms, and snapshot isolation allows write skew. So the grid draws no arrows.
 
@@ -308,5 +310,6 @@ The grid shows what clients observe, not what it costs. A linearizable register 
 [vogels-ec]: https://www.allthingsdistributed.com/2007/12/eventually_consistent.html "Eventually Consistent"
 [terry-session]: https://doi.org/10.1109/PDIS.1994.331722 "Session Guarantees for Weakly Consistent Replicated Data"
 [brzezinski-causal]: https://ieeexplore.ieee.org/document/1271440 "From Session Causality to Causal Consistency"
+[helland-con]: https://pathelland.substack.com/p/dont-get-stuck-in-the-con-game-v2 "Don't Get Stuck in the \"Con\" Game (V2)"
 
 ## Footnotes <!-- omit in toc -->
