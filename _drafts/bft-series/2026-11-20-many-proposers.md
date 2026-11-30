@@ -19,6 +19,8 @@ Working title.
 
 **Thesis:** with one leader per slot, that leader carries all the data and decides what gets in, so it is both a bottleneck and a censor. Letting every node propose at once separates two jobs: spreading the transactions, and ordering them. A protocol with many proposers then needs a rule for what gets committed. There are two kinds of rule, and two shapes of proposal, so the protocols fall into a 2×2 grid.
 
+**Model:** to show the leader is the bottleneck, use the Pipes model ([Lewis-Pye, Nayak, and Shrestha](https://eprint.iacr.org/2025/1116), IEEE S&P 2026). Its inputs are each processor's bandwidth S, the transaction arrival rate D, and network delays. It derives each protocol's throughput bottleneck and good-case latency, including DispersedSimplex, Sailfish, Tendermint, and HotStuff, and checks DispersedSimplex and Sailfish against measurements. One paragraph here; the general models (bottleneck analysis, queueing, USL) live in [Five models of performance](/programming/performance-models.html).
+
 **Scope:** Part 2 owns leader handover; this post assumes some consensus core runs underneath. Part 4 owns the next split, ordering from execution.
 
 ## 1. The grid

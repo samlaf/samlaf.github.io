@@ -144,6 +144,8 @@ Once the engine knows what to watch, it needs a way to catch a conflict. There a
 
 \* One writer at a time isn't a way to check for conflicts. It makes checking unnecessary: two writes can't conflict if they never overlap. H-Store and Redis run one transaction at a time. LMDB lets readers run beside its one writer, on the old pages.
 
+Whether waiting or aborting is cheaper depends on the hardware. [Agrawal, Carey, and Livny][agrawal-cc-perf] (1987) traced the contradictory results of earlier studies to their assumptions about resources. When the CPUs and disks are busy, locking wins: every restart redoes work on the resource that is already the bottleneck. Optimistic validation wins only when resources sit mostly idle, so wasted work costs nothing and the extra concurrency pays off. [Five models of performance](/programming/performance-models.html) covers the bottleneck reasoning.
+
 [Making reads go brrrr](/programming/making-reads-go-brr.html#serializable-yes) follows the same four, plus Calvin's deterministic order, through distributed systems, and asks what each one costs a read.
 
 The mechanism is mostly independent of the other two answers. Every mechanism appears in both example columns, at least in textbooks. InnoDB and Silo both protect ranges, one with gap locks, the other with leaf counters, but one locks and the other validates. The independence has limits, though:
@@ -225,12 +227,14 @@ Read down a column, and the engines vary along that question alone. Keeping vers
 15. [File Locking and Concurrency in SQLite Version 3][sqlite-locking] — SQLite docs; the rollback journal's database locks
 16. [Write-Ahead Logging][sqlite-wal] — SQLite docs; snapshots for readers in WAL mode
 17. [Concurrency Control in Distributed Database Systems][bernstein-goodman-81] — Bernstein, Goodman, ACM Computing Surveys 1981; 48 methods, each a read-write technique paired with a write-write one
+18. [Concurrency Control Performance Modeling: Alternatives and Implications][agrawal-cc-perf] — Agrawal, Carey, Livny, TODS 1987; locking beats restarts when resources are limited
 
 [gray-granularity]: https://jimgray.azurewebsites.net/papers/granularity%20of%20locks%20and%20degrees%20of%20consistency%20rj%201654.pdf "Granularity of Locks and Degrees of Consistency in a Shared Data Base"
 [eswaran-predicate]: https://dl.acm.org/doi/10.1145/360363.360369 "The Notions of Consistency and Predicate Locks in a Database System"
 [bhg]: https://www.microsoft.com/en-us/research/people/philbe/book/ "Concurrency Control and Recovery in Database Systems"
 [bernstein-goodman]: https://dl.acm.org/doi/10.1145/319996.319998 "Multiversion Concurrency Control—Theory and Algorithms"
 [bernstein-goodman-81]: https://dl.acm.org/doi/10.1145/356842.356846 "Concurrency Control in Distributed Database Systems"
+[agrawal-cc-perf]: https://sfu-db.github.io/dbsystems/Papers/p609-agrawal.pdf "Concurrency Control Performance Modeling: Alternatives and Implications"
 [wu-mvcc]: https://www.vldb.org/pvldb/vol10/p781-Wu.pdf "An Empirical Evaluation of In-Memory Multi-Version Concurrency Control"
 [berenson-critique]: https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr-95-51.pdf "A Critique of ANSI SQL Isolation Levels"
 [silo]: https://dl.acm.org/doi/10.1145/2517349.2522713 "Speedy Transactions in Multicore In-Memory Databases"
