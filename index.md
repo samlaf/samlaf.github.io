@@ -8,7 +8,7 @@
 <ul style="list-style:none; padding-left:0;">
 {% for post in site.posts %}
 	{% if post.category == "programming" %}
-		<li><span style="color:#888; font-size:0.85em; display:inline-block; width:6.5em;">{{ post.date | date: "%Y-%m-%d" }}</span>{% if post.series %}{% assign parts = post.series | replace: ", Part ", ", " | split: ", " %}<span style="font-size:0.85em;">[{% if post.series_url %}<a href="{{ post.series_url }}">{{ parts[0] }}</a>{% else %}{{ parts[0] }}{% endif %}]</span> {% endif %}<a href="{{ post.url }}">{% if post.series and parts[1] %}{{ parts[1] }}. {% endif %}{{ post.title }}</a></li>
+		{% include post-list-item.html post=post %}
 	{% endif %}
 {% endfor %}
 </ul>
@@ -20,7 +20,7 @@
 <!-- external articles are listed under _data/external_posts -->
 {% assign all_posts = blockchain_posts | concat: site.data.external_posts.blockchain | sort: "date" | reverse %}
 {% for post in all_posts %}
-	<li><span style="color:#888; font-size:0.85em; display:inline-block; width:6.5em;">{{ post.date | date: "%Y-%m-%d" }}</span><a href="{{ post.url }}">{{ post.title }}</a></li>
+	{% include post-list-item.html post=post %}
 {% endfor %}
 </ul>
 
@@ -29,7 +29,7 @@
 <ul style="list-style:none; padding-left:0;">
 {% for post in site.posts %}
 	{% if post.category != "blockchain" and post.category != "programming" %}
-		<li><span style="color:#888; font-size:0.85em; display:inline-block; width:6.5em;">{{ post.date | date: "%Y-%m-%d" }}</span><a href="{{ post.url }}">{{ post.title }}</a></li>
+		{% include post-list-item.html post=post %}
 	{% endif %}
 {% endfor %}
 </ul>

@@ -6,12 +6,13 @@ category: programming
 date:   2026-11-27
 ---
 
-> This is Part 2 of a four-part [series on storage engines](/programming/storage-engines-series-intro.html).
+> This is Part 2 of a five-part [series on storage engines](/programming/storage-engines-series-intro.html).
 >
 > 1. **[Stores as abstract types](/programming/stores-as-abstract-types.html)** — *the contract*: what a store promises, separate from how it is reached and how it is built, and why a log and a queue differ in one operation.
 > 2. **Combining data structures** — *the structures*: everything built from arrays and pointers, and why real systems pair two structures to answer two kinds of question.
 > 3. **[Pointers all the way down](/programming/pointers-all-the-way-down.html)** — *the layout*: what following a pointer costs in RAM and on disk, and how that cost sets the size of a node.
 > 4. **[When the database fits in memory](/programming/in-memory-engines.html)** — *the engine*: what is left of a database once the disk stops being the bottleneck, and how close that comes to transactional memory.
+> 5. **[Merkleized storage engines](/programming/merkleized-storage-engines.html)** — *a case study*: an engine that must produce a Merkle root of its state after every block, and how Ethereum clients went from hash keys to path keys to trie-native databases.
 
 <!-- STUB. Outline and notes only; prose to come. Notes come from the hackmd draft "Datastructures". -->
 

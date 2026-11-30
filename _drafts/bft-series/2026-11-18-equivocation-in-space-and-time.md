@@ -1,8 +1,17 @@
 ---
 title:  "Equivocation in space and time"
+series: "BFT consensus, Part 1"
+series_url: "/blockchain/bft-series-intro.html"
 category: blockchain
 date:   2026-11-18
 ---
+
+> This is Part 1 of a four-part [series on BFT consensus](/blockchain/bft-series-intro.html).
+>
+> 1. **Equivocation in space and time** — *the fault*: why Byzantine thresholds sit at one third and four fifths, and how votes, disks, signatures, and trusted counters stop a node from telling two stories.
+> 2. **[How a new leader takes over](/blockchain/how-a-new-leader-takes-over.html)** — *the leader*: how a new leader learns what the old one may have decided, by finding the lock (PBFT, Tendermint) or by proving that nothing was decided (Simplex).
+> 3. **[Many proposers](/blockchain/many-proposers.html)** — *the data*: letting every node propose at once, by covering slots (MCP, BigDipper) or by picking anchors in a DAG (Bullshark, Mysticeti).
+> 4. **[Ordering without executing](/blockchain/ordering-without-executing.html)** — *the state*: whether replicas agree on the transactions or on the state they produce, and why blockchains sign a state root.
 
 Crash-tolerant consensus needs a majority of correct nodes. Byzantine consensus needs more than two thirds. Fast Byzantine protocols that finish in one round need more than four fifths. Textbooks give each threshold its own proof. This post argues they share one cause.
 
@@ -27,7 +36,7 @@ The cheat sheet sorts faults into three kinds. A *crash* node stops and stays st
 
 Most of what a Byzantine node can do is harmless to agreement. If it proposes a bad value, validity rules decide whether that value may win. If it sends the same lie to everyone, every correct node sees the same lie and can treat it the same way. The damage comes from sending *different* messages to different correct nodes. Then two correct nodes hold different views of the same moment, and may decide differently.
 
-The cleanest way to see this is to take equivocation away and check what is left. Clement, Junqueira, Kate, and Rodrigues ("On the (Limited) Power of Non-Equivocation," PODC 2012) did exactly that. Stopping equivocation alone doesn't help. But stopping it *and* signing every message turns a Byzantine node into something a crash-tolerant protocol can handle, with the same number of nodes. [One counter for both](#one-counter-for-both) shows the hardware that does this.
+The cleanest way to see this is to take equivocation away and check what is left. Clement, Junqueira, Kate, and Rodrigues ([On the (Limited) Power of Non-Equivocation][clement], PODC 2012) did exactly that. Stopping equivocation alone doesn't help: in an asynchronous network, agreement still needs n ≥ 3f + 1. But stopping it *and* signing every message turns a Byzantine node into something a crash-tolerant protocol can handle, with the same number of nodes. [One counter for both](#one-counter-for-both) shows the hardware that does this.
 
 Quorum math shows where the extra nodes go. Say each step of a protocol waits for q of n nodes, and up to f are faulty.
 
@@ -74,7 +83,7 @@ So at least 2f + 1 reports say X. Can another value Y look just as strong? At le
 | Byzantine, f < n/3 | two rounds | more than 67% (a certificate) | more than 67% locked, in a second round |
 | Byzantine, f < n/5 | one round | more than 40% | more than 80%, in the same round |
 
-This is the quorum axis of [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html#quorum-axis-a-bigger-quorum-for-fewer-rounds). Martin and Alvisi's [FaB Paxos][fab] proved that one round costs n ≥ 5f + 1 when all f faulty nodes may also be silent.[^5f-1] Solana's [Alpenglow][alpenglow] runs both paths at once: one round at 80% of stake, or two rounds at 60%. Because a blockchain can't add stake, it pays by lowering f instead.
+This is the quorum axis of [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html#quorum-axis-a-bigger-quorum-for-fewer-rounds). Martin and Alvisi's [FaB Paxos][fab] proved that one round costs n ≥ 5f + 1 when all f faulty nodes may also be silent.[^5f-1] Solana's [Alpenglow][alpenglow] runs both paths at once: one round at 80% of stake, or two rounds at 60%. Because a blockchain can't add stake, it pays by lowering f instead. Its fallback reuses the 40% from the counting above. A node that voted for something else may still vote for block b once 40% of stake has voted for b, because then no other block can finalize in one round. Alpenglow calls this event SafeToNotar; a second branch fires when b has 20% and the votes for b plus the votes to skip the slot reach 60%.
 
 Crash-tolerant protocols pay the same kind of price when they drop the leader. In [Fast Paxos][fast-paxos], clients send values straight to the replicas, so two clients can propose different values in the same round. Concurrent clients act like one equivocating leader. That is why a fast quorum needs about three quarters of the replicas, not a majority.
 
@@ -86,7 +95,7 @@ Votes catch a leader that equivocates, but only if a node can show what the lead
 
 The impossibility results in the Byzantine column of the cheat sheet are about exactly this.
 
-**Synchrony without signatures: f < n/3.** Lamport, Shostak, and Pease ([1982][byz-generals]) showed that with unsigned messages, Byzantine agreement needs n ≥ 3f + 1, even in a synchronous network. Fischer, Lynch, and Merritt ("Easy Impossibility Proofs for Distributed Consensus Problems," 1986) gave the short proof, now called FLM. A faulty node can act out a different world for each neighbor, and no correct node can prove which world is real. That is equivocation that can't be caught.
+**Synchrony without signatures: f < n/3.** Lamport, Shostak, and Pease ([1982][byz-generals]) showed that with unsigned messages, Byzantine agreement needs n ≥ 3f + 1, even in a synchronous network. Fischer, Lynch, and Merritt ([Easy Impossibility Proofs for Distributed Consensus Problems][flm], 1986) gave the short proof, now called FLM. A faulty node can act out a different world for each neighbor, and no correct node can prove which world is real. That is equivocation that can't be caught.
 
 **Synchrony with signatures: f < n for broadcast.** Dolev and Strong ([1983][dolev-strong]) broke the FLM argument with signatures. Their broadcast runs for f + 1 rounds. In each round, a node passes on every value it has seen, with the chain of signatures that vouch for it. If a node ends up with two values signed by the sender, it has proof that the sender equivocated, and outputs a default value. The f + 1 rounds guarantee that at least one round has a correct node passing values on, so every correct node sees the proof in time. This works for any f < n.
 
@@ -105,7 +114,7 @@ Signatures make equivocation provable. Timing decides whether the proof shows up
 
 ## Time: a disk that forgets
 
-Crash-tolerant protocols assume a node never lies. They also assume something quieter: a node that recovers from a crash still remembers what it said before. A Paxos acceptor writes its promise and its accepted value to disk before it replies, and reads them back when it restarts. Most crash-tolerant protocols [don't model storage faults][storage-talk]. When the disk loses that state, a correct node equivocates: it tells one leader one thing, and a later leader another.
+Crash-tolerant protocols assume a node never lies. They also assume something quieter: a node that recovers from a crash still remembers what it said before. A Paxos acceptor writes its promise and its accepted value to disk before it replies, and reads them back when it restarts. Most crash-tolerant protocols [don't model storage faults][storage-talk], as Joran Dirk Greef argues in "Durability and the Art of Consensus." When the disk loses that state, a correct node equivocates: it tells one leader one thing, and a later leader another.
 
 Here is the failure with three acceptors, A, B, and C.
 
@@ -127,7 +136,7 @@ The fixes turn amnesia back into a crash:
 
 - **Detect it.** Checksums turn a corrupt entry into a missing one, so a node never reports a value it didn't accept.
 - **Don't vote until you remember.** A node that lost state must not count toward a quorum until it has recovered that state from the others. [Protocol-Aware Recovery][par] (Alagappan et al., FAST 2018) shows how to do this without losing availability, and shows the data loss that follows in real systems when they don't.
-- **Rejoin as someone new.** The common fix for Raft: a server that lost its disk gets a new identity, and joins through a membership change, so its old promises no longer count.
+- **Rejoin as someone new.** The fix in Raft: a server that lost its disk gets a new identity, and joins through a membership change, so its old promises no longer count. Ongaro's [thesis][ongaro] (§3.8): "If a server loses any of its persistent state, it cannot safely rejoin the cluster with its prior identity."
 
 Blockchains hit the same failure under another name. A validator that restarts without its record of what it last signed may sign two blocks at the same height. The protocol can't tell this from an attack, so the validator is slashed as if it were Byzantine. Tendermint keeps that record in a small state file, and Ethereum clients keep a slashing-protection database, which [EIP-3076][eip-3076] lets operators carry from one client to another. Both exist to stop equivocation across time.
 
@@ -135,7 +144,7 @@ Blockchains hit the same failure under another name. A validator that restarts w
 
 If equivocation is the problem, the most direct fix is to make it impossible. A *trusted counter* is a small piece of trusted hardware. It holds a counter that only ever goes up, and it signs each message together with the next counter value. A node can't attach the same counter value to two different messages, so it can't tell two peers different things. And it can't roll the counter back, so it can't take back what it said.
 
-That one mechanism covers both rows of the table above. With it, Byzantine faults collapse to the crash case, as Clement et al. predicted: [A2M][a2m] (Chun et al., SOSP 2007), [TrInc][trinc] (Levin et al., NSDI 2009), and MinBFT (Veronese et al., IEEE TC 2013) all tolerate f Byzantine faults with 2f + 1 replicas. MinBFT also drops PBFT's extra round. It doesn't need a vote to check uniqueness, because the counter already guarantees it.
+That one mechanism covers both rows of the table above. With it, Byzantine faults collapse to the crash case, as Clement et al. predicted: [A2M][a2m] (Chun et al., SOSP 2007), [TrInc][trinc] (Levin et al., NSDI 2009), and [MinBFT][minbft] (Veronese et al., IEEE TC 2013) all tolerate f Byzantine faults with 2f + 1 replicas. MinBFT also drops PBFT's extra round. It doesn't need a vote to check uniqueness, because the counter already guarantees it.
 
 The problem moves; it doesn't disappear. The counter itself must survive a crash without rolling back, which is the disk problem again, now inside the hardware. Rollback attacks on trusted hardware are the same equivocation across time, aimed at the one component the protocol trusts.
 
@@ -151,21 +160,11 @@ The cheat sheet's Byzantine column holds three bounds. Each comes from equivocat
 
 In the crash-tolerant column, the one assumption that keeps a node honest is that its disk remembers. In the Byzantine column, the protocol must also check, in every round, that no node told two stories at once. Rounds, replicas, signatures, and trusted hardware are four ways to pay for the same check.
 
-## Open questions <!-- omit in toc -->
-
-- Verify the statement of Clement et al. (PODC 2012): non-equivocation plus transferable authentication turns any crash-tolerant protocol into a Byzantine-tolerant one with the same n. Check any conditions.
-- Verify the Decentralized Thoughts claim on SMR: external clients need f < n/2 even in synchrony with signatures; internal clients reach f < n.
-- Check the "Raft: rejoin as a new server" claim against Ongaro's thesis, and find a source to cite.
-- Check what the storage-fault talk linked in "Time" says at that timestamp, and name its speaker.
-- Check whether Alpenglow's fallback uses a 40% threshold (its "safe to notar" rule), to tie it to the counting in "Paying in replicas".
-- Add links for FLM, Clement et al., and MinBFT, and check the A2M and TrInc links.
-- Category: `blockchain`, next to BFT Broadcast, or `programming`, next to the Agreement series?
-
 ## References <!-- omit in toc -->
 
 1. [Consensus cheat sheet][cheat-sheet] — Decentralized Thoughts, 2021; which fault models and network timings allow consensus
 2. [The Byzantine Generals Problem][byz-generals] — Lamport, Shostak, Pease, TOPLAS 1982; n ≥ 3f + 1 with unsigned messages
-3. Easy Impossibility Proofs for Distributed Consensus Problems — Fischer, Lynch, Merritt, Distributed Computing 1986; FLM
+3. [Easy Impossibility Proofs for Distributed Consensus Problems][flm] — Fischer, Lynch, Merritt, Distributed Computing 1986; FLM
 4. [Authenticated Algorithms for Byzantine Agreement][dolev-strong] — Dolev, Strong, SIAM J. Computing 1983; broadcast for any f < n with signatures
 5. [Consensus in the Presence of Partial Synchrony][dls] — Dwork, Lynch, Stockmeyer, JACM 1988; DLS
 6. [Consensus for State Machine Replication][dt-smr] — Decentralized Thoughts, 2019; internal and external clients
@@ -174,14 +173,16 @@ In the crash-tolerant column, the one assumption that keeps a node honest is tha
 9. [Revisiting Optimal Resilience of Fast Byzantine Consensus][kuznetsov] — Kuznetsov, Tonkikh, Zhang, PODC 2021; 5f − 1 suffices
 10. [Alpenglow: a new consensus for Solana][alpenglow] — Anza; one round at 80% of stake, or two at 60%
 11. [Fast Paxos][fast-paxos] — Lamport, 2006
-12. On the (Limited) Power of Non-Equivocation — Clement, Junqueira, Kate, Rodrigues, PODC 2012
+12. [On the (Limited) Power of Non-Equivocation][clement] — Clement, Junqueira, Kate, Rodrigues, PODC 2012
 13. [Attested Append-Only Memory][a2m] — Chun, Maniatis, Shenker, Kubiatowicz, SOSP 2007; A2M
 14. [TrInc: Small Trusted Hardware for Large Distributed Systems][trinc] — Levin, Douceur, Lorch, Moscibroda, NSDI 2009
-15. Efficient Byzantine Fault-Tolerance — Veronese, Correia, Bessani, Lung, Verissimo, IEEE TC 2013; MinBFT
+15. [Efficient Byzantine Fault-Tolerance][minbft] — Veronese, Correia, Bessani, Lung, Verissimo, IEEE TC 2013; MinBFT
 16. [Protocol-Aware Recovery for Consensus-Based Storage][par] — Alagappan et al., FAST 2018
 17. [EIP-3076: Slashing Protection Interchange Format][eip-3076] — Ethereum
 18. [Bitcoin: A Peer-to-Peer Electronic Cash System][bitcoin] — Nakamoto, 2008
 19. [The Building Blocks of Consensus][building-blocks] — Song, van Renesse, Schneider, Dolev, ICDCN 2008; quorum consistency, and the leader as a one-node quorum
+20. [Durability and the Art of Consensus][storage-talk] — Joran Dirk Greef, talk; consensus protocols that don't model storage faults
+21. [Consensus: Bridging Theory and Practice][ongaro] — Diego Ongaro, PhD thesis, Stanford 2014; §3.8 on servers that lose their persistent state
 
 [cheat-sheet]: https://decentralizedthoughts.github.io/2021-10-29-consensus-cheat-sheet/ "Consensus cheat sheet"
 [dt-smr]: https://decentralizedthoughts.github.io/2019-10-15-consensus-for-state-machine-replication/ "Consensus for State Machine Replication"
@@ -193,10 +194,14 @@ In the crash-tolerant column, the one assumption that keeps a node honest is tha
 [kuznetsov]: https://arxiv.org/abs/2102.12825 "Revisiting Optimal Resilience of Fast Byzantine Consensus"
 [alpenglow]: https://anza.xyz/blog/alpenglow-a-new-consensus-for-solana "Alpenglow: a new consensus for Solana"
 [fast-paxos]: https://www.microsoft.com/en-us/research/publication/fast-paxos/ "Fast Paxos"
-[a2m]: https://www.sigops.org/s/conferences/sosp/2007/papers/sosp07-final47.pdf "Attested Append-Only Memory: Making Adversaries Stick to their Word"
+[a2m]: https://www.read.seas.harvard.edu/~kohler/class/cs239-w08/chun07attested.pdf "Attested Append-Only Memory: Making Adversaries Stick to their Word"
 [trinc]: https://www.usenix.org/legacy/event/nsdi09/tech/full_papers/levin/levin.pdf "TrInc: Small Trusted Hardware for Large Distributed Systems"
 [par]: https://www.usenix.org/conference/fast18/presentation/alagappan "Protocol-Aware Recovery for Consensus-Based Storage"
-[storage-talk]: https://youtu.be/tRgvaqpQPwE?t=784 "Talk on storage faults in consensus"
+[storage-talk]: https://youtu.be/tRgvaqpQPwE?t=784 "Durability and the Art of Consensus"
+[flm]: https://doi.org/10.1007/BF01840359 "Easy Impossibility Proofs for Distributed Consensus Problems"
+[clement]: https://www.dpss.inesc-id.pt/~rodrigo/nonequiv_podc12.pdf "On the (Limited) Power of Non-Equivocation"
+[minbft]: https://doi.org/10.1109/TC.2011.221 "Efficient Byzantine Fault-Tolerance"
+[ongaro]: https://web.stanford.edu/~ouster/cgi-bin/papers/OngaroPhD.pdf "Consensus: Bridging Theory and Practice"
 [eip-3076]: https://eips.ethereum.org/EIPS/eip-3076 "EIP-3076: Slashing Protection Interchange Format"
 [bitcoin]: https://bitcoin.org/bitcoin.pdf "Bitcoin: A Peer-to-Peer Electronic Cash System"
 [building-blocks]: https://www.cs.cornell.edu/home/rvr/papers/icdcn08.pdf "The Building Blocks of Consensus"
