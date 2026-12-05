@@ -71,9 +71,19 @@ Why tier 2 is empty and interesting: Wang uses `with` blocks, so the continuatio
 
 Design consequence: build the interpreter generator-based, not `with`-based. Same ~150 lines, and it buys tier 2 instead of locking you into tier 3.
 
+**Tier 3 already runs in production: durable execution.** Temporal, Restate and DBOS run a workflow as ordinary code and record the result of every side effect in an event history. After a crash, they rebuild the continuation by running the code again against that history. A recorded effect returns its saved result and does not run a second time. This is the PPL trace-and-replay trick from §4, built for operations. It is also why these engines demand deterministic workflow code: no wall-clock time, no unseeded random numbers, no map iteration in an unstable order. Agent frameworks already run on them. The OpenAI Agents SDK and Pydantic AI both ship Temporal integrations: the agent loop runs as a workflow, and model and tool calls run as activities.
+
+So replaying the prefix is cheap when every effect in it was recorded. Nothing calls the model again. Replay re-runs only the workflow code. What replay cannot rebuild is the world. The history remembers that step 140 wrote a file. It does not put the file back the way it was at step 140, because the world has moved on to step 200. The cost of tier 3 is the world, not the computation.
+
+<!-- TENSION: the paragraph above weakens the "Why tier 2 is empty" claim that re-executing a 200-step prefix is what makes trajectory search expensive. With recorded effects, replay costs CPU only. Tier 2's real advantage is pairing the continuation with a world snapshot. Revise that claim, or narrow it to replay that re-calls the model (no recorded results). -->
+
 ## 6. Why forking is hard at all
 
 The reason is not the continuation — it is that **agent effects are not undoable.** A captured continuation cannot un-write a file, un-send an email, or un-spend $4 of tokens. Wang's backtracking is sound because *all* his effects are discharged by handlers. An agent's are not.
+
+Workflow engines cope by sorting effects by what a second run would cost. A read can run again. A write carries an idempotency key, so a second run does nothing. An email can't be taken back, so it runs at most once and never speculatively.[^effect-profile] A saga pairs each step with a compensating step that runs if a later step fails. None of these undoes an effect. They make running again safe, which is what replay needs. Forking needs more: two branches can't both have sent the email.
+
+[^effect-profile]: Hu Wei's Structured Graph Harness ([arXiv 2604.11378](https://arxiv.org/abs/2604.11378)) makes this its Principle 4: sort each step by its side effects, never dispatch high-effect steps speculatively, and give them smaller retry budgets.
 
 So the missing piece is a **checkpointable world**. Part 5 builds it.
 
@@ -86,3 +96,12 @@ So the missing piece is a **checkpointable world**. Part 5 builds it.
 - Bauer & Pretnar, *Programming with Algebraic Effects and Handlers* (2015)
 - Hillerström, `multicont` for OCaml 5 (tier 1)
 - For reversibility: the OSGi service-registry model, and Erlang/OTP's `code_change` and supervision docs
+- Garcia-Molina & Salem, *Sagas* (SIGMOD'87)
+- Hu Wei, *From Agent Loops to Structured Graphs* (position paper) — https://arxiv.org/abs/2604.11378
+
+**Durable execution (tier 3 in production)**
+- Temporal, workflow determinism rules — https://docs.temporal.io/workflow-definition
+- Temporal × OpenAI Agents SDK — https://docs.temporal.io/develop/python/integrations/openai-agents
+- Pydantic AI × Temporal — https://pydantic.dev/docs/ai/integrations/durable_execution/temporal/
+- Restate — https://restate.dev
+- DBOS — https://www.dbos.dev

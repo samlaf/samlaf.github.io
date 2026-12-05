@@ -69,6 +69,7 @@ Target **bit-exact deterministic replay** of a recorded agent trajectory. Then, 
 
 - **Deliverable:** `agent-replay <trace.jsonl>` reproducing a run exactly, plus a yes/no on whether a mid-trajectory continuation can be serialized and resumed.
 - **Watch out for:** nondeterminism leaking in through unpinned temperature, tool output ordering, wall-clock timestamps in prompts, and dict iteration order in context assembly. This is the whole difficulty of the phase — it looks like a day and takes a week.
+- **Read first:** Temporal's workflow determinism rules (workflow clock, seeded random, stable map iteration). They are this same checklist, worked out over years in production. Use them as the checklist for `ReplayHandler`.
 
 ### Phase 2 — Decision gate (one afternoon)
 
@@ -90,14 +91,14 @@ The point of the gate is that I have committed no more than three weeks before k
 ### Track B — Composition and trajectory search (if the gate says B)
 
 1. **World snapshots.** At each `decide()`, a checkpoint is `(continuation, world snapshot id)`. Ladder, descending only as needed: git worktree + stash (source-only tasks) → overlayfs upper-dir snapshots (build artifacts, deps) → Gondolin micro-VM snapshot/restore (process state, network, services; ~100ms restore is the difference between demo and usable). Snapshot ids must be written *into* the trace, not stored beside it, or the log and world desync.
-2. **Tier 2 forking.** Serialized continuation + world snapshot, no prefix replay. Measure the saving against tier 3 replay as a function of trajectory length — that curve is the paper figure.
+2. **Tier 2 forking.** Serialized continuation + world snapshot, no prefix replay. Measure the saving against tier 3 replay as a function of trajectory length — that curve is the paper figure. Use a durable-execution engine (Temporal or DBOS, running the same agent) as the tier 3 baseline, not a homemade replayer, so the comparison is against the best tier 3 that exists. Expect replay with recorded effects to be cheap in compute (Part 2, §5). The curve should measure restoring the world, not only rebuilding the continuation.
 3. **Trajectory beam search.** `BranchHandler` spawns *k* branches from a fork point, `score` op ranks them, beam-select and continue. The code should look almost identical to Wang's ToT script, which is the point.
 
 **Track B step 3 is a referee between the two camps, not an efficiency test.** Zhang's closing argument is that agents encode *human* intuition about how to decompose a problem, whereas RLMs let the model decide. Beam search over trajectories is harness-imposed exploration — my intuition about how to search, hard-coded into a driver. That is exactly what RLM bets against. So state the hypothesis in advance:
 
 > At matched token budget, does harness-authored exploration (k-wide beam over trajectories) beat model-authored exploration (k=1 with a larger budget and a model free to fan out however it likes)?
 
-Matched budget is the load-bearing condition — unmatched, the result is uninteresting either way. Benchmarks: Terminal-Bench-2 or SWE-bench-lite. Note the existing evidence (AFlow, ADAS, Meta-Harness) searches over *workflows*, not *trajectories*, so this is genuinely open.
+Matched budget is the load-bearing condition — unmatched, the result is uninteresting either way. Benchmarks: Terminal-Bench-2 or SWE-bench-lite. Note the existing evidence (AFlow, ADAS, Meta-Harness) searches over *workflows*, not *trajectories*, so this is genuinely open. Yue et al.'s survey of workflow optimization (arXiv 2603.22386) supports that claim: its 77 papers optimize the graph of steps, not single runs. Its open problems also list *counterfactual replay* as a missing tool for structural credit assignment: finding which step of a workflow caused a failure. Forking from a saved checkpoint is counterfactual replay, so Track B serves that need too.
 
 - **Kill criterion:** if k=4 beam at budget B loses to k=1 at budget B, stop and write it up as evidence for the RLM thesis. Framed that way it is a more interesting result than the positive one, and Weng's post explicitly complains the literature is biased against negative findings.
 
@@ -123,5 +124,8 @@ Python cannot do tier 1 — no coroutine `fork()` (Part 2, §2). Options: OCaml 
 - Wang, *Composable Effect Handling for LLM-integrated Scripts* — https://arxiv.org/pdf/2507.22048
 - Zhang, *Recursive Language Models* — https://alexzhang13.github.io/blog/2025/rlm/
 - RLM minimal reference — https://github.com/alexzhang13/rlm-minimal
+- Yue et al., *From Static Templates to Dynamic Runtime Graphs: A Survey of Workflow Optimization for LLM Agents* — https://arxiv.org/abs/2603.22386
+- Temporal, workflow determinism rules — https://docs.temporal.io/workflow-definition
+- DBOS — https://www.dbos.dev
 - Pancake: Hierarchical Memory System for Multi-Agent LLM Serving — https://arxiv.org/pdf/2602.21477 (agent memory as a real DB-systems problem; the scattered-cluster result on interleaved search/insert)
 - CMU-DB's Databaseology embedded-DB series (Hipp on SQLite, Chu on LMDB, Bostic on WiredTiger, Canadi/Callaghan on RocksDB) — the storage layer under every agent memory system shipping today. 15-445's vector-index and logging/checkpoint lectures are directly relevant to Track B step 1. https://www.youtube.com/c/CMUDatabaseGroup

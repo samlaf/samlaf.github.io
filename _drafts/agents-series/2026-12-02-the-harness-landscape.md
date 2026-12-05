@@ -69,6 +69,12 @@ The one-line version:
 
 Left: you own the loop and rent the intelligence. Right: you rent the loop and own only the kernel. Both are downstream of the same observation — that the harness is a program, and programs can be optimized — they just disagree about who writes it.
 
+**A third position: the model writes the plan as data.** The model writes the control flow, but as a plan the harness can read before anything runs: a graph of steps, or a short program. The harness then runs that plan and does not let it change. This answers the model-authored camp's failure mode, unreviewable trajectories, because the trajectory is written down before it starts. [CaMeL](/programming/what-agents-change.html) does this for security: its plan is fixed before any untrusted data arrives.[^plan-as-data]
+
+Yue et al.'s survey of workflow optimization gives two axes that place all three positions. The first is *when* the graph of steps is decided: offline, before the run, or during the run. The second is *how much* it may change: not at all, by selecting a subgraph, by generating a new graph, or by editing one. In Cordis, the author fixes the workflow offline. In RLM, the model generates it during the run. Plan-as-data decides before the run, and the plan changes only through a new version.
+
+[^plan-as-data]: Hu Wei's Structured Graph Harness ([arXiv 2604.11378](https://arxiv.org/abs/2604.11378)) proposes the same split for reliability rather than security. A planner writes a fixed DAG. A runtime executes it. A recovery layer may retry a node, patch one node's settings, or ask for a new plan version, in that order. It is a position paper with no implementation.
+
 ## 4. Model-authored: RLM and Prime Agent
 
 **The RLM idea** (Alex Zhang & Omar Khattab, Oct 2025 blog; paper with Tim Kraska, arXiv 2512.24601, Dec 2025). The root LM never sees the context — only its *size*. The context sits as a variable in a Python REPL, and the model interacts with it programmatically: peek, grep, partition, and launch recursive sub-LM queries over slices. Terminate with `FINAL(...)` or `FINAL_VAR(...)`. Original instantiation caps recursion at depth 1.
@@ -116,6 +122,8 @@ The strategies are *emergent*, not prescribed: peeking (grab first 2000 chars to
 - RLM minimal reference — https://github.com/alexzhang13/rlm-minimal
 
 **Adjacent research**
+- Yue et al., *From Static Templates to Dynamic Runtime Graphs: A Survey of Workflow Optimization for LLM Agents* — https://arxiv.org/abs/2603.22386
+- Hu Wei, *From Agent Loops to Structured Graphs* (position paper) — https://arxiv.org/abs/2604.11378
 - Continual Harness — https://arxiv.org/abs/2605.09998
 - Agentic Harness Engineering — https://arxiv.org/abs/2604.25850
 - Self-Harness — https://arxiv.org/abs/2606.09498
