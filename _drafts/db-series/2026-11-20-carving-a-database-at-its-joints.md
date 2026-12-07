@@ -226,7 +226,7 @@ This is also why designs below SQL split and move their data on their own. A ran
 
 Because the deciders coordinate commits, the data shards stay out of sight. Calvin's partitions and DSQL's storage are split by key, but a transaction pays no commit protocol to touch several of them. DSQL's adjudicators own key ranges, so the protocol runs among them instead.
 
-The figure draws all four answers on one template, adapted from [Brooker's][brooker-nosql] picture of a sharded database: the access layer on top, the data at the bottom. Only the box that decides, and the way the lines branch, change from one answer to the next.
+The figure adapts [Brooker's][brooker-nosql] picture of a sharded database to all four answers.
 
 ![Four panels, one per answer to who decides what commits. No-decider, as in Cassandra and Riak: the access layer sends each write to every peer, no box decides, and the peers merge writes later. Single-decider, as in Aurora and read replicas: one writer decides inside itself, and storage splits below it into replicated slices. Owner-decider, as in Vitess and CockroachDB: the access layer branches by key to two owners, each decides for its keys, and the access layer coordinates 2PC, which only collects their votes. Separate-decider, as in Calvin and DSQL: the access layer sends commits to a separate decider, possibly sharded, which branches by key to data nodes that never veto a commit.](/assets/db-cuts/08-four-deciders.svg)
 
@@ -280,7 +280,7 @@ Together, the rules leave four kinds of sequence, and the answer to [who decides
 - **Owner-decider:** split, validate, replicate (Vitess, CockroachDB, FaRM).
 - **Separate-decider:** order, replicate, split, validate (Calvin); validate, replicate, split (DSQL); or validate, split, replicate (Oracle RAC). NAM-DB validates and splits, but has no replicas.
 
-[Four designs up close](#four-designs-up-close) charts both axes for each design, and [the grid at the end](#conclusion-the-whole-picture) places every design in space and time, grouped by who decides.
+[Four designs up close](#four-designs-up-close) draws each design's machines and numbers its steps, and [the grid at the end](#conclusion-the-whole-picture) places every design in space and time, grouped by who decides.
 
 ## Four designs up close
 
@@ -288,43 +288,24 @@ Four designs cover the three answers to [who decides](#validation-where-accesses
 
 | Design | Who decides | When it decides | When it orders | Isolation |
 | --- | --- | --- | --- | --- |
-| [CockroachDB](#cockroachdb-every-range-decides-for-itself) | owner-decider: each range's leaseholder | while the transaction runs | after it validates, and a push can move the version | serializable: each leaseholder records reads |
 | [Aurora](#aurora-the-log-is-the-database) | single-decider: the one writer | while the transaction runs | after it validates: the commit LSN | the engine's own: Postgres or MySQL |
+| [CockroachDB](#cockroachdb-every-range-decides-for-itself) | owner-decider: each range's leaseholder | while the transaction runs | after it validates, and a push can move the version | serializable: each leaseholder records reads |
 | [DSQL](#dsql-every-layer-its-own-fleet) | separate-decider: the adjudicators | after it runs, at commit | before it validates: the adjudicators check the commit time | snapshot isolation: reads skip the adjudicators |
 | [Calvin](#calvin-the-log-comes-first) | separate-decider: the input log | before it runs | before anything runs: the input log | serializable: reads lock in log order |
 
-None of them is alone. Spanner, TiDB, and YugabyteDB have CockroachDB's shape: SQL over ranges, each range with its own consensus log. Azure SQL Hyperscale ([Socrates][socrates]), Google's AlloyDB, and Neon have Aurora's shape: one writer over shared, log-based storage. Socrates and Neon go one step further and separate the log service from the page servers. FoundationDB has DSQL's shape, as a key-value store without SQL on top. VoltDB, like Calvin, replicates transactions rather than their results.
-
-Each design below gets a chart with two axes. Across is time: [Miller's][miller-decomposing] four steps, execute, order, validate, and persist, in that design's own sequence. The validation joint is where the validate step runs, and the replication joint is where the persist step sends copies to replicas. Down is space: the layer that runs each step. The orange line is the replication joint, and the shaded area holds the steps that every replica repeats.
-
-### CockroachDB: every range decides for itself
-
-[CockroachDB][cockroachdb] splits its keys into ranges of up to 512 MiB, and Raft replicates each range three times by default. One replica of each range, the leaseholder, serves all its writes and, by default, its reads. Every node runs SQL over the whole database.
-
-![CockroachDB's steps over time and across layers: the gateway runs the SQL; each leaseholder validates and writes intents, which Raft replicates as they are written; the gateway fixes the commit timestamp; a majority acknowledges the commit; then intents become ordinary values](/assets/db-cuts/09-cockroachdb.svg)
-
-- **The gateway** is whichever node the client connects to. It runs the SQL, coordinates the transaction, and sends each key-value read and write to the leaseholder of the key's range.
-- **Leaseholders** check conflicts while the transaction runs. A write leaves an *intent*: a provisional value that also locks its key. A transaction that meets another's intent usually waits for it to finish. Each leaseholder also keeps a *timestamp cache* of when each key was last read, and moves a later write past that time.
-- **Raft** replicates each intent as soon as the leaseholder writes it. The transaction doesn't wait for each one, only for all of them at commit.
-- **The commit** is one more write: the transaction's record, on the range of its first key. Once the commit is durable, the intents become ordinary values in the background.
-
-**How it orders without a joint.** A hybrid logical clock, wall time plus a counter, gives each transaction a provisional timestamp, so no single node hands out timestamps. The clock only orders. The timestamp cache and the intents validate, at each range. But validation can move the order: a leaseholder pushes a write's timestamp past any later read of the same key. At commit, the gateway fixes the final timestamp. If a push moved it, the transaction did its own reads at an older timestamp, so it first checks them again at the new one, which CockroachDB calls a *read refresh*, and restarts if any of them changed. So ordering finishes after validation, and a moved version means validating again. Spanner bounds its version in a similar way: its coordinator must pick a commit timestamp after every participant's prepare timestamp.
-
-**What a commit across ranges costs.** A transaction that writes to several ranges must commit on all of them or on none. This is the commit protocol that [owner-deciders pay for](#validation-where-accesses-meet). A plain two-phase commit takes two rounds of consensus: one to make the intents durable, and one to write the record. With [parallel commits][crdb-parallel-commits], CockroachDB writes the record as *staging*, alongside the last intents, in one round. The transaction is committed once all of them are durable, and any node that finds a staging record can check whether they are. None of this reaches the application.
-
 ### Aurora: the log is the database
 
-Aurora keeps a single writer running the full SQL and transaction engine, but moves logging and page storage into a shared, quorum-replicated service. The writer sends storage only redo records, never pages.
+Aurora keeps a single writer running the full SQL and transaction engine, but moves logging and page storage into a shared, quorum-replicated service. The writer sends storage only redo records, never pages. Azure SQL Hyperscale ([Socrates][socrates]), Google's AlloyDB, and Neon share this shape: one writer over shared, log-based storage. Socrates and Neon go one step further and separate the log service from the page servers.
 
-![Aurora's steps over time and across layers: the one writer executes and validates; storage persists redo below the buffer pools and builds pages; read replicas apply the redo stream to their caches](/assets/db-cuts/10-aurora.svg)
+![Aurora's machines and the order of its steps: the one writer, the decider, runs the transaction and assigns LSNs, then sends each redo record to its page's segment; storage splits one shared volume into 10 GB segments, and the transaction commits once 4 of a segment's 6 copies acknowledge. In the background, read replicas apply the same redo to their cached pages, and each storage copy builds pages. The writer and the replicas fetch pages from storage on a miss](/assets/db-cuts/09-aurora.svg)
 
-In [Werner Vogels' description][aurora-ascendant] (2019), Aurora treated caching and logging as the layers ripe for reinvention. The storage service builds page images from the log on demand, so instances never flush dirty pages. Every write goes to six copies across three AZs and succeeds once four acknowledge. Up to 15 read replicas share the same volume.
+In [Werner Vogels' description][aurora-ascendant] (2019), Aurora treated caching and logging as the layers ripe for reinvention. The storage service builds page images from the log on demand, so instances never flush dirty pages. Storage splits each volume into 10 GB segments, by page, and the writer sends each redo record only to the segment that holds its page. Every write goes to that segment's six copies, across three AZs, and succeeds once four acknowledge. Up to 15 read replicas share the same volume.
 
 **Why the cache sits on the joint.** The buffer pool is RAM on each instance, so physically it belongs to compute. Its rules, though, are set by the storage contract:
 
 - **Misses:** a miss is a request to storage for a page at a specific LSN.
 - **Eviction:** a dirty page can be dropped once its redo is durable, because storage can always rebuild it. There is no flush.
-- **Replicas:** a read replica gets no copy of the data, because it reads the writer's storage. The writer still streams its redo to each replica. Per the [Aurora paper][aurora-paper], the replica applies each record to a page it has cached and drops the rest. That stream keeps caches fresh: it is a cache-coherence protocol, not a durability one.
+- **Replicas:** a read replica gets no copy of the data, because it reads the writer's storage. The writer still streams its redo to each replica. Per the [Aurora paper][aurora-paper], the replica applies each record to a page it has cached and drops the rest. It applies a record only once storage has made it durable, so a replica never shows a change that a crash could lose. That stream keeps caches fresh: it is a cache-coherence protocol, not a durability one.
 
 **Why there is still exactly one writer.** The lock manager and the buffer pool are in-memory structures inside one process, and the writer assigns every LSN. Storage persists the log and replays it, but never decides its order. Aurora offloaded the log's durability and page construction, not its authorship. A second writer would need global locks and coherent caches, which brings back [Stonebraker's three shared-disk problems](#validation-where-accesses-meet). Aurora sits in the shared-disk family but avoids all three, because it has one writer.
 
@@ -338,13 +319,26 @@ In [Werner Vogels' description][aurora-ascendant] (2019), Aurora treated caching
 
 Limitless splits above SQL, like [routed shards](#splitting-where-data-divides): there are more writers in total, but every key range still has exactly one owner.
 
-DSQL is AWS's fourth answer. It keeps Postgres's SQL layer and rebuilds everything below it, to allow many writers without putting shards in the schema.
+### CockroachDB: every range decides for itself
+
+[CockroachDB][cockroachdb] splits its keys into ranges of up to 512 MiB, and Raft replicates each range three times by default. One replica of each range, the leaseholder, serves all its writes and, by default, its reads. Every node runs SQL over the whole database. Spanner, TiDB, and YugabyteDB share this shape: SQL over ranges, each range with its own consensus log.
+
+![CockroachDB's machines and the order of its steps: a gateway on any node runs the SQL; each range's leaseholder, the decider for its keys, checks locks and writes intents, which Raft replicates to its followers as they are written; the gateway fixes the commit timestamp; the transaction commits once a majority acknowledges its record; then intents become ordinary values in the background](/assets/db-cuts/10-cockroachdb.svg)
+
+- **The gateway** is whichever node the client connects to. It runs the SQL, coordinates the transaction, and sends each key-value read and write to the leaseholder of the key's range.
+- **Leaseholders** check conflicts while the transaction runs. A write leaves an *intent*: a provisional value that also locks its key. A transaction that meets another's intent usually waits for it to finish. Each leaseholder also keeps a *timestamp cache* of when each key was last read, and moves a later write past that time. So an intent is a write lock, but a read takes no lock: it only leaves a mark in the cache, which a later write moves past instead of waiting. Reads never block writers.
+- **Raft** replicates each intent as soon as the leaseholder writes it. The transaction doesn't wait for each one, only for all of them at commit.
+- **The commit** is one more write: the transaction's record, on the range of its first key. Once the commit is durable, the intents become ordinary values in the background.
+
+**How it orders without a joint.** A hybrid logical clock, wall time plus a counter, gives each transaction a provisional timestamp, so no single node hands out timestamps. The clock only orders. The timestamp cache and the intents validate, at each range. But validation can move the order: a leaseholder pushes a write's timestamp past any later read of the same key. At commit, the gateway fixes the final timestamp. If a push moved it, the transaction did its own reads at an older timestamp, so it first checks them again at the new one, which CockroachDB calls a *read refresh*, and restarts if any of them changed. So ordering finishes after validation, and a moved version means validating again. Spanner bounds its version in a similar way: its coordinator must pick a commit timestamp after every participant's prepare timestamp.
+
+**What a commit across ranges costs.** A transaction that writes to several ranges must commit on all of them or on none. This is the commit protocol that [owner-deciders pay for](#validation-where-accesses-meet). A plain two-phase commit takes two rounds of consensus: one to make the intents durable, and one to write the record. With [parallel commits][crdb-parallel-commits], CockroachDB writes the record as *staging*, alongside the last intents, in one round. The transaction is committed once all of them are durable, and any node that finds a staging record can check whether they are. None of this reaches the application.
 
 ### DSQL: every layer its own fleet
 
-Aurora DSQL keeps Postgres's SQL engine but replaces everything beneath it with separately scaled services. Marc Brooker's walkthrough ([Reads and Compute][dsql-reads], [Transactions and Durability][dsql-writes]) describes each piece.
+Aurora DSQL is AWS's fourth answer to [getting more writers](#aurora-the-log-is-the-database). It keeps Postgres's SQL engine but replaces everything beneath it with separately scaled services, to allow many writers without putting shards in the schema. Marc Brooker's walkthrough ([Reads and Compute][dsql-reads], [Transactions and Durability][dsql-writes]) describes each piece. FoundationDB shares this shape, as a key-value store without SQL on top.
 
-![DSQL's steps over time and across layers: query processors execute, a commit time is picked, adjudicators validate, the journal persists, and each storage replica applies the write sets](/assets/db-cuts/11-dsql.svg)
+![DSQL's machines and the order of its steps: stateless query processors run the transaction, reading rows straight from storage, and pick a commit time; adjudicators, the deciders, one per key range, check the write set; appending to the journal is the commit; storage replicas then apply the write sets in the background](/assets/db-cuts/11-dsql.svg)
 
 - **Query processors** run a customized Postgres engine. They never talk to each other, and they cache no table data, only rarely-changing metadata such as table definitions.
 - **Adjudicators** own key ranges and check each write set at commit. The commit time is picked first, so the check asks one question: did another transaction write these keys between this one's start time and its commit time? If so, the transaction aborts. Isolation is snapshot isolation, so write skew is possible.
@@ -353,13 +347,13 @@ Aurora DSQL keeps Postgres's SQL engine but replaces everything beneath it with 
 
 **How it gets many writers.** Aurora avoids Stonebraker's three shared-disk problems by having one writer. DSQL removes each one instead. Concurrency control lives in the adjudicators, so no query processor keeps a lock table. Query processors cache no data, so there are no buffer pools to keep coherent. And the journal is the log that many writers share, built as a service that scales. The price: contention becomes aborts, and every read and commit crosses the network.
 
-**Why only snapshot isolation.** The adjudicators see only what a query processor sends them at commit: its write set. Reads go straight to storage, as of the transaction's start time, and never reach the adjudicators. So the adjudicators can check only write against write, which is snapshot isolation. Two transactions can each read a row the other writes, and both commit: that is write skew. A query can opt a read into the check with `SELECT … FOR UPDATE`, which adds the row to the write set. FoundationDB has the same shape, but its clients send their read sets along with their write sets at commit. Its resolvers check both, so it offers serializability, at the price of bigger commit messages and more aborts. Where the reads go decides which conflicts the validation joint can see.
+**Why only snapshot isolation.** The adjudicators see only what a query processor sends them at commit: its write set. Reads go straight to storage, as of the transaction's start time, and never reach the adjudicators. So the adjudicators can check only write against write, which is snapshot isolation. Two transactions can each read a row the other writes, and both commit: that is write skew. A query can opt a read into the check with `SELECT … FOR UPDATE`, which adds the row to the write set. FoundationDB differs here: its clients send their read sets along with their write sets at commit. Its resolvers check both, so it offers serializability, at the price of bigger commit messages and more aborts. Where the reads go decides which conflicts the validation joint can see.
 
 ### Calvin: the log comes first
 
-[Calvin][calvin] runs the steps in the opposite sequence from Aurora and DSQL. It agrees on the order of transactions first, makes that order durable, and only then runs them. It began as a research system. Fauna later built a commercial database on its design, and ran it until the company shut the service down in 2025.
+[Calvin][calvin] runs the steps in the opposite sequence from Aurora and DSQL. It agrees on the order of transactions first, makes that order durable, and only then runs them. It began as a research system. Fauna later built a commercial database on its design, and ran it until the company shut the service down in 2025. VoltDB shares Calvin's core idea: it too replicates transactions rather than their results.
 
-![Calvin's four steps over time and across layers: order and persist in the sequencer, above execution; then every replica validates by locking in log order, executes, and writes its own storage](/assets/db-cuts/12-calvin.svg)
+![Calvin's machines and the order of its steps: the sequencer, the decider, batches requests into epochs and replicates each batch, which is the commit; every replica then splits the batch among its partitions, and each partition locks in log order and runs the transaction](/assets/db-cuts/12-calvin.svg)
 
 - **Sequencers** collect transaction requests into 10 ms batches, called epochs, and replicate each batch by Paxos. Once the batch is replicated, the transaction will run: this is the commit. Calvin can also replicate batches asynchronously. That is faster, but a failed sequencer can then lose its last batches.
 - **The idea is older than Calvin.** [Bernstein and Goodman's][bernstein-goodman-81] conservative timestamp ordering (1981) also runs operations in timestamp order and never rejects one, and they note that it "need not be tightly integrated" with 2PC for the same reason. Its weak spot was a scheduler that never hears from some site: it "will 'get stuck'." Their fix was null operations sent at regular intervals. Calvin's epochs do the same job: every sequencer sends every scheduler in its replica a message each epoch, so each scheduler knows when an epoch's order is complete.
@@ -390,7 +384,7 @@ The answer to who decides predicts most of what an application sees:
 
 How much work each replica repeats depends on the replication joint instead. The higher it sits, the more each replica redoes: from rebuilding pages, below the buffer pool, to running every transaction again, above SQL.
 
-The figure below places every design in space and time: where it splits, validates, and replicates, in what sequence, and when the transaction executes. Calvin's grid also marks when it orders, because in Calvin the order decides. Where all three choices fall on one joint, as in CockroachDB and DSQL, only the sequence tells the designs apart. Where two designs share a sequence, as Aurora and Oracle RAC do, only the joints do.
+The figure below places every design in space and time. Where all three choices fall on one joint, as in CockroachDB and DSQL, only the sequence tells the designs apart. Where two designs share a sequence, as Aurora and Oracle RAC do, only the joints do.
 
 ![Every design in space and time, one small grid per design, in four columns: owner-decider, separate-decider, single-decider, and no-decider. Rows are places, from in a node down to below the buffer pool; columns are four steps in sequence; a green band marks when the transaction executes, and a purple strip marks when the commit version is fixed. Among owner-deciders, every design splits, validates, and replicates at one joint, except Vitess, which replicates one joint lower: CockroachDB below SQL, FaRM below the access methods, Aurora Multi-Master below the buffer pool. Vitess splits before it executes, validates while it executes, and replicates after. CockroachDB and Aurora Multi-Master do all three while the transaction runs, and FaRM does them after. Owner-deciders fix the version after they validate, and in CockroachDB validation first narrows it. Among separate-deciders: Calvin orders, replicates, and splits above SQL, all before it executes, then validates above SQL as it executes; DSQL executes first, then orders, and then validates, replicates, and splits below SQL; NAM-DB has no replicas; Oracle RAC validates below the access methods while it executes, then splits and replicates below the buffer pool. Single-deciders validate in the one writer while it executes, then order: read replicas then replicate, and Aurora splits and replicates below the buffer pool. No-deciders never validate or order: Cassandra and Riak split and replicate below their query language after they execute, and cr-sqlite replicates below SQL with no split. The no-decider column is empty below the key-value store, because pages carry no meaning to merge by](/assets/db-cuts/13-space-time.svg)
 

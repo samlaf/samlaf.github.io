@@ -575,176 +575,201 @@ def space_time():
         "Every design in space and time")
 
 
-def timeline(title, aria, design, cols, lanes, boxes, arrows, split, repl, shade, notes=()):
-    """Draw one design's steps: columns are steps in time, lanes are the parts that run them.
+def badge(svg, cx, cy, n, dim=False):
+    """A numbered step. Dim marks background work that no one waits for."""
+    svg.add(f'<circle cx="{cx}" cy="{cy}" r="8" fill="{DIM if dim else FG}" fill-opacity="{0.55 if dim else 1}"/>')
+    svg.text(cx, cy + 3.5, str(n), 9.5, 700, WHITE)
 
-    cols: step names; a name starting with "~" is drawn dim, for a step after the commit.
-    lanes: (name, description) from top to bottom.
-    boxes: {id: (column, lane, text)}.
-    arrows: (from id, to id, color, *options). When the boxes share no column or lane, the route bends once:
-        across then down by default, or down then across with the option "vh". The option "dashed" dashes it.
-    split, repl: (lane boundary, label); boundary k is the top of lane k. split may be None.
-    shade: (first column, first lane), shaded to the right and bottom edges: steps every replica repeats.
-    notes: (x, y, text, color, anchor).
-    """
-    x0, cw, top, lh, bw, bh = 200, 160, 112, 70, 140, 28
-    right = x0 + cw * len(cols)
-    svg = Svg(right + 20, top + lh * len(lanes) + 20, aria)
-    svg.add('<defs>' + "".join(
-        f'<marker id="tl-{n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" '
-        f'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{c}"/></marker>'
-        for n, c in [("grey", LINE), ("blue", BLUE)]) + '</defs>')
-    svg.header(title, [f"Across: the four steps of a transaction, in {design}'s sequence. Down: the layer that runs each step.",
-                       "Orange: the replication joint; the shaded steps run again on every replica. "
-                       "Blue: the split joint, and what crosses there."])
-    c0, l0 = shade
-    svg.add(f'<rect x="{x0 + cw * c0}" y="{top + lh * l0}" width="{right - x0 - cw * c0}" '
-            f'height="{lh * (len(lanes) - l0)}" fill="{ORANGE}" fill-opacity="0.07"/>')
-    svg.add(f'<path d="M{x0} 82H{right}" stroke="{LINE}" stroke-width="1" marker-end="url(#tl-grey)"/>')
-    svg.text(x0 - 8, 86, "time", 11.5, fill=DIM, anchor="end")
-    for k, c in enumerate(cols):
-        dim = c.startswith("~")
-        svg.text(x0 + cw * (k + 0.5), 101, c.lstrip("~"), 12, 400 if dim else 600, DIM if dim else FG)
-    rule = lambda y: svg.add(f'<line x1="24" y1="{y}" x2="{right}" y2="{y}" stroke="#e6e4df" stroke-width="1"/>')
-    rule(top)
-    for k, (name, desc) in enumerate(lanes):
-        svg.text(24, top + lh * k + 33, name, 12.5, 600, anchor="start")
-        svg.text(24, top + lh * k + 49, desc, 10.5, fill=DIM, anchor="start")
-        rule(top + lh * (k + 1))
-    y = top + lh * repl[0]
-    svg.add(f'<line x1="24" y1="{y}" x2="{right}" y2="{y}" stroke="{ORANGE}" stroke-width="2" stroke-dasharray="5 3"/>')
-    svg.text(right - 4, y - 6, repl[1], 11, fill=ORANGE, anchor="end")
-    if split:
-        # A split on the replication boundary sits just above it, with its label below, so both stay legible.
-        shared = split[0] == repl[0]
-        y = top + lh * split[0] - (3 if shared else 0)
-        svg.add(f'<line x1="24" y1="{y}" x2="{right}" y2="{y}" stroke="{BLUE}" stroke-width="2"/>')
-        svg.text(right - 4, y + 14 if shared else y - 6, split[1], 11, fill=BLUE, anchor="end")
 
-    def box(i):
-        c, l, _ = boxes[i]
-        return x0 + cw * (c + 0.5), top + lh * l + 21 + bh / 2
+def step(svg, x, y, n, label, dim=False):
+    badge(svg, x + 8, y - 4, n, dim)
+    svg.text(x + 21, y, label, 10.5, fill=DIM if dim else FG, anchor="start")
 
-    for a, b, color, *opts in arrows:
-        (ax, ay), (bx, by) = box(a), box(b)
-        up = by < ay
-        if ay == by:
-            d = f"M{ax + bw / 2} {ay}H{bx - bw / 2}"
-        elif ax == bx:
-            d = f"M{ax} {ay - bh / 2 if up else ay + bh / 2}V{by + bh / 2 if up else by - bh / 2}"
-        elif "vh" in opts:
-            d = f"M{ax} {ay - bh / 2 if up else ay + bh / 2}V{by}H{bx - bw / 2}"
-        else:
-            d = f"M{ax + bw / 2} {ay}H{bx}V{by + bh / 2 if up else by - bh / 2}"
-        name = "blue" if color == BLUE else "grey"
-        dash = ' stroke-dasharray="4 3"' if "dashed" in opts else ""
-        svg.add(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="1.25"{dash} marker-end="url(#tl-{name})"/>')
-    for i, (c, l, label) in boxes.items():
-        cx, cy = box(i)
-        svg.rect(cx - bw / 2, cy - bh / 2, bw, bh)
-        svg.text(cx, cy + 4, label, 11)
-    for x, y, t, color, anchor in notes:
-        svg.text(x, y, t, 10.5, fill=color, anchor=anchor)
+
+def bracket(svg, x1, y1, x2, y2, color):
+    """An open bracket from (x1, y1) to (x2, y2), its ticks pointing up or left at the ends."""
+    if y1 == y2:
+        d = f"M{x1} {y1 - 8}V{y1}H{x2}V{y2 - 8}"
+    else:
+        d = f"M{x1 - 8} {y1}H{x1}V{y2}H{x2 - 8}"
+    svg.add(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="2"/>')
+
+
+def joint(svg, x, y, head, color, detail, anchor="middle"):
+    """A joint's label: its family, in the joint's colour, then what crosses it, dim, on the same line."""
+    svg.add(f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="11" xml:space="preserve">'
+            f'<tspan fill="{color}">{escape(head)}</tspan><tspan fill="{DIM}"> · {escape(detail)}</tspan></text>')
+
+
+def card(svg, cx, y, w, h, title, sub=None, decides=False, fill=WHITE, stack=False):
+    """A machine or fleet, centered on cx. A dark outline marks the decider; a stack marks many of them."""
+    x = cx - w / 2
+    if stack:
+        for off in (8, 4):
+            svg.rect(x + off, y + off, w, h, fill)
+    svg.rect(x, y, w, h, fill, FG if decides else LINE, sw=2.25 if decides else 1.25)
+    if sub:
+        svg.text(cx, y + h / 2 - 2, title, 11.5, 600 if decides else 400)
+        svg.text(cx, y + h / 2 + 13, sub, 10, fill=DIM)
+    else:
+        svg.text(cx, y + h / 2 + 4, title, 11.5, 600 if decides else 400)
+
+
+def bar(svg, x, y, w, h, title, sub, steps, decides=False, stack=False):
+    """A wide box for a layer that spans every shard: its title and steps read left to right."""
+    if stack:
+        for off in (8, 4):
+            svg.rect(x + off, y + off, w, h)
+    svg.rect(x, y, w, h, WHITE, FG if decides else LINE, sw=2.25 if decides else 1.25)
+    svg.text(x + 14, y + 22, title, 13, 600, anchor="start")
+    svg.text(x + 14, y + 39, sub, 10.5, fill=DIM, anchor="start")
+    for sx, n, label, *dim in steps:
+        step(svg, x + sx, y + 61, n, label, bool(dim))
+
+
+# Each design figure draws machines, not layers: a box is a node or a fleet, the brackets are the split and
+# replication joints, and numbered badges give the order of the steps.
+
+def aurora():
+    svg = Svg(820, 345,
+              "Aurora's machines and the order of its steps. One writer, the decider, holds SQL, locks, and the "
+              "buffer pool. It runs the transaction (step 1) and assigns LSNs (step 2). It sends each redo record "
+              "to the storage segment that holds its page (step 3): storage splits one shared volume into 10 GB "
+              "segments by page, and the transaction commits once 4 of the segment's 6 copies acknowledge (step 4). "
+              "In the background, the same redo stream reaches the read replicas, which apply it to their cached "
+              "pages once it is durable (step 5), and each storage copy builds pages from the redo (step 6). The "
+              "writer and the replicas both fetch pages from storage on a miss.")
+    svg.add(f'<defs><marker id="topo-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" '
+            f'markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="{LINE}"/></marker></defs>')
+    svg.header("Aurora runs the transaction on one writer, then persists its redo in storage", [])
+    svg.rect(40, 60, 290, 72, WHITE, FG, sw=2.25)
+    svg.text(54, 82, "Writer / decider", 13, 600, anchor="start")
+    svg.text(54, 99, "SQL, locks, buffer pool; exactly one", 10.5, fill=DIM, anchor="start")
+    step(svg, 54, 121, 1, "run, take locks")
+    step(svg, 180, 121, 2, "assign LSNs")
+    card(svg, 600, 60, 210, 64, "Read replicas", "apply redo to cached pages only", stack=True)
+    svg.add(f'<path d="M330 92H491" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="4 3" '
+            f'marker-end="url(#topo-grey)"/>')
+    step(svg, 340, 84, 5, "same redo, once durable", dim=True)
+
+    svg.rect(40, 200, 600, 102, WHITE, STORE, 6, sw=1.5)
+    svg.text(52, 295, "Storage service: one shared volume", 10.5, fill=DIM, anchor="start")
+    segs = [170, 340, 510]
+    for k, cx in enumerate(segs):
+        seg(svg, 155 + 30 * k, 132, cx, 225, BLUE)
+    seg(svg, 600, 132, 600, 200, BLUE, width=1.5)
+    for k, cx in enumerate(segs):
+        card(svg, cx, 225, 140, 44, f"segment {k + 1}", "redo and pages", fill=STORE, stack=True)
+    step(svg, 345, 160, 3, "redo, to its page's segment")
+    svg.text(366, 176, "pages back up on a miss", 10.5, fill=DIM, anchor="start")
+    svg.text(608, 168, "pages on a miss", 10.5, fill=DIM, anchor="start")
+
+    bracket(svg, 100, 312, 580, 312, BLUE)
+    joint(svg, 340, 330, "split: shared disk", BLUE, "10 GB segments, by page")
+    bracket(svg, 658, 225, 658, 277, ORANGE)
+    svg.text(668, 222, "replicate: physical log", 11, fill=ORANGE, anchor="start")
+    svg.text(668, 238, "redo; 6 copies, 3 AZs", 10.5, fill=DIM, anchor="start")
+    step(svg, 668, 258, 4, "4 of 6 ack: commit")
+    step(svg, 668, 280, 6, "build pages", dim=True)
     return svg.render()
 
 
 def cockroachdb():
-    return timeline(
-        "CockroachDB validates and replicates each write at its range while the transaction runs",
-        "CockroachDB's steps over time and across layers. The gateway node runs the SQL and sends key-value reads "
-        "and writes to each range's leaseholder, which checks locks and writes intents. Raft replicates each "
-        "intent as it is written. At commit, the gateway fixes the commit timestamp, which a leaseholder may have "
-        "pushed past a later read, and the commit is done once a majority of the range's replicas acknowledge it. "
-        "Afterwards, every replica applies the commit and its intents become ordinary values.",
-        "CockroachDB",
-        ["Execute + Validate", "Order", "Persist", "~Apply (after commit)"],
-        [("Gateway", "SQL on any node; the coordinator"),
-         ("Leaseholders", "one per range: locks, timestamp cache"),
-         ("Followers", "each range's other replicas")],
-        {"run": (0, 0, "run the SQL"), "check": (0, 1, "check locks, write intents"),
-         "intent": (0, 2, "replicate each intent"), "num": (1, 0, "fix the commit timestamp"),
-         "ack": (2, 2, "a majority acknowledges"), "apply": (3, 2, "resolve intents")},
-        [("run", "check", BLUE), ("check", "intent", LINE), ("check", "num", LINE),
-         ("num", "ack", BLUE), ("ack", "apply", LINE)],
-        (1, "split joint: key-value reads and writes, by range"),
-        (2, "replication joint: Raft log"),
-        (3, 2),
-        [(448, 168, "pushed past later reads", DIM, "start")])
-
-
-def aurora():
-    return timeline(
-        "Aurora runs the transaction on one writer, then persists its redo in storage",
-        "Aurora's steps over time and across layers. The one writer runs the transaction, taking locks and changing "
-        "pages in its buffer pool, which fetches pages from storage on a miss. It assigns the commit LSN. Storage "
-        "persists the redo once 4 of 6 copies acknowledge, and each copy builds pages from it. The writer also "
-        "streams redo to read replicas, which apply it to their cached pages: a cache, not a copy.",
-        "Aurora",
-        ["Execute + Validate", "Order", "Persist", "~Apply (after commit)"],
-        [("Writer", "SQL, locks, LSNs; exactly one"),
-         ("Buffer pools", "the writer's and each replica's"),
-         ("Storage service", "log and pages; 6 copies, 3 AZs")],
-        {"run": (0, 0, "run, take locks"), "pages": (0, 1, "read and change pages"), "serve": (0, 2, "serve a page"),
-         "lsn": (1, 0, "assign the commit LSN"), "ack": (2, 2, "4 of 6 copies acknowledge"),
-         "build": (3, 2, "build pages from redo"), "replicas": (3, 1, "replicas apply redo")},
-        [("run", "pages", LINE), ("serve", "pages", BLUE), ("run", "lsn", LINE), ("lsn", "ack", BLUE, "vh"),
-         ("ack", "build", LINE), ("lsn", "replicas", BLUE, "dashed")],
-        (2, "split joint: redo down, pages up"),
-        (2, "replication joint: redo records"),
-        (3, 2),
-        [(288, 245, "page on a miss", BLUE, "start"), (600, 141, "redo stream", BLUE, "middle"),
-         (682, 221, "a cache, not a copy", DIM, "end")])
+    svg = Svg(800, 350,
+              "CockroachDB's machines and the order of its steps. A gateway, which can be any node, runs the SQL "
+              "(step 1) and sends key-value reads and writes to the leaseholder of each key's range. Each "
+              "leaseholder, the decider for its range, checks locks and writes intents (step 2), and Raft "
+              "replicates each intent to the range's followers as it is written (step 3). The gateway fixes the "
+              "commit timestamp (step 4), and the transaction commits once a majority of replicas acknowledge its "
+              "record (step 5). In the background, intents become ordinary values (step 6).")
+    svg.header("CockroachDB validates and replicates each write at its range while the transaction runs", [])
+    bar(svg, 40, 60, 560, 72, "Gateway", "SQL on any node; coordinates the transaction; every node also holds ranges",
+        [(14, 1, "run the SQL"), (160, 4, "fix the commit timestamp")])
+    ranges = [(130, "keys a–h"), (320, "keys i–p"), (510, "keys q–z")]
+    for cx, keys in ranges:
+        seg(svg, cx, 132, cx, 180, BLUE)
+        seg(svg, cx, 224, cx, 262, DIM, width=1.5)
+        card(svg, cx, 180, 150, 44, "Leaseholder / decider", keys, decides=True)
+        card(svg, cx, 262, 130, 38, "followers", fill=STORE, stack=True)
+    step(svg, 142, 160, 2, "check locks, write intents")
+    bracket(svg, 55, 322, 585, 322, BLUE)
+    joint(svg, 320, 340, "split: shared key-value store", BLUE, "key-value reads and writes, by range")
+    bracket(svg, 620, 180, 620, 308, ORANGE)
+    svg.text(630, 192, "replicate: logical log", 11, fill=ORANGE, anchor="start")
+    svg.text(630, 208, "Raft, 3 copies by default", 10.5, fill=DIM, anchor="start")
+    step(svg, 630, 232, 3, "replicate each intent")
+    step(svg, 630, 256, 5, "majority ack: commit")
+    step(svg, 630, 280, 6, "resolve intents", dim=True)
+    return svg.render()
 
 
 def dsql():
-    return timeline(
-        "DSQL runs the transaction first, then validates it, then journals it",
-        "DSQL's steps over time and across layers. A query processor runs the transaction, reading rows from "
-        "storage as of its start and buffering its writes. At commit, it picks a commit time, and adjudicators "
-        "check whether another transaction wrote the same keys between the start and that time. Appending to the journal is the commit. Each storage replica then "
-        "applies the write sets.",
-        "DSQL",
-        ["Execute", "Order, then validate", "Persist", "~Apply (after commit)"],
-        [("Query processors", "SQL; many, stateless"),
-         ("Adjudicators", "concurrency control; per key range"),
-         ("Journal", "the log; across zones"),
-         ("Storage", "rows by timestamp; sharded")],
-        {"run": (0, 0, "run, buffer writes"), "serve": (0, 3, "serve rows as of start"),
-         "check": (1, 1, "check keys since start"), "append": (2, 2, "append: the commit"),
-         "apply": (3, 3, "apply write sets")},
-        [("serve", "run", BLUE), ("run", "check", BLUE), ("check", "append", LINE), ("append", "apply", LINE, "vh")],
-        (1, "split joint: row reads; write sets at commit"),
-        (3, "replication joint: write sets"),
-        (3, 3),
-        [(288, 256, "row reads", BLUE, "start")])
+    svg = Svg(800, 425,
+              "DSQL's machines and the order of its steps. Stateless query processors run the transaction, reading "
+              "rows straight from storage as of its start and buffering its writes (step 1), then pick a commit "
+              "time (step 2). At commit, they send the write set to the adjudicators, the deciders, one per key "
+              "range, which check whether another transaction wrote the same keys since the start (step 3). "
+              "Appending to the journal, a log across AZs, is the commit (step 4). In the background, each storage "
+              "replica applies the write sets (step 5).")
+    svg.header("DSQL runs the transaction first, then validates it, then journals it", [])
+    bar(svg, 40, 60, 560, 72, "Query processors", "SQL; many, stateless; no data cache",
+        [(14, 1, "run, buffer writes"), (170, 2, "pick a commit time")], stack=True)
+    cols = [(200, "keys a–m"), (440, "keys n–z")]
+    for cx, keys in cols:
+        seg(svg, cx, 132, cx, 180, BLUE)
+        seg(svg, cx, 224, cx, 255, DIM, width=1.5)
+        seg(svg, cx, 295, cx, 325, DIM, width=1.5)
+        card(svg, cx, 180, 150, 44, "Adjudicator / decider", keys, decides=True)
+        card(svg, cx, 325, 150, 44, "Storage", f"rows by timestamp, {keys}", fill=STORE, stack=True)
+    step(svg, 212, 156, 3, "check keys since start")
+    svg.text(233, 172, "write sets, at commit", 10.5, fill=DIM, anchor="start")
+    svg.rect(100, 255, 440, 40, WHITE)
+    svg.text(114, 280, "Journal", 13, 600, anchor="start")
+    svg.text(176, 280, "the log, across AZs", 10.5, fill=DIM, anchor="start")
+    step(svg, 360, 280, 4, "append: the commit")
+    # Reads skip the adjudicators: this route is why DSQL stops at snapshot isolation.
+    svg.add(f'<path d="M125 347H62V132" fill="none" stroke="{BLUE}" stroke-width="1.5"/>')
+    svg.add(f'<text x="0" y="0" font-size="10.5" fill="{DIM}" text-anchor="middle" '
+            f'transform="translate(54 240) rotate(-90)">row reads, as of the start</text>')
+    bracket(svg, 125, 395, 515, 395, BLUE)
+    joint(svg, 320, 413, "split: shared key-value store", BLUE, "adjudicators and storage, by key range")
+    bracket(svg, 540, 325, 540, 377, ORANGE)
+    svg.text(550, 337, "replicate: logical log", 11, fill=ORANGE, anchor="start")
+    svg.text(550, 353, "write sets, from the journal", 10.5, fill=DIM, anchor="start")
+    step(svg, 550, 375, 5, "each replica applies them", dim=True)
+    return svg.render()
 
 
 def calvin():
-    return timeline(
-        "Calvin orders and persists a transaction before it runs",
-        "Calvin's steps over time and across layers. The sequencer orders and persists transaction inputs above "
-        "execution. Every replica then validates by taking locks in log order, executes, and reads and writes its own storage. "
-        "Partitions send each other the rows a transaction reads.",
-        "Calvin",
-        ["Order", "Persist", "Validate", "Execute"],
-        [("Sequencer", "above execution: the input log"),
-         ("Scheduler", "concurrency control"),
-         ("Executor", "execution, one per partition"),
-         ("Storage", "access methods and disk")],
-        {"batch": (0, 0, "batch into an epoch"), "repl": (1, 0, "replicate the batch"),
-         "lock": (2, 1, "lock in log order"), "run": (3, 2, "run the transaction"),
-         "rw": (3, 3, "read and write rows")},
-        [("batch", "repl", LINE), ("repl", "lock", LINE), ("lock", "run", LINE), ("run", "rw", LINE)],
-        None,
-        (1, "replication joint: transaction inputs"),
-        (2, 1),
-        [(682, 291, "reads cross partitions", BLUE, "end")])
-
+    svg = Svg(800, 380,
+              "Calvin's machines and the order of its steps. The sequencer, the decider, batches transaction "
+              "requests into 10 ms epochs (step 1) and replicates each batch, which is the commit (step 2). Every "
+              "replica receives the same batches and splits them among its partitions. Each partition locks in log "
+              "order (step 3), then runs the transaction, with reads crossing partitions (step 4).")
+    svg.header("Calvin orders and persists a transaction before it runs", [])
+    bar(svg, 40, 60, 600, 72, "Sequencer / decider", "the input log; 10 ms epochs",
+        [(14, 1, "batch into an epoch"), (180, 2, "replicate the batch: commit")], decides=True)
+    for r, x in enumerate([40, 360]):
+        cx = x + 140
+        seg(svg, cx, 132, cx, 180, ORANGE)
+        svg.rect(x, 180, 280, 140, WHITE, STORE, 6, sw=1.5)
+        svg.text(x + 12, 197, f"Replica {r + 1}", 10.5, 600, DIM, "start")
+        for k, (dx, keys) in enumerate([(-72, "a–m"), (72, "n–z")]):
+            seg(svg, cx, 180, cx + dx, 215, BLUE)
+            card(svg, cx + dx, 215, 120, 50, f"partition {keys}", "scheduler to storage", fill=STORE)
+        bracket(svg, x + 20, 285, x + 260, 285, BLUE)
+        joint(svg, cx, 303, "split: shared nothing", BLUE, "partitions")
+    bracket(svg, 40, 345, 640, 345, ORANGE)
+    joint(svg, 340, 363, "replicate: command log", ORANGE, "transaction inputs; every replica runs every transaction")
+    step(svg, 660, 222, 3, "lock in log order")
+    step(svg, 660, 246, 4, "run the transaction")
+    svg.text(681, 262, "reads cross partitions", 10.5, fill=DIM, anchor="start")
+    return svg.render()
 
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
 for name, fig in [("01b-three-choices", three_choices), ("02-two-sequences", two_sequences), ("03-joints-map", joints_map),
                   ("04-replication-paths", replication_paths),
                   ("07-decision-tree", decision_tree), ("08-four-deciders", four_deciders),
-                  ("09-cockroachdb", cockroachdb), ("10-aurora", aurora), ("11-dsql", dsql),
+                  ("09-aurora", aurora), ("10-cockroachdb", cockroachdb), ("11-dsql", dsql),
                   ("12-calvin", calvin), ("13-space-time", space_time)]:
     open(f"{out}/{name}.svg", "w").write(fig())
