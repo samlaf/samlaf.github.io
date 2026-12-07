@@ -1,4 +1,4 @@
-"""Generate figures 01b, 02, 03, 04, and 07 through 13 for the "Carving a database at its joints" post.
+"""Generate figures 01b, 02, 03, 04, 07, and 09 through 13 for the "Carving a database at its joints" post.
 
 Run `python3 assets/db-cuts/gen_figs.py`; it writes the SVGs next to itself.
 The other SVGs in this folder are drawn by hand or elsewhere.
@@ -205,67 +205,6 @@ def two_sequences():
     return svg.render()
 
 
-def four_deciders():
-    # One template for all four answers: the access layer on top, the data at the bottom.
-    # Only which box decides, and how the edges branch, changes from panel to panel.
-    svg = Svg(800, 340,
-              "Four panels, one per answer to who decides what commits. No-decider, as in Cassandra and Riak: the "
-              "access layer sends each write to every peer, no box decides, and the peers merge writes later. "
-              "Single-decider, as in Aurora and read replicas: one writer decides inside itself, and storage splits "
-              "below it into replicated segments. Owner-decider, as in Vitess and CockroachDB: the access layer "
-              "branches by key to two owners, each decides for its keys, and the access layer coordinates 2PC, "
-              "which only collects their votes. Separate-decider, as in Calvin and DSQL: the access layer sends commits to a separate "
-              "decider, possibly sharded, which branches by key to data nodes that never veto a commit.")
-    pw, gap, r1, r2, r3, h = 175, 20, 70, 136, 200, 34
-    panels = [("No-decider", "Cassandra, Riak", ["No one decides.", "Peers merge writes later."]),
-              ("Single-decider", "Aurora, read replicas", ["One writer decides, inside itself.", "Storage splits below it."]),
-              ("Owner-decider", "Vitess, CockroachDB", ["Each owner decides for its keys.", "2PC only collects votes."]),
-              ("Separate-decider", "Calvin, DSQL", ["A separate service decides.", "The data nodes never veto."])]
-    for i, (title, ex, notes) in enumerate(panels):
-        px = 20 + i * (pw + gap)
-        cx = px + pw / 2
-        svg.text(px, 28, title, 13, 600, anchor="start")
-        svg.text(px, 46, ex, 11, fill=DIM, anchor="start")
-        for j, s in enumerate(notes):
-            svg.text(px, r3 + h + 40 + 15 * j, s, 10.5, fill=FG if j == 0 else DIM, anchor="start")
-        if i == 0:
-            node(svg, cx, r1, 140, h, "Access layer")
-            for dx in (-56, 0, 56):
-                seg(svg, cx + dx / 3, r1 + h, cx + dx, r3, ORANGE)
-                node(svg, cx + dx, r3, 44, h, "peer", fill=STORE, size=10.5)
-        elif i == 1:
-            node(svg, cx, r1, 140, h, "Writer", decides=True)
-            for dx in (-56, 0, 56):
-                seg(svg, cx + dx / 3, r1 + h, cx + dx, r3, BLUE)
-                node(svg, cx + dx, r3, 40, h, "slice", fill=STORE, stack=True, size=10)
-        elif i == 2:
-            # The coordinator is the access layer itself: Vitess's VTGate, CockroachDB's gateway.
-            svg.rect(cx - 70, r1, 140, h)
-            svg.text(cx, r1 + 15, "Access layer", 11.5)
-            svg.text(cx, r1 + 28, "coordinates 2PC", 9.5, fill=DIM)
-            for dx, key in [(-46, "a–m"), (46, "n–z")]:
-                seg(svg, cx + dx / 3, r1 + h, cx + dx, r3, BLUE)
-                node(svg, cx + dx, r3, 64, h, key, decides=True, fill=STORE, stack=True, size=10.5)
-        else:
-            node(svg, cx, r1, 140, h, "Access layer")
-            seg(svg, cx, r1 + h, cx, r2, DIM)
-            node(svg, cx, r2, 110, h, "Decider(s)", decides=True)
-            for dx, key in [(-46, "a–m"), (46, "n–z")]:
-                seg(svg, cx + dx / 3, r2 + h, cx + dx, r3, BLUE)
-                node(svg, cx + dx, r3, 64, h, key, fill=STORE, stack=True, size=10.5)
-    ly = 318
-    svg.rect(20, ly - 11, 22, 14, WHITE, FG, 3, sw=2.25)
-    svg.text(50, ly, "decides what commits", 10.5, fill=DIM, anchor="start")
-    seg(svg, 200, ly - 4, 222, ly - 4, BLUE)
-    svg.text(230, ly, "split into slices", 10.5, fill=DIM, anchor="start")
-    seg(svg, 345, ly - 4, 367, ly - 4, ORANGE)
-    svg.text(375, ly, "every peer takes the write", 10.5, fill=DIM, anchor="start")
-    for off in (6, 3, 0):
-        svg.rect(538 + off, ly - 12 + off, 18, 11, STORE, rx=2)
-    svg.text(572, ly, "replicas of one order", 10.5, fill=DIM, anchor="start")
-    return svg.render()
-
-
 def replication_paths():
     rows = ["SQL", "Access methods", "Buffer pool + log", "Disk"]
     row_y = {"Write request": 120, "SQL": 200, "Access methods": 280, "Buffer pool + log": 360, "Disk": 440}
@@ -323,8 +262,40 @@ def replication_paths():
     return svg.render()
 
 
+def decider_diagram(svg, kind, cx, top):
+    """One leaf's picture: the access layer on top, the data at the bottom.
+    Only which box decides, and how the edges branch, changes from leaf to leaf."""
+    r1, r2, r3, h = top, top + 50, top + 100, 30
+    if kind == "none":
+        node(svg, cx, r1, 130, h, "Access layer")
+        for dx in (-56, 0, 56):
+            seg(svg, cx + dx / 3, r1 + h, cx + dx, r3, ORANGE)
+            node(svg, cx + dx, r3, 44, h, "peer", fill=STORE, size=10.5)
+    elif kind == "single":
+        node(svg, cx, r1, 130, h, "Writer", decides=True)
+        for dx in (-52, 0, 52):
+            seg(svg, cx + dx / 3, r1 + h, cx + dx, r3, BLUE)
+            node(svg, cx + dx, r3, 40, h, "slice", fill=STORE, stack=True, size=10)
+    elif kind == "owner":
+        # The coordinator is the access layer itself: Vitess's VTGate, CockroachDB's gateway.
+        svg.rect(cx - 65, r1, 130, h)
+        svg.text(cx, r1 + 13, "Access layer", 11.5)
+        svg.text(cx, r1 + 25, "coordinates 2PC", 9.5, fill=DIM)
+        for dx, key in [(-42, "a–m"), (42, "n–z")]:
+            seg(svg, cx + dx / 3, r1 + h, cx + dx, r3, BLUE)
+            node(svg, cx + dx, r3, 64, h, key, decides=True, fill=STORE, stack=True, size=10.5)
+    else:
+        node(svg, cx, r1, 130, h, "Access layer")
+        seg(svg, cx, r1 + h, cx, r2, DIM)
+        node(svg, cx, r2, 100, h, "Decider(s)", decides=True)
+        for dx, key in [(-42, "a–m"), (42, "n–z")]:
+            seg(svg, cx + dx / 3, r2 + h, cx + dx, r3, BLUE)
+            node(svg, cx + dx, r3, 64, h, key, fill=STORE, stack=True, size=10.5)
+
+
 def decision_tree():
-    lw, lh, gap = 174, 168, 8
+    # The leaves adapt Brooker's picture of a sharded database to all four answers.
+    lw, lh, gap = 174, 286, 8
     lx = [20 + k * (lw + gap) for k in range(4)]
     lc = [x + lw / 2 for x in lx]
     q3c = (lc[2] + lc[3]) / 2
@@ -333,19 +304,23 @@ def decision_tree():
     y1 = 92
     y2 = y1 + 74
     ly = y2 + 210
-    h = ly + lh + 24
-    svg = Svg(760, h,
-              "A decision tree with three questions and four answers. First: must anyone decide? If not, no node "
-              "decides (no-decider): replicas merge writes in any order, which is safe only if merging breaks no "
-              "rule the data must keep, as in Cassandra, Riak, and CRDTs. If so: how many nodes may write? With one "
-              "writer, the writer decides, inside itself, at no joint (single-decider); its locks, cache, and log "
-              "stay private, and shards, if any, stay hidden, as in Aurora and read replicas. With many writers, "
-              "the locks, cache, and log must be split or kept coherent. Then: which nodes decide? If the data "
-              "owners decide (owner-decider), they validate at the split, in each slice; the locks split with the "
-              "data, and shards show to whoever coordinates commits, the application or the engine, as in Vitess, "
-              "CockroachDB, and FaRM. If something else decides (separate-decider), it decides at the split on "
-              "other nodes, or above it; the locks still split, and the data shards stay hidden, as in Calvin, "
-              "DSQL, and Oracle RAC.")
+    legend_y = ly + lh + 30
+    svg = Svg(760, legend_y + 20,
+              "A decision tree with three questions and four answers, each drawn as a small picture with an "
+              "access layer on top and the data below. First: must anyone decide? If not, no node decides "
+              "(no-decider), as in Cassandra, Riak, and CRDTs: the access layer sends each write to every peer, "
+              "no box decides, and the peers merge writes later, which is safe only if merging breaks no rule the "
+              "data must keep. If so: how many nodes may write? With one writer (single-decider), as in Aurora "
+              "and read replicas, the writer decides inside itself, at no joint, and storage splits below it into "
+              "replicated slices; its locks, cache, and log stay private, and the slices stay hidden. With many "
+              "writers, the locks, cache, and log must be split or kept coherent. Then: which nodes decide? If "
+              "the data owners decide (owner-decider), as in Vitess, CockroachDB, and FaRM, the access layer "
+              "branches by key to two owners, each decides for its keys at the split, and the access layer "
+              "coordinates 2PC, which only collects their votes; the shards show to whoever coordinates commits. "
+              "If something else decides (separate-decider), as in Calvin, DSQL, and Oracle RAC, the access layer "
+              "sends commits to a separate decider, possibly sharded, which branches by key to data nodes that "
+              "never veto a commit; the decider sits at the split on other nodes, or above it, and the data "
+              "shards stay hidden.")
     svg.header("Who decides what commits?",
                ["Three questions sort every design into one of four answers. Most of the design follows from",
                 "the answer."])
@@ -382,32 +357,37 @@ def decision_tree():
     branch(lc[3], y2 + 192, "something else")
 
     leaves = [
-        ("No-decider",
-         ["No validation joint:", "replicas merge writes", "in any order.", "Safe only if merging",
-          "breaks no rule the data", "must keep."],
-         "Cassandra, Riak, CRDTs"),
-        ("Single-decider",
-         ["Validates in the writer,", "at no joint.", "Locks, cache, and log", "stay private.",
-          "Shards, if any, stay", "hidden."],
-         "Aurora, read replicas"),
-        ("Owner-decider",
-         ["Validates at the split,", "in each slice.", "The locks split with", "the data. Shards show to",
-          "whoever coordinates", "commits: app or engine."],
-         "Vitess, CockroachDB, FaRM"),
-        ("Separate-decider",
-         ["Decides at the split on", "other nodes, or above it.", "The locks still split.",
-          "Data shards stay hidden."],
-         "Calvin, DSQL, Oracle RAC"),
+        ("No-decider", "Cassandra, Riak, CRDTs", "none",
+         ["No validation joint. Peers", "merge writes later. Safe", "only if merging breaks no",
+          "rule the data must keep."]),
+        ("Single-decider", "Aurora, read replicas", "single",
+         ["Validates in the writer, at", "no joint. Locks, cache, and", "log stay private. Storage",
+          "splits below it, hidden."]),
+        ("Owner-decider", "Vitess, CockroachDB, FaRM", "owner",
+         ["Validates at the split, in", "each slice. 2PC only collects", "votes. Shards show to",
+          "whoever coordinates", "commits: app or engine."]),
+        ("Separate-decider", "Calvin, DSQL, Oracle RAC", "separate",
+         ["Decides at the split on", "other nodes, or above it.", "The locks still split. Data",
+          "nodes never veto, and their", "shards stay hidden."]),
     ]
-    for x, (title, facts, examples) in zip(lx, leaves):
+    for x, cx, (title, examples, kind, facts) in zip(lx, lc, leaves):
         svg.rect(x, ly, lw, lh, WHITE, LINE, 6)
         svg.text(x + 12, ly + 22, title, 12.5, 600, anchor="start")
+        svg.text(x + 12, ly + 39, examples, 10.5, fill=DIM, anchor="start")
+        decider_diagram(svg, kind, cx, ly + 58)
         for i, f in enumerate(facts):
-            svg.text(x + 12, ly + 42 + 14 * i, f, 10.5, fill=DIM, anchor="start")
-        svg.add(f'<line x1="{x + 12}" y1="{ly + 132}" x2="{x + lw - 12}" y2="{ly + 132}" stroke="{STORE}" stroke-width="1.5"/>')
-        svg.text(x + 12, ly + 153, examples, 11, 600, anchor="start")
-    return svg.render()
+            svg.text(x + 12, ly + 218 + 14 * i, f, 10.5, fill=DIM, anchor="start")
 
+    svg.rect(20, legend_y - 11, 22, 14, WHITE, FG, 3, sw=2.25)
+    svg.text(50, legend_y, "decides what commits", 10.5, fill=DIM, anchor="start")
+    seg(svg, 200, legend_y - 4, 222, legend_y - 4, BLUE)
+    svg.text(230, legend_y, "split into slices", 10.5, fill=DIM, anchor="start")
+    seg(svg, 345, legend_y - 4, 367, legend_y - 4, ORANGE)
+    svg.text(375, legend_y, "every peer takes the write", 10.5, fill=DIM, anchor="start")
+    for off in (6, 3, 0):
+        svg.rect(538 + off, legend_y - 12 + off, 18, 11, STORE, rx=2)
+    svg.text(572, legend_y, "replicas of one order", 10.5, fill=DIM, anchor="start")
+    return svg.render()
 
 
 # Places a step can happen, top to bottom; a design's markers sit on these tracks.
@@ -769,7 +749,7 @@ def calvin():
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
 for name, fig in [("01b-three-choices", three_choices), ("02-two-sequences", two_sequences), ("03-joints-map", joints_map),
                   ("04-replication-paths", replication_paths),
-                  ("07-decision-tree", decision_tree), ("08-four-deciders", four_deciders),
+                  ("07-decision-tree", decision_tree),
                   ("09-aurora", aurora), ("10-cockroachdb", cockroachdb), ("11-dsql", dsql),
                   ("12-calvin", calvin), ("13-space-time", space_time)]:
     open(f"{out}/{name}.svg", "w").write(fig())
