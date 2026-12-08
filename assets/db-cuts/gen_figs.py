@@ -1,4 +1,4 @@
-"""Generate figures 01b, 02, 03, 04, 05b, 07, and 09 through 13 for the "Carving a database at its joints" post.
+"""Generate figures 01b, 03, 04, 05b, 07, and 09 through 13 for the "Carving a database at its joints" post.
 
 Run `python3 assets/db-cuts/gen_figs.py`; it writes the SVGs next to itself.
 The other SVGs in this folder are drawn by hand or elsewhere.
@@ -54,15 +54,18 @@ def joints_map():
     ]
     x0, x1, top, rh, bh = 255, 505, 44, 66, 32
     mid = (x0 + x1) / 2
-    h = top + (len(layers) - 1) * rh + bh + 24
+    h = top + (len(layers) - 1) * rh + bh + 44
     svg = Svg(760, h, "One engine stack: application, SQL, access methods, buffer pool and log, disk. "
-              "Any of the four joints between layers can be a split joint or a replication joint. On the left, the family "
+              "Any of the four joints between layers can be a split joint, a validation joint, or a replication joint. "
+              "A V marker in the middle of each joint shows that validation can sit there too. On the left, the family "
               "that splits the data at that joint: shared nothing above SQL, shared key-value store below SQL, "
               "shared buffer pool below the access methods, shared disk below the buffer pool and log. On the right, "
               "what a design ships when it replicates at that joint: a command log, a logical log, "
-              "an object log, or a physical log or blocks. Each design on the left also appears on the right.")
+              "an object log, or a physical log or blocks. Each design on the left also appears on the right. "
+              "A design with one writer validates inside it, at no joint.")
     svg.text(x0 - 15, top - 14, "Split joint", 12, 600, BLUE, "end")
     svg.text(x1 + 15, top - 14, "Replication joint", 12, 600, ORANGE, "start")
+    svg.text(mid, top - 14, "Validation joint (V)", 12, 600)
     for i, (name, store) in enumerate(layers):
         y = top + i * rh
         svg.rect(x0, y, x1 - x0, bh, STORE if store else WHITE)
@@ -75,6 +78,10 @@ def joints_map():
         svg.text(x0 - 15, y + 12, fam_ex, 10.5, fill=DIM, anchor="end")
         svg.text(x1 + 15, y - 3, log, 12, 600, anchor="start")
         svg.text(x1 + 15, y + 12, log_ex, 10.5, fill=DIM, anchor="start")
+        # Same marker as the space-time grid (figure 13), so V reads the same in both.
+        svg.rect(mid - 8, y - 6, 16, 12, STORE, DIM, 3, ' stroke-dasharray="3 2"')
+        svg.text(mid, y + 3.5, "V", 9, 600)
+    svg.text(mid, h - 12, "A design with one writer validates inside it, at no joint.", 10.5, fill=DIM)
     return svg.render()
 
 
@@ -158,51 +165,6 @@ def node(svg, cx, y, w, h, label, decides=False, fill=WHITE, stack=False, size=1
     else:
         svg.rect(x, y, w, h, fill)
     svg.text(cx, y + h / 2 + 4, label, size, 600 if decides else 400)
-
-
-def two_sequences():
-    # Each panel is a tree: blue edges split by key, orange edges copy.
-    # Which color branches first is the whole point of the figure.
-    svg = Svg(800, 320,
-              "Two trees. Left, Vitess splits, then replicates: a router branches by key into two shards, a to m "
-              "and n to z; each shard decides what commits for its keys, and copies its changes to a stack of "
-              "replicas. Right, Calvin orders, replicates, then splits: one sequencer decides the order for every "
-              "key, and copies it to three replicas; each replica then branches by key into two partitions, so "
-              "every replica runs every transaction.")
-    r1, r2, r3, h = 70, 150, 230, 36
-
-    def gutter(px, y, label, color):
-        svg.text(px, y + 4, label, 11.5, 600, color, "start")
-
-    # Left: split, then replicate.
-    px, cx = 20, 20 + 70 + 150
-    svg.text(px, 28, "Vitess: split, then replicate", 13, 600, anchor="start")
-    svg.text(px, 46, "Each shard decides for its keys. Its replicas apply its changes.", 11, fill=DIM, anchor="start")
-    node(svg, cx, r1, 150, h, "Router")
-    gutter(px, (r1 + h + r2) / 2, "split", BLUE)
-    gutter(px, (r2 + h + r3) / 2, "replicate", ORANGE)
-    for dx, key in [(-75, "a–m"), (75, "n–z")]:
-        seg(svg, cx + dx / 3, r1 + h, cx + dx, r2, BLUE)
-        node(svg, cx + dx, r2, 120, h, f"Shard {key}", decides=True)
-        seg(svg, cx + dx, r2 + h, cx + dx, r3, ORANGE)
-        node(svg, cx + dx, r3, 120, h, "Replicas", fill=STORE, stack=True)
-
-    # Right: order, replicate, then split.
-    px, cx = 410, 410 + 70 + 150
-    svg.text(px, 28, "Calvin: order, replicate, then split", 13, 600, anchor="start")
-    svg.text(px, 46, "One order decides. Every replica runs every transaction.", 11, fill=DIM, anchor="start")
-    node(svg, cx, r1, 150, h, "Sequencer", decides=True)
-    gutter(px, (r1 + h + r2) / 2, "replicate", ORANGE)
-    gutter(px, (r2 + h + r3) / 2, "split", BLUE)
-    for n, dx in enumerate([-100, 0, 100], 1):
-        seg(svg, cx + dx / 3, r1 + h, cx + dx, r2, ORANGE)
-        node(svg, cx + dx, r2, 88, h, f"Replica {n}")
-        for kdx, key in [(-23, "a–m"), (23, "n–z")]:
-            seg(svg, cx + dx + kdx / 2, r2 + h, cx + dx + kdx, r3, BLUE)
-            node(svg, cx + dx + kdx, r3, 42, h, key, fill=STORE, size=10.5)
-    svg.rect(20, 293, 22, 14, WHITE, FG, 3, sw=2.25)
-    svg.text(50, 304, "decides what commits", 10.5, fill=DIM, anchor="start")
-    return svg.render()
 
 
 def replication_paths():
@@ -825,7 +787,7 @@ def calvin():
     return svg.render()
 
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
-for name, fig in [("01b-three-choices", three_choices), ("02-two-sequences", two_sequences), ("03-joints-map", joints_map),
+for name, fig in [("01b-three-choices", three_choices), ("03-joints-map", joints_map),
                   ("04-replication-paths", replication_paths), ("05b-split-families", split_families),
                   ("07-decision-tree", decision_tree),
                   ("09-aurora", aurora), ("10-cockroachdb", cockroachdb), ("11-dsql", dsql),
