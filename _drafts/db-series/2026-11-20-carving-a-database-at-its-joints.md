@@ -230,6 +230,8 @@ This is also why designs below SQL split and move their data on their own. A ran
 
 Because the deciders coordinate commits, the data shards stay out of sight. Calvin's partitions and DSQL's storage are split by key, but a transaction pays no commit protocol to touch several of them. DSQL's adjudicators own key ranges, so the protocol runs among them instead.
 
+Who decides is one part of validation. Two more parts shape what validation does: when ordering happens, and where old versions live.
+
 [^multi-leader]: Many writers here does not mean multi-leader replication. Conflicts are still settled before writes commit, through shared locks or a check at commit.
 
 #### Ordering: a time but no place

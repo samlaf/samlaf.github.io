@@ -50,7 +50,7 @@ Solidity's "real" ABI is for internal/private function calls within a single con
 
 The name "ABI" was likely chosen in reference to in traditional programming, shared libraries are called across compilation unit boundaries, somewhat analogous to cross-contract calls. But the key difference is that traditional cross-library calls still happen in-process with shared memory and registers, while EVM external calls are mediated through serialized byte buffers — which makes it fundamentally a serialization/deserialization protocol, not a calling convention.
 
-# References
+## References
 
 - [https://docs.soliditylang.org/en/develop/internals/layout_in_memory.html](https://docs.soliditylang.org/en/develop/internals/layout_in_memory.html)
 - [https://docs.soliditylang.org/en/develop/internals/layout_in_storage.html](https://docs.soliditylang.org/en/develop/internals/layout_in_storage.html)

@@ -29,7 +29,7 @@ There already exist a few good articles ([1](https://philosophyforprogrammers.bl
   - [3. Type and Subsumption Lattices (compilers)](#3-type-and-subsumption-lattices-compilers)
   - [4. Lattice-based Crypto (post-quantum)](#4-lattice-based-crypto-post-quantum)
 
-# From Railways to River-Deltas
+## From Railways to River-Deltas
 
 > **Lattices** (river-deltas) are to safe data composition what **monads** (railways) are to safe control-flow composition.
 
@@ -37,7 +37,7 @@ The [railway-oriented programming](https://fsharpforfunandprofit.com/rop/) analo
 
 The river-delta/lattice analogy emphasizes convergence/refinement rather than transformation/sequencing from railways/monoids. This important distinction will hopefully become clearer as you read through this article, but let's start with a teaser example to anchor readers into a more concrete example.
 
-## From Monoids to Semilattices
+### From Monoids to Semilattices
 
 > Monoids are to reducing lists what semilattices are to merging concurrent state updates.
 
@@ -59,11 +59,11 @@ replica_A_state V replica_B_state = merged_consistent_state
 
 Although these look very similar on the surface, they have completely different algebraic properties (see the [theory section](#semilattices-vs-monoids) below), which leads to very different use-cases.
 
-# Theory
+## Theory
 
 Taking a step back, it will be important to situate lattices in the world of mathematical structures and programming concepts. Readers should free to skip to the [practical examples](#Lattice-Applications) sections and come back here afterwards.
 
-## Lattices as Algebraic Structures
+### Lattices as Algebraic Structures
 
 Lattices can be defined in two equivalent ways, either as a partially ordered set (poset) or as an algebraic structure. Feel free to read [wikipedia](https://en.wikipedia.org/wiki/Lattice_(order)) as well as the articles references at the beginning of this article for their formalism. I will rather concentrate on how they compare and related to other more well-known algebraic structures, of which there are [6 major categories](https://en.wikipedia.org/wiki/Outline_of_algebraic_structures#Types_of_algebraic_structures):
 - 1 set with 1 binary operation:
@@ -80,7 +80,7 @@ Lattices can be defined in two equivalent ways, either as a partially ordered se
 Groups (elliptic curves), Rings (integers), and Fields (Real/Complex numbers) are the most well known structures. We focus instead on semilattices and lattice-like structures.
 
 
-### Semilattices vs Monoids
+#### Semilattices vs Monoids
 
 In the structures with **1 set and 1 binary operation**, semilattices (basically "half" of a lattice) are distinguishable from all the group-like structures by [idempotency](https://en.wikipedia.org/wiki/Idempotence).
 
@@ -116,19 +116,19 @@ The philosophical difference is that lattice join is about finding the "best com
 - Lattice join: Take the union because it's the smallest set containing both inputs
 
 
-### Lattices vs Rings/Fields
+#### Lattices vs Rings/Fields
 
 In the structures with **1 set and 2 binary operations**, the ring-like objects and lattice-like objects can be clearly distinguished. In the case of ringoids, the two operations (plus and add) are linked by the [distributive law](https://en.wikipedia.org/wiki/Distributive_property); in the case of **lattices**, the two operations (meet and join) are linked by the [absorption law](https://en.wikipedia.org/wiki/Absorption_law).
 
 The distinction here is not that important, or at least I have not found a way to relate them meaningfully. The more important part is to understand that a lattice is an extension of a semilattice that allows going in the "reverse" direction: given sets, one can take their union to grow them, or their intersection to reduce them. Some applications like CRDTs and merging states only require going in one direction, but more complex applications like CUE and type lattices requires searching/inferencing over both operations of the lattice.
 
-## How does this relate to Monads and Railroads?
+### How does this relate to Monads and Railroads?
 
 Note that despite the concise oft chanted phrase "a monad is a monoid in the category of endofunctors", in practical programming use-cases a monad is drastically different from a monoid. As we saw above, monoid are, just like semilattices, about data. Comparatively, the category theoretical functor/applicative/monad concepts are about composing **functions** (or in programming about effectful computation). This distinction is made obvious by looking at their types:
 
 ![image](/assets/river-delta-oriented-programming/monoid-lattice--vs--functor-applicative-monad.png)
 
-### Historical precursor to Category Theory
+#### Historical precursor to Category Theory
 
 Comparatively to lattice theory, category theory is more broadly known to programmers, as can be seen by the wide range of applied articles [[1](https://bartoszmilewski.com/2014/10/28/category-theory-for-programmers-the-preface/) [2](http://blog.sigfpe.com/2009/01/haskell-monoids-and-their-uses.html) [3](https://blog.ploeh.dk/2017/10/04/from-design-patterns-to-category-theory/)]. This makes sense given that every programmer has to deal with functions, errors, and their composition. Comparatively fewer programmers ever get to compiler or database internals.
 
@@ -139,11 +139,11 @@ Nonetheless, as a mathematical subject, [Category Theory came as a successor to 
 
 The algebraic/poset properties of Lattices gives them a unique perspective useful to programming with data, which is why it is useful to study them outside of the more abstract category theory perspective.
 
-# Lattice Applications
+## Lattice Applications
 
 We explore computer-science use cases for lattices. Given the [TLDR](#TLDR) that "lattices are for safe data composition", it should come as no surprise that lattices have applications in [databases](#1-CRDTs-eventually-consistent-databases), [config DSLs](#2-CUE-config-language), [compilers](#3-Type-Lattices-compilers) and [logic programming](#4-).
 
-## 1. CRDTs (eventually consistent databases) and ACI
+### 1. CRDTs (eventually consistent databases) and ACI
 
 Conflict-free Replicated Data Type (CRDTs) have a long history. Afaiu, they became popular in the noSQL days when [eventual consistency](https://www.allthingsdistributed.com/2007/12/eventually_consistent.html) was becoming a thing, and were successfully used at scale by Amazon in their [dynamo](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf) (not dynamoDB!) key-value store. Marc Shapiro's group [formalized them](https://pages.lip6.fr/Marc.Shapiro/papers/RR-7687.pdf) in 2011, and more recently Martin Kleppmann has further [popularized them](https://martin.kleppmann.com/2020/07/06/crdt-hard-parts-hydra.html) and solved some breakthroughs in their usage for collaborative editing.
 
@@ -161,13 +161,13 @@ Classic anomalies in eventually consistent systems are caused by reordered, dupl
 
 At the cost of more contrived state space (not every data structure can be made into a CRDT) and some non-trivial user-space code, CRDT-based systems can be made much faster because they don't require expensive and slow consensus, nor sophisticated networking primitives like exactly-once delivery. They don't even need TCP to buffer and reorder packets, and can instead spray UDP packets at the speed of the network links.
 
-## 2. CUE (config language)
+### 2. CUE (config language)
 
 Given that [config is data](https://samlaf.github.io/programming/config-dsls.html#why-do-we-need-any-of-these-config-dsls), it should come as no surprise that lattices could play a role in large scale configuration management. This is exactly that CUE was invented for; see this beautifully crafted explanation of the [history of and reasoning for CUE](https://github.com/cue-lang/cue/discussions/669#discussioncomment-959886), written by its creator Marcel van Lohuizen, who previously worked on K8s and BCL (Borg Config Lang) at Google.
 
 The [logic of CUE](https://cuelang.org/docs/concept/the-logic-of-cue/) also goes into more mathematical details.
 
-### Issues with config inheritance
+#### Issues with config inheritance
 
 Linking back to our [introductory teaser](##From-Monoids-to-Semilattices), inheritance forms a (non-commutative) monoid, aka sequential composition of configs:
 ```
@@ -178,7 +178,7 @@ Note that this operation is associative, but neither commutative nor idempotent 
 2. Override (changing existing values) - this is neither
 
 
-### Lattice-based Unification
+#### Lattice-based Unification
 
 CUE's unification handles extension cleanly, while allowing for some constrained level of override: one can only override a value by a JOIN operation, which amounts to refining the value with a more fine-grained type in the type lattice. For example, one can refine `int` to `[3,8]`, and further refine `[3,8]` to `5`. But one cannot "override" `int` with `string`, or `[3,8]` with `[2,4]`, or `5` with `8`.
 
@@ -189,7 +189,7 @@ The key insight is that while both are valid algebraic structures, the additiona
 - Predictable conflict resolution
 - Easier reasoning about complex compositions
 
-## 3. Type and Subsumption Lattices (compilers)
+### 3. Type and Subsumption Lattices (compilers)
 
 Compiler implementation details are outside of my day-to-day activities, but learning of the applications of lattices inside them was not that surprising. After all, CUE does unify types and values into a lattice, so it makes a ton of sense that types on their own would form a lattice (which can be represented as an optimized [bitset](https://bernsteinbear.com/blog/lattice-bitset/)).
 
@@ -197,7 +197,7 @@ Compiler implementation details are outside of my day-to-day activities, but lea
 
 Type lattices are used for [dataflow analysis](https://www.reddit.com/r/Compilers/comments/1f97xp1/type_lattice_for_data_flow_analysis/) in SSA compilers. Similar datastructures are also used: [inference lattice](https://discourse.julialang.org/t/julia-inference-lattice-vs-type-lattice-from-the-tpu-paper/18397) in Julia, and [Subsumption lattices](https://en.wikipedia.org/wiki/Subsumption_lattice) in automated theorem proving and logic programming (e.g. prolog's [unification](https://erikjacobsen.com/pdf/unification.pdf) algorithm).
 
-## 4. Lattice-based Crypto (post-quantum)
+### 4. Lattice-based Crypto (post-quantum)
 
 This application is even more outside of my knowledge zone. It feels very different quantitatively from all the other applications, but something tells me there are probably deep and fundamental ties between them. Would love to hear/learn more from anyone who knows about these connections.
 

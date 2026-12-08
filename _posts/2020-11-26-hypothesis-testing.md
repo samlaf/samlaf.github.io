@@ -6,7 +6,7 @@ Statistical hypothesis testing can be very [confusing](https://en.wikipedia.org/
 
 Perhaps if we had better statistical education our scientific journals wouldn't be filled with [false research findings](https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124). Life does have a tendency to get hectically busy, so no one can be blamed, but I am a firm believer that knowledge acquisition should remain driven by real-world demand and events. With the current COVID-19 global pandemic constantly in the news lately and companies like Pfizer and BioNTech recently announcing a vaccine with [90% efficacy in clinical trials](https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(20)32472-7/fulltext), there doesn't seem to be a better time than now to learn about hypothesis testing! Not only will this knowledge help you understand and critique the claims being made by researchers and journalists,  it will also very likely transfer to other areas of interest to you, whether they be [economics, electrical engineering, or particle physics](https://en.wikipedia.org/wiki/Neyman%E2%80%93Pearson_lemma#Application_in_economics), just to name a few.
 
-# What are we testing?
+## What are we testing?
 
 Anyone who has taken a course in statistics or tried learning from reading Wikipedia probably has nightmares filled with endless lists of terms such as
 
@@ -56,7 +56,7 @@ Surprisingly, we will see that in many cases, these two seemingly different ques
 
 In this case, $X$ fall into the rejection region in red, so we reject! What exactly do we reject? If we know for sure that the model is correct, then we reject $X$ as being anomalous. If instead we know $X$ is a representative sample of the distribution, then we reject the model itself. Perhaps we need to update our model to being $X \sim N(-2,1)$. Before delving into the details of testing, let's start by putting our Fisherian hat on and contextualizing our statistical inquiry with a more tangible example.
 
-# A manufacturing example
+## A manufacturing example
 
 Let's suppose you are the owner of Charlie Chaplin's factory.
 
@@ -69,7 +69,7 @@ A year later, Charlie's end-of-day report mentions having thrown away 3% of that
 Detecting the anomalous bolts was clearly an anomaly detection problem, and deciding which theory best explains Charlie's lousy day is clearly a hypothesis testing problem. But as we have seen above, these two concepts are really not that different. The "was this just an anomalous day" hypothesis was thrown in the list of theories to highlight their connection!
 
 
-# Formalizing the problem
+## Formalizing the problem
 
 In order to solve the above question scientifically, we need to first recognize which parts are amenable to statistical analysis. The core issue is whether the machine needs repair or not. Since our statistical model of the machine is $X_i \sim N(25,0.01^2)$, where $X_i$ are the bolts produced, being broken means that either $\mu \neq 25$, or $\sigma \neq 0.01$. In statistical parlance, we write:
 
@@ -107,7 +107,7 @@ $$ \tag{two-sided test} \label{two-sided test}
 | \frac{\bar{X} - \mu_0}{\sigma/\sqrt{n}} | > 1.96 
 $$
 
-# How powerful is our test?
+## How powerful is our test?
 
 To recap, we start by measuring the width of 100 bolts, and then form some arbitrary-looking statistic ($ \frac{\bar{X} - \mu}{0.01/\sqrt{n}} $) out of these measurements, and then apply some other seemingly arbitrary cutoff threshold (Z > 1.96) to decide on whether or not to reject the null hypothesis (and declare the machine broken). Why this specific statistic and not some other function of the bolt widths? Could we have used the median instead of the mean? Or the max width obtained? All of these are indeed possible, and would be valid choices. How do we decide which is best then? In order to compare them properly, we now introduce what is called the **power** of a test. We will see in the [next section](#most-powerful-test-neyman-pearson-lemma) that our test is indeed the most powerful one.
 
@@ -139,7 +139,7 @@ One last very important thing to note, is that the power of a test, unlike the s
 
 <iframe src="/assets/hypothesis-testing/normal_mu_hyptest.html" width="50%" height="425px" class="center" id="widget"></iframe>
 
-# Most Powerful Test: Neyman-Pearson Lemma
+## Most Powerful Test: Neyman-Pearson Lemma
 
 In this section we will see that our simple looking test, which compares the mean bolt width to some predefined value, is in fact the most powerful for any given significance level. Note that "the" most powerful test here is really a family of tests. Indeed, for any test, say $\sum x_i > c$, there are an infinite amount of equivalent tests, such as $2\sum x_i > 2c$ and $\log(\sum x_i) > \log c$. Hence, "the" most powerful test is really a family of tests, and we just need to find one among them. Neyman and Pearson [proved](https://en.wikipedia.org/wiki/Neyman%E2%80%93Pearson_lemma) that the [likelihood-ratio test](https://en.wikipedia.org/wiki/Likelihood-ratio_test) is always among the family of most powerful tests. By simplifying the likelihood-ratio test, we can in many cases recover a much simpler, and more intuitive test. 
 

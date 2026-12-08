@@ -44,11 +44,11 @@ date:   2026-12-05
 
 The [previous article](/programming/llm-sandbox.html) built a boundary for any untrusted workload: a compute sandbox that makes a capability gateway unavoidable. This article points that boundary at an agent, a program whose authority is not known until it runs.
 
-# Four assumptions that fail
+## Four assumptions that fail
 
 Most writing on "AI sandboxing" is really writing on sandboxing, with agents supplying the motivation. That framing undersells the delta. Four assumptions that hold for ordinary untrusted code fail for agents, and each failure moves work from configuration time to runtime.
 
-## Data becomes executable
+### Data becomes executable
 
 Generic sandboxing assumes that code is untrusted and data is inert. An LLM weakens that distinction: any README, issue, webpage, source comment, tool output, or retrieved document may change subsequent behavior.
 
@@ -70,7 +70,7 @@ CaMeL calls its labels capabilities, but they are not capabilities in [Part 4](/
 
 **Make the designator and the authority one object.** This is Hardy's own cure: there is nothing left to confuse. If the agent holds a reference to one file rather than a `read_file` tool plus a path argument, the injected instruction has nothing to designate. For the model itself the cure is still open. A model designates with text, and text can be copied from anywhere. CaMeL points the same way, because the values that reach a tool are the interpreter's variables and not the model's prose.
 
-## The confined workload is also a delegate
+### The confined workload is also a delegate
 
 Traditional confinement limits software you want to do as little as possible. An agent is valuable precisely because it can act broadly on a user's behalf.
 
@@ -78,7 +78,7 @@ The core tension is not merely least privilege. It is **useful delegation withou
 
 The [capabilities article](/programming/capabilities.html) supplied the underlying object-capability model: do not hand a delegate a global name and durable credential. Hand it a reference to a narrower operation, with contextual caveats, and retain the ability to revoke or decline each invocation. Agents make that old design problem continuous. They form new subgoals, encounter new resources, and request new authority throughout a run, so capability issuance becomes part of the runtime protocol rather than a one-time launch configuration.
 
-## Policy cannot be enumerated in advance
+### Policy cannot be enumerated in advance
 
 You can audit a binary and write an AppArmor or SELinux profile. You cannot fully enumerate an agent's future plan, because discovering the plan is the workload.
 
@@ -95,7 +95,7 @@ make denial recoverable
 
 Most sandbox abandonment happens at this allow-loop. If granting a legitimate exception is slow, opaque, or breaks the agent irrecoverably, users widen the static envelope until little protection remains.
 
-## The tool call is a semantic chokepoint
+### The tool call is a semantic chokepoint
 
 Generic workloads rarely expose a semantic chokepoint above syscalls. Agents do: the tool call.
 
@@ -120,7 +120,7 @@ remote resource server enforces its own invariant
 
 For a protected branch, a `PreToolUse` hook can reject `git push --force`; an HTTP/Git-aware gateway can restrict `git-receive-pack`; GitHub branch protection can refuse the update at the authoritative resource. The layers improve explanation, containment, and final correctness respectively.
 
-## The shape of the answer
+### The shape of the answer
 
 Take those four together and the architecture writes itself as three phases. Each one is a question the series prepared:
 
@@ -154,9 +154,9 @@ A fifth consequence falls out of the first four rather than standing beside them
 
 EXERCISE came first, as the [previous article](/programming/llm-sandbox.html), because the boundary does not depend on the workload being an agent. It is also the longer of the two. Not because the other two phases are easy, but because they are largely the enterprise authorization problem with a new subject, while EXERCISE is where the engineering is unfamiliar and where the interesting failures are.
 
-# Decide
+## Decide
 
-## The decision point, with a task in it
+### The decision point, with a task in it
 
 The enforcement article established the decomposition: a PEP sits in the path and cannot be bypassed, a PDP evaluates policy and need not be in the path at all. Nothing about that changes for agents. What changes is what the PDP can be asked.
 
@@ -177,7 +177,7 @@ The `task` and `context` rows are the new ones, and they are why a static profil
 
 The cost is that the PDP now depends on facts the agent itself supplied. A stated task is an assertion by a component that may be under an attacker's influence. Treat it as an input that can *narrow* a decision and never as one that can widen it: a task claim is evidence for denial, not a grant. The authority ceiling has to come from facts the host knows independently — which user launched this run, which sandbox identity is on the channel, which grants were issued.
 
-## AuthZEN: standardizing the seam
+### AuthZEN: standardizing the seam
 
 Here is the practical problem. An agent deployment has an unusual number of enforcement points, and they are all different: a filesystem provider, an HTTP gateway, an MCP broker, a database proxy, a tool hook, a CI check. Left alone, each grows its own policy configuration format, and the organization ends up with six half-policies and no way to reason about their union.
 
@@ -207,9 +207,9 @@ Swap the engine without touching the enforcement points. Add an enforcement poin
 
 Two honest caveats. First, AuthZEN is a moving specification — the evaluation API is the stable core, with batch evaluation and search endpoints at varying maturity, so check the current draft before building against details. Second, and more important: a standard request shape does nothing for non-bypassability. The enforcement article's point stands unchanged. A beautifully normalized S/A/R/C request from a PEP the workload can route around is decoration. The protocol standardizes the question; the topology decides whether the question gets asked.
 
-# Delegate
+## Delegate
 
-## From decision to capability
+### From decision to capability
 
 The [carriers article](/programming/carriers.html) ended with a one-directional pipeline and the note that the interesting engineering is in the arrow:
 
@@ -246,7 +246,7 @@ Worth naming what that is. A handle table the host owns, holding entries the gue
 
 The macaroon variant makes the same binding structural rather than remembered. Instead of an opaque string whose meaning lives in gateway state, the handle *is* an attenuated grant carrying its own caveats — host, method, path, validity window — verified cryptographically before any real credential is substituted. A stolen handle is then worth exactly what its caveats already permitted. The constraint travels with the artifact instead of living in a table somewhere.
 
-## Authority is temporal
+### Authority is temporal
 
 A traditional sandbox grants a static envelope for a process lifetime. That works when a program's needs are known and auditable in advance.
 
@@ -266,7 +266,7 @@ A static agent profile is necessarily the union of everything the agent might ev
 
 This is where the gateway becomes more than a credential proxy. It is the natural home for epoch-bound handles, one-shot operations, per-turn budgets, repository-specific grants, read and write phases, human approval, and revocation. The gateway turns authority from configuration into a protocol.
 
-## Why not just call the PDP on everything, forever
+### Why not just call the PDP on everything, forever
 
 Because the two ends of that arrow have opposite failure modes, and you have to choose where to sit. [Part 3](/programming/carriers.html#fresh-or-frozen) laid out the general trade. Here it is for agents:
 
@@ -289,7 +289,7 @@ Agents want both, badly. They make many effects per second, so round-tripping ev
 
 The resolution is not novel, and [Part 3](/programming/carriers.html#fresh-or-frozen) already named it: Flask solved this in 1999. Cache the decision where enforcement happens, and pair the cache with a revocation channel so a policy change invalidates what was cached. An access vector cache plus a notification is structurally the same thing as a host-held lease plus an epoch bump. The agent case differs only in that the invalidating event is usually the agent's own subgoal closing rather than an administrator editing policy.
 
-## How far up does the property survive
+### How far up does the property survive
 
 The capabilities article ends on a precondition. Object capabilities need Property F — you can only pass a capability to someone you can already reach — and Property F requires a substrate that can deny communication. That is why every object-capability system that has ever worked lives inside a kernel, a language runtime, an RPC overlay, or a VM boundary, and why the open internet is a Model 3 world.
 
@@ -315,9 +315,9 @@ Subagent spawning has the same shape and a more obvious fix. A parent holding re
 
 That last cost is the honest reason nobody has done it, and it is also why the line in the table above sits where it does. Take the property where you control the substrate. Expect Model 3 where you do not.
 
-# What is left over
+## What is left over
 
-## Agent-specific threats
+### Agent-specific threats
 
 The table below applies the two axes of the [threat model by enforcement plane](/programming/llm-sandbox.html#threat-model-by-enforcement-plane) to what is specific about agents. A1 is the attacker who controls the input, arriving through a channel the agent needs open; the rest are harms peculiar to a delegate whose plan is discovered at runtime.
 
@@ -328,7 +328,7 @@ The table below applies the two axes of the [threat model by enforcement plane](
 | **A3** Lingering authority after a subgoal ends | Static boundary does not solve it | Static profiles usually do not solve it | Epochs, expiry, budgets, and revocation | Knows when the plan changes | Short-lived and scoped upstream credentials |
 | **A4** Confused-deputy use of brokered credentials | None | Limited | Must bind grants to exact operations and sandbox identity | Supplies justification and intent | Token scopes and server authorization |
 
-### Inference-endpoint exfiltration
+#### Inference-endpoint exfiltration
 
 A2 deserves special care. A coding agent reads source, places it in model context, and POSTs that context to an allowlisted inference provider. Content inspection cannot reliably separate normal operation from exfiltration because legitimate model traffic is full of file contents.
 
@@ -336,7 +336,7 @@ One control does bite cleanly: **a secret that never enters the guest namespace 
 
 Proprietary source is harder because the agent must often read it to work. Possible mitigations—context provenance, per-file policies, local models, DLP, approval, response auditing—are partial and workload-specific. The architecture should state this limitation rather than pretending an inference-host allowlist solves it.
 
-## Where to get a full threat model
+### Where to get a full threat model
 
 This table and the [threat model](/programming/llm-sandbox.html#threat-model-by-enforcement-plane) it extends are a lens, not a checklist. They rate enforcement planes against attackers and harms. They do not list every threat category, score every product, or give you a coverage matrix, and deployment work needs all three. Three sources do that job well:
 
@@ -346,7 +346,7 @@ This table and the [threat model](/programming/llm-sandbox.html#threat-model-by-
 
 I read the taxonomy differently in one place. It rules prompt injection, hallucination and misalignment out of scope as *vectors* rather than threats. Its reason is that a sandbox governs what an agent can do, not what it chooses to do, and choosing is an alignment problem. The first half is right, and the framing is useful. But I draw the opposite conclusion. Injection is a confused deputy, which is an authorization failure with a fifty-year-old structural cure. Treating it as somebody else's department is how it keeps getting answered with better judgment instead of less authority. [Data becomes executable](#data-becomes-executable) makes the argument, and [Part 4](/programming/capabilities.html) explains the cure.
 
-## Harness placement and the trust split
+### Harness placement and the trust split
 
 ![harness placement](/assets/llm-sandbox/vm-with-virtio.png)
 
@@ -364,7 +364,7 @@ If the guest kernel itself is untrusted, guest transcripts and process identitie
 
 The cost is real. The guest trusts a MITM CA for mediated TLS, so end-to-end TLS authenticity no longer terminates at the original application. Certificate pinning may fail. The gateway becomes a trusted parser of hostile HTTP, TLS, Git, SQL, or other protocols. Semantic visibility is purchased by expanding the host-side trusted computing base.
 
-## The seam nobody has named
+### The seam nobody has named
 
 Read the [landscape table](/programming/llm-sandbox.html#the-landscape-scored-against-the-contract) again and the common gap is not enforcement. Every system in it enforces something real, and the strongest of them enforce at a boundary a hostile guest kernel cannot reach. What none of them has is a decision point separable from the enforcement point.
 
@@ -415,7 +415,7 @@ opaque guest handle
 
 That is the whole series in one diagram. Policy decides, a capability materializes, a reference monitor makes it stick.
 
-## Conclusion
+### Conclusion
 
 The framing trap is to see a weak mechanism and immediately replace it with a stronger boundary. Often the actual failure is that policy lived at the wrong semantic level, in the wrong trust domain, or on a path the workload could bypass.
 
@@ -439,16 +439,16 @@ We built it at the boundary the host already controlled, and then shipped Model 
 
 Which is why agents are worth the attention even if you never build one. They take a design problem that was previously solvable at configuration time and force it to be solved at runtime, in the open, where the tradeoffs are visible — and where the consequences of getting the representation wrong show up within a week rather than within a decade.
 
-# References
+## References
 
-## Policy and decision
+### Policy and decision
 
 1. [AuthZEN][authzen] — OpenID Foundation working group standardizing the PEP/PDP contract; the Authorization API's [information model][authzen-spec] is where the subject/action/resource/context request shape is defined
 2. [Cedar][cedar] and [OPA/Rego][opa-rego] — two policy languages that can sit behind an AuthZEN seam
 3. [Zanzibar: Google's Consistent, Global Authorization System][zanzibar-google-s-consistent] — relationship-based authorization and the reverse-indexability problem
 4. [The Flask Security Architecture][flask-security-architecture] — decision caching paired with a revocation channel, the 1999 answer to the freshness/locality tradeoff
 
-## Foundations
+### Foundations
 
 The series covers these properly. Listed here because this article leans on them directly.
 
@@ -457,7 +457,7 @@ The series covers these properly. Listed here because this article leans on them
 7. [The Confused Deputy][confused-deputy] — the failure mode every credential broker must avoid
 8. [Macaroons: Cookies with Contextual Caveats][macaroons-cookies-with-contextual] — attenuable grants that carry their own constraints
 
-## Agent frameworks and research
+### Agent frameworks and research
 
 9. [The Agent Sandbox Taxonomy][agent-sandbox-taxonomy] — defense layers, threats, strength, granularity, and action governance
 10. [Lingering Authority: Revocable Resource-and-Effect Capabilities for Coding Agents][lingering-authority-revocable-resource] — epoch-bound capability handles and the request–grant–invoke lifecycle

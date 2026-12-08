@@ -10,7 +10,7 @@ One of my favorite articles about programming philosophy is Ted Kaminski's [The 
 
 This article is meant as a personal compendium of various examples of this tradeoff that I have encountered during my career. Expect the list to grow over time.
 
-# Normed Division Algebras
+## Normed Division Algebras
 
 John Baez, in his article on [Octonions](https://people.sissa.it/~cecotti/octonions.pdf), describes this exact phenomena for the four normed division algebras, where increasing "power" comes with the loss of property:
 - Real Numbers: complete ordered field
@@ -18,7 +18,7 @@ John Baez, in his article on [Octonions](https://people.sissa.it/~cecotti/octoni
 - Quaternions: noncommutative
 - Octonions: nonassociative
 
-# Compiler Intermediate Representations
+## Compiler Intermediate Representations
 
 When compiling high-level programming languages to low-level assembly languages, compilers typically go through a series of intermediate representations. Imperative languages use SSA based representations, while functional languages use lambda-calculus based representations such as System F.
 

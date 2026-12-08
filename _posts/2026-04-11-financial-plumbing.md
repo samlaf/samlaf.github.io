@@ -243,7 +243,7 @@ SWIFT washes its hands after delivering the message. Card networks commit to rou
 4. Where does SWIFT fit into the PFMI framework?
 5. Why does CHIPS settle through Fedwire rather than NSS, even though it does netting like other NSS participants?
 
-# References
+## References
 
 - [Replumbing Our Financial System: Uneven Progress — Darrell Duffie](https://www.ijcb.org/sites/default/files/journal/v9supplement-1/ijcb-v9nsupplement-1-replumbing-our-financial-system-uneven-progress.pdf)
 - [Overview of US Payment, Clearing, and Settlement Landscape — NY Fed](https://www.newyorkfed.org/medialibrary/media/banking/international/03.Overview-US-PCS-landscape-Merle.pdf)

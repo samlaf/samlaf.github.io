@@ -21,13 +21,40 @@ h4 {
 	margin:0px;
 }
 
-// Minima sets every heading in regular weight, and the post layout doesn't use Minima's
-// .post-content sizes, so a post h4 renders at body size and reads as a plain paragraph.
+// The post layout doesn't use Minima's .post-content sizes, so post headings would get the
+// browser defaults, which leave h3 and h4 almost the same size and h4 at body size. This
+// scale keeps a clear step between levels. The post title is the page's one h1, so post
+// sections start at h2.
+// Headings stay in Minima's regular weight: posts open paragraphs with bold lead-ins, and a
+// bold h4 reads as one more of them. Size alone marks it as a heading.
 // The bare h4 rule above is for the homepage project titles; .post-body keeps this to posts.
+.post-body h2 {
+	font-size: 1.75em;
+}
+.post-body h3 {
+	font-size: 1.5em;
+}
 .post-body h4 {
-	font-weight: 600;
-	margin-top: 1.5em;
+	font-size: 1.25em;
 	margin-bottom: 0.5em;
+}
+
+// Section links from _includes/anchor_headings.html. The link stays faint rather than
+// hidden, because touch screens have no hover to reveal it.
+.post-body .heading-anchor {
+	color: #bbb;
+	text-decoration: none;
+	opacity: 0.4;
+	padding-left: 0.2em;
+}
+.post-body h1:hover .heading-anchor,
+.post-body h2:hover .heading-anchor,
+.post-body h3:hover .heading-anchor,
+.post-body h4:hover .heading-anchor,
+.post-body h5:hover .heading-anchor,
+.post-body h6:hover .heading-anchor,
+.post-body .heading-anchor:focus {
+	opacity: 1;
 }
 
 

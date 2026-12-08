@@ -426,9 +426,9 @@ policy-control-plane
 
 They need not be separate deployments. They should be separate architectural interfaces joined by an explicit security contract.
 
-# References
+## References
 
-## Primary implementation sources
+### Primary implementation sources
 
 1. [Gondolin — security design][gondolin-security-design] — threat model, host trust boundary, network mediation, secret substitution, filesystem confinement, and explicit limitations
 2. [Gondolin — architecture][gondolin-architecture] — VM lifecycle, `vm.exec` over virtio-serial, `sandboxd`, VFS RPC, and host/guest component placement
@@ -445,7 +445,7 @@ They need not be separate deployments. They should be separate architectural int
 13. [Using proxies to hide secrets from Claude Code][using-proxies-hide-secrets] — mitmproxy addons substituting a real API key for a dummy one, `NODE_EXTRA_CA_CERTS` to trust the intercepting CA, and separate proxy configuration for the harness process and its sandboxed subprocesses; forced by environment variable rather than by routing
 14. [Lima — filesystem mounts][lima-filesystem-mounts] — reverse-SSHFS, 9p, virtiofs, and mount behavior across VM drivers
 
-## Foundations
+### Foundations
 
 The series covers these properly. Listed here because this article leans on them directly.
 
@@ -456,7 +456,7 @@ The series covers these properly. Listed here because this article leans on them
 19. [WASI security principles][wasi-security-principles] — capability-oriented host access
 20. [Landlock][landlock] — unprivileged monotonic self-restriction
 
-## Landscape and performance
+### Landscape and performance
 
 21. [AI agent sandbox technologies: a 2026 comparison][ai-agent-sandbox-technologies] — startup, memory, eBPF network mediation, and confidential-computing comparisons
 22. [Best microVM sandboxes for AI code execution][best-microvm-sandboxes-ai] — vendor-authored comparison including filesystem, directory, and memory snapshot capabilities

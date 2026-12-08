@@ -197,7 +197,7 @@ Payment systems can seem daunting from the outside but decompose cleanly when yo
 The use-case lens explains why the landscape is fragmented rather than consolidating. P2M demands chargebacks. B2B demands speed and rich data. P2P demands UX and network effects. Cross-border demands FX-efficient corridors. No single rail optimizes all four, and the regulatory regimes anchoring each (Reg E, contract law, AML) reinforce the boundaries between them. What's worth watching is where those boundaries are eroding: stablecoins and Project Nexus making real headway in cross-border, FPS-at-POS displacing cards in card-thin markets, fintechs and crypto exchanges getting Fed skinny accounts and bypassing the Tier 2 banking layer entirely. The next decade of US payments is a story about which rail boundaries dissolve and which get fortified by the incumbents sitting on either side.
 
 
-# References
+## References
 
 - https://www.federalreserve.gov/econres/notes/feds-notes/pay-by-bank-and-the-merchant-payments-use-case-benefits-20250707.html
 - https://www.ftc.gov/system/files/ftc_gov/pdf/csn-annual-data-book-2024.pdf
