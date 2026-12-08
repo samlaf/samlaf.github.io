@@ -1,8 +1,8 @@
 """Draws the consistency-model figures for the isolation/consistency post.
 
 Run: python3 assets/agreement-series/make_figures.py
-Writes consistency-grid.svg, consistency-hasse.svg, read-points.svg and
-read-states.svg next to this file.
+Writes consistency-grid.svg, consistency-hasse.svg, read-points.svg,
+read-states.svg, isolation-families.svg and two-risks.svg next to this file.
 """
 
 from pathlib import Path
@@ -615,9 +615,76 @@ def families():
     return svg(W, ly2 + 22, label, "\n".join(body))
 
 
+# ---------------------------------------------------------------- two risks
+
+
+def two_risks():
+    """Replication and splitting each put one axis at risk, and something else keeps it."""
+    c, bw = [200, 560], 280
+    bx = [x - bw / 2 for x in c]
+    y_mech, y_buys, y_risk, y_keep = 20, 62, 168, 276
+    body = [
+        '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
+        f'markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{MUTED}"/>'
+        "</marker></defs>"
+    ]
+
+    def arrow(d, dashed=False):
+        dash = ' stroke-dasharray="5 3"' if dashed else ""
+        body.append(f'<path d="{d}" fill="none" stroke="{MUTED}" stroke-width="1.5"{dash} '
+                    'marker-end="url(#ar)"/>')
+
+    def titled(x, y, title, line, stroke=INK, dashed=False, title_fill=INK):
+        dash = ' stroke-dasharray="5 3"' if dashed else ""
+        body.append(f'<rect x="{x}" y="{y}" width="{bw}" height="52" rx="6" fill="#ffffff" '
+                    f'stroke="{stroke}" stroke-width="1.25"{dash}/>')
+        body.append(text(x + bw / 2, y + 21, title, 13.5, 600, title_fill))
+        body.append(text(x + bw / 2, y + 39, line, 11, 400, MUTED))
+
+    mechs = [("Replicate", ["durability, availability,", "read scaling"]),
+             ("Split", ["write scaling, data size,", "contained failures"])]
+    for x, (title, buys) in zip(bx, mechs):
+        body.append(f'<rect x="{x}" y="{y_buys - 6}" width="{bw}" height="52" rx="6" fill="#ecebe7"/>')
+        body.append(f'<rect x="{x}" y="{y_mech}" width="{bw}" height="36" rx="6" fill="#ffffff" '
+                    f'stroke="{INK}" stroke-width="1.25"/>')
+        body.append(text(x + bw / 2, y_mech + 23, title, 13.5, 600))
+        for i, ln in enumerate(buys):
+            body.append(text(x + bw / 2, y_buys + 18 + 15 * i, ln, 11))
+
+    risks = [("Consistency", "a copy can be stale"), ("Isolation", "no slice sees every conflict")]
+    for x, xc, (title, line) in zip(bx, c, risks):
+        arrow(f"M{xc} {y_buys + 46}V{y_risk - 2}")
+        body.append(text(xc + 8, (y_buys + 46 + y_risk) / 2 + 4, "puts at risk", 10.5, 400, MUTED, "start"))
+        titled(x, y_risk, title, line)
+        arrow(f"M{xc} {y_keep}V{y_risk + 54}")
+        body.append(text(xc + 8, (y_risk + 52 + y_keep) / 2 + 4, "kept by", 10.5, 400, MUTED, "start"))
+
+    titled(bx[0], y_keep, "Fresh reads", "overlap the copies a write reached")
+    titled(bx[1], y_keep, "Validation", "checks each item's conflicts in one place")
+
+    # Validation feeds back into what splitting buys: write scaling holds only if no one node checks every conflict.
+    right, rail = bx[1] + bw, bx[1] + bw + 28
+    arrow(f"M{right} {y_keep + 26}H{rail}V{y_buys + 20}H{right + 2}", dashed=True)
+    ty = (y_keep + 26 + y_buys + 20) / 2
+    body.append(f'<text x="{rail + 14}" y="{ty}" text-anchor="middle" font-size="10.5" '
+                f'fill="{MUTED}" transform="rotate(90 {rail + 14} {ty})">'
+                "sets whether splitting scales writes</text>")
+
+    label = (
+        "Two columns. Replicate buys durability, availability, and read scaling, and puts "
+        "consistency at risk, because a copy can be stale. Fresh reads keep consistency: they "
+        "overlap the copies a write reached. Split buys write scaling, data size, and contained "
+        "failures, and puts isolation at risk, because no slice sees every conflict. Validation "
+        "keeps isolation by checking each item's conflicts in one place, and where that place "
+        "sits sets whether splitting still scales writes."
+    )
+    return svg(760, 340, label, "\n".join(body))
+
+
 if __name__ == "__main__":
     (OUT / "consistency-grid.svg").write_text(grid())
     (OUT / "consistency-hasse.svg").write_text(hasse())
     (OUT / "read-points.svg").write_text(read_points())
     (OUT / "read-states.svg").write_text(read_states())
     (OUT / "isolation-families.svg").write_text(families())
+    (OUT / "two-risks.svg").write_text(two_risks())

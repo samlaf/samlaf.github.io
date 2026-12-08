@@ -266,6 +266,14 @@ Defining levels from the client's side also strips out implementation details. S
 
 [Vogels][vogels-ec] (2007) splits consistency in two. *Client-side* consistency is what an observer sees: strong, weak, or eventual, plus session guarantees such as read-your-writes, monotonic reads, and monotonic writes. *Server-side* consistency is how updates flow: N replicas, a write quorum W, a read quorum R, and strong consistency when W + R > N. Crooks et al. made the same split for isolation, and this post has stayed on the client's side throughout.
 
+On the server's side, the two axes come from the two ways a database grows past one machine:
+
+![Two columns. Replicate buys durability, availability, and read scaling, and puts consistency at risk, because a copy can be stale. Fresh reads keep consistency: they overlap the copies a write reached. Split buys write scaling, data size, and contained failures, and puts isolation at risk, because no slice sees every conflict. Validation keeps isolation by checking each item's conflicts in one place, and where that place sits sets whether splitting still scales writes.](/assets/agreement-series/two-risks.svg)
+
+Replication copies the data. It buys durability, availability, and read scaling. But a copy can lag behind the writes, so replication puts consistency at risk. A read stays fresh only if it overlaps the copies a write reached, or asks a node that knows which writes committed. [Making reads go brrrr](/programming/making-reads-go-brr.html) covers the ways to do it.
+
+Splitting shards the data. It buys write scaling and room for more data, and a failure stays in one slice. But each slice sees only the accesses to its own data, so no slice sees every conflict, and splitting puts isolation at risk. Validation keeps it, by checking each item's conflicts in one place. [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html) shows where that place can sit, and why its place decides whether splitting still scales writes.
+
 The grid shows what clients observe, not what it costs. A linearizable register and a linearizable compare-and-swap share a cell. The register needs only a quorum, and the compare-and-swap needs consensus. Cost depends on a third parameter the grid leaves out: the kind of operation. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html) crosses to the server's side, and asks what each level costs.
 
 ## References <!-- omit in toc -->

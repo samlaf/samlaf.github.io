@@ -86,21 +86,17 @@ def joints_map():
 
 
 def three_choices():
-    c = [200, 560]
-    bw = 280
+    c = [190, 570]
+    bw = 260
     bx = [x - bw / 2 for x in c]
-    y_mech, y_buys, y_risk, y_keep = 92, 140, 246, 354
-    svg = Svg(760, 462,
-              "Two columns. Replicate copies the data. It buys durability, availability, and read scaling, and it "
-              "puts consistency at risk, because a copy can be stale. Consistency is kept by read routes: ask the "
-              "node that decides writes, or wait for the copy to catch up. Read routes sit at no joint, so they "
-              "are outside this post. Split shards the data. It buys write scaling and data size, and a failure "
-              "stays in one slice. It puts isolation at risk, because a transaction can span slices. Isolation is "
-              "kept by validation, which checks each item's conflicts in one place. Where that place sits decides "
-              "whether splitting still scales writes.")
-    svg.header("What each choice buys, and what it puts at risk",
-               ["Replication and splitting each buy something, and each puts a promise to the application at risk.",
-                "Validation keeps one of those promises. Read routes keep the other, at no joint."])
+    y_mech, y_buys, y_mid, y_low = 20, 62, 168, 276
+    svg = Svg(760, 392,
+              "Two columns. Replicate buys durability, availability, and read scaling, and costs repeated work, "
+              "which grows with the height of the replication joint. Split buys write scaling, data size, and "
+              "contained failures, and puts isolation at risk, because no slice sees every conflict. Validation "
+              "keeps isolation, and shapes both other choices: it settles what replicas redo, it limits read "
+              "scaling and availability, and it sets whether splitting still scales writes. Solid arrows show costs, risks, and what keeps them; "
+              "dashed arrows show how validation shapes the other choices.")
     svg.add('<defs><marker id="ar-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
             f'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{DIM}"/></marker></defs>')
 
@@ -108,42 +104,55 @@ def three_choices():
         dash = ' stroke-dasharray="5 3"' if dashed else ""
         svg.add(f'<path d="{d}" fill="none" stroke="{DIM}" stroke-width="1.5"{dash} marker-end="url(#ar-dim)"/>')
 
-    def titled(x, y, h, title, lines, stroke=FG, dashed=False, title_fill=FG, last_dim=False):
-        dash = ' stroke-dasharray="5 3"' if dashed else ""
-        svg.rect(x, y, bw, h, WHITE, stroke, 6, dash)
-        svg.text(x + bw / 2, y + 21, title, 13.5, 600, title_fill)
-        for i, ln in enumerate(lines):
-            dim = last_dim and i == len(lines) - 1
-            svg.text(x + bw / 2, y + 39 + 15 * i, ln, 11, 400, DIM if dim else FG)
+    def titled(x, y, title, line):
+        svg.rect(x, y, bw, 52, WHITE, FG, 6)
+        svg.text(x + bw / 2, y + 21, title, 13.5, 600)
+        svg.text(x + bw / 2, y + 39, line, 11, 400, DIM)
 
-    mechs = [("Replicate", "copies the data", ["Buys durability, availability,", "and read scaling"]),
-             ("Split", "shards the data", ["Buys write scaling and data size;", "a failure stays in one slice"])]
-    for x, (title, sub, buys) in zip(bx, mechs):
+    def label(x, y, s, anchor="start"):
+        svg.text(x, y, s, 10.5, fill=DIM, anchor=anchor)
+
+    mechs = [("Replicate", ["durability, availability,", "read scaling"]),
+             ("Split", ["write scaling, data size,", "contained failures"])]
+    for x, (title, buys) in zip(bx, mechs):
         svg.rect(x, y_buys - 6, bw, 52, STORE, None, 6)
-        svg.rect(x, y_mech, bw, 48, WHITE, FG, 6)
-        svg.text(x + bw / 2, y_mech + 21, title, 13.5, 600)
-        svg.text(x + bw / 2, y_mech + 38, sub, 11, fill=DIM)
+        svg.rect(x, y_mech, bw, 36, WHITE, FG, 6)
+        svg.text(x + bw / 2, y_mech + 23, title, 13.5, 600)
         for i, ln in enumerate(buys):
             svg.text(x + bw / 2, y_buys + 18 + 15 * i, ln, 11)
 
-    risks = [("Consistency", ["a copy can be stale"]), ("Isolation", ["a transaction can span slices"])]
-    for x, xc, (title, lines) in zip(bx, c, risks):
-        arrow(f"M{xc} {y_buys + 46}V{y_risk - 2}")
-        svg.text(xc + 8, (y_buys + 46 + y_risk) / 2 + 4, "puts at risk", 10.5, fill=DIM, anchor="start")
-        titled(x, y_risk, 52, title, lines)
-        arrow(f"M{xc} {y_keep}V{y_risk + 54}")
-        svg.text(xc + 8, (y_risk + 52 + y_keep) / 2 + 4, "kept by", 10.5, fill=DIM, anchor="start")
+    arrow(f"M{c[0]} {y_buys + 46}V{y_mid - 2}")
+    label(c[0] + 8, (y_buys + 46 + y_mid) / 2 + 4, "costs")
+    titled(bx[0], y_mid, "Repeated work", "grows with the replication joint's height")
 
-    titled(bx[0], y_keep, 82, "Read routes",
-           ["ask the node that decides writes,", "or wait for the copy to catch up", "no joint: outside this post"],
-           stroke=LINE, dashed=True, title_fill=DIM, last_dim=True)
-    titled(bx[1], y_keep, 82, "Validate",
-           ["checks each item's conflicts", "in one place", "at the validation joint"], last_dim=True)
+    arrow(f"M{c[1]} {y_buys + 46}V{y_mid - 2}")
+    label(c[1] + 8, (y_buys + 46 + y_mid) / 2 + 4, "puts at risk")
+    titled(bx[1], y_mid, "Isolation", "no slice sees every conflict")
+    arrow(f"M{c[1]} {y_low}V{y_mid + 54}")
+    label(c[1] + 8, (y_mid + 52 + y_low) / 2 + 4, "kept by")
+    titled(bx[1], y_low, "Validate", "at the validation joint")
 
-    # Validation feeds back into what splitting buys: write scaling holds only if no one node checks every conflict.
+    # Validation shapes both other choices, so both of its influence arrows leave the same box.
+    ay = y_low + 26
+    arrow(f"M{bx[1]} {ay}H{c[0]}V{y_mid + 54}", dashed=True)
+    label((c[0] + bx[1]) / 2, ay - 8, "settles what replicas redo", "middle")
+
+    # Mirror of the right rail, routed under the figure so it crosses no other arrow.
+    left_rail, bottom = bx[0] - 28, y_low + 66
+    arrow(f"M{c[1]} {y_low + 52}V{bottom}H{left_rail}V{y_buys + 20}H{bx[0] - 2}", dashed=True)
+    ly = (bottom + y_buys + 20) / 2
+    svg.add(f'<text x="{left_rail - 14}" y="{ly}" text-anchor="middle" font-size="10.5" font-weight="400" '
+            f'fill="{DIM}" transform="rotate(-90 {left_rail - 14} {ly})">limits read scaling and availability</text>')
+
+    ly = bottom + 32
+    for x0, dashed, s in [(150, False, "costs, risks, and what keeps them"),
+                          (420, True, "how validation shapes the other choices")]:
+        arrow(f"M{x0} {ly - 4}H{x0 + 30}", dashed)
+        label(x0 + 38, ly, s)
+
     right, rail = bx[1] + bw, bx[1] + bw + 28
-    arrow(f"M{right} {y_keep + 41}H{rail}V{y_buys + 20}H{right + 2}", dashed=True)
-    ty = (y_keep + 41 + y_buys + 20) / 2
+    arrow(f"M{right} {ay}H{rail}V{y_buys + 20}H{right + 2}", dashed=True)
+    ty = (ay + y_buys + 20) / 2
     svg.add(f'<text x="{rail + 14}" y="{ty}" text-anchor="middle" font-size="10.5" font-weight="400" '
             f'fill="{DIM}" transform="rotate(90 {rail + 14} {ty})">sets whether splitting scales writes</text>')
     return svg.render()
