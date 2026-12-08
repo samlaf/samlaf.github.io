@@ -1,7 +1,10 @@
 {% comment %}
   Request tracer for the "Carving a database at its joints" post.
-  Steps one write or one read through seven designs, drawing where it
-  crosses the split joint (blue) and the replication joint (orange).
+  Steps one read-write and one read-only transaction through nine designs, grouped by who
+  decides. It draws where a request crosses the split joint (blue) and the replication joint
+  (orange), and marks with a V each place where conflicts are checked. Read paths stop at the
+  question this post owns, whether the read reaches the decider, and link to "Making reads go
+  brrrr" for the rest.
   Everything is scoped under .dbt so it does not touch the theme's styles.
 {% endcomment %}
 
@@ -23,6 +26,8 @@
   .dbt *{box-sizing:border-box}
   .dbt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .dbt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .dbt-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-right:10px}
+  .dbt-glbl{font-size:12.5px;color:var(--dbt-dim)}
   .dbt-btn{font:inherit;font-size:14px;padding:5px 12px;border:1px solid var(--dbt-line);
     background:transparent;color:var(--dbt-fg);border-radius:8px;cursor:pointer}
   .dbt-btn:hover:not(:disabled){border-color:var(--dbt-fg)}
@@ -31,7 +36,10 @@
   .dbt-btn:focus-visible{outline:2px solid var(--dbt-blue);outline-offset:2px}
   .dbt-gap{flex:0 0 12px}
   .dbt-count{font-size:14px;color:var(--dbt-dim)}
-  .dbt-sum{font-size:13px;color:var(--dbt-dim);margin:0 0 6px}
+  .dbt-sum{display:grid;grid-template-columns:max-content 1fr;gap:0 10px;font-size:13px;color:var(--dbt-dim);margin:0 0 8px}
+  .dbt-sum dt{font-weight:600;color:var(--dbt-fg)}
+  .dbt-sum dd{margin:0}
+  .dbt-sum dd::first-letter{text-transform:uppercase}
   .dbt-desc{min-height:4.8em;margin:0 0 10px}
   .dbt-fig{overflow-x:auto}
   .dbt-fig svg{display:block;width:100%;min-width:560px;height:auto;font-family:inherit}
@@ -41,6 +49,8 @@
   .dbt-box.on{fill:var(--dbt-on);stroke:var(--dbt-fg);stroke-width:2}
   .dbt-lbl{fill:var(--dbt-fg);font-size:11.5px}
   .dbt-sub{fill:var(--dbt-dim);font-size:9.5px}
+  .dbt-vbox{fill:var(--dbt-store);stroke:var(--dbt-dim);stroke-width:1.25;stroke-dasharray:3 2}
+  .dbt-vtxt{fill:var(--dbt-fg);font-size:9px;font-weight:600}
   .dbt-cut{stroke-width:2.5}
   .dbt-cut.b{stroke:var(--dbt-blue)}
   .dbt-cut.o{stroke:var(--dbt-orange);stroke-dasharray:5 3}
@@ -55,9 +65,11 @@
   .dbt-mk.f{fill:var(--dbt-fg)} .dbt-mk.b{fill:var(--dbt-blue)} .dbt-mk.o{fill:var(--dbt-orange)}
   .dbt-key{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--dbt-dim);margin-top:8px}
   .dbt-key i{display:inline-block;width:22px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:6px}
+  .dbt-key b{display:inline-block;font-size:9px;line-height:10px;padding:0 3px;margin-right:6px;color:var(--dbt-fg);
+    background:var(--dbt-store);border:1.25px dashed var(--dbt-dim);border-radius:3px;vertical-align:middle}
   </style>
 
-  <p class="dbt-sr">Interactive step-through of one write and one read in seven database designs, showing where each request crosses between nodes and where it is replicated.</p>
+  <p class="dbt-sr">Interactive step-through of one read-write and one read-only transaction in nine database designs, showing where each request crosses between nodes, where it is replicated, and where conflicts are checked.</p>
 
   <div class="dbt-bar" id="dbt-presets" role="group" aria-label="Design"></div>
   <div class="dbt-bar">
@@ -67,13 +79,14 @@
     <button class="dbt-btn" id="dbt-next" aria-label="Step">&gt;</button>
     <span class="dbt-count" id="dbt-count"></span>
   </div>
-  <p class="dbt-sum" id="dbt-sum"></p>
+  <dl class="dbt-sum" id="dbt-sum"></dl>
   <p class="dbt-desc" id="dbt-desc" aria-live="polite"></p>
   <div class="dbt-fig" id="dbt-fig"></div>
   <div class="dbt-key">
     <span><i style="color:var(--dbt-blue)"></i>split joint: crosses to each slice’s owner</span>
     <span><i style="color:var(--dbt-orange);border-top-style:dashed"></i>replication joint: ships to replicas</span>
-    <span><i style="color:var(--dbt-fg)"></i>within one node</span>
+    <span><b>V</b>conflicts are checked here</span>
+    <span><i style="color:var(--dbt-fg)"></i>other steps</span>
   </div>
 </div>
 
@@ -85,150 +98,96 @@
 
   var NS = 'http://www.w3.org/2000/svg';
   var W = 680, M = 10, PAD = 11, TOP = 12, RH = 74, BH = 34;
+  var READS = '/programming/making-reads-go-brr.html';
 
   // Box: [id, label, col, row, span, sub, style]. Columns may be fractional.
   function stack(prefix, col, sub, rows){
     return rows.map(function(r){ return [prefix + '.' + r[0], r[1], col, r[2], 1, r[3] || (r[0] === 'sql' ? sub : ''), r[4] || '']; });
   }
   var STD = [['sql','SQL',1],['am','Access methods',2],['bp','Buffer pool',3],['disk','Disk',4,'','store']];
+  // CockroachDB: two ranges per node, so the split shows as well as the replicas.
+  function crdbNode(n, a, z){
+    return [['N' + n + '.sql','SQL',n - 1,1,1,'node ' + n],
+            ['N' + n + '.a','Range a–m',n - 1,2,0.5,a],['N' + n + '.n','Range n–z',n - 0.5,2,0.5,z],
+            ['N' + n + '.bp','Cache',n - 1,3,1],['N' + n + '.disk','Disk',n - 1,4,1,'','store']];
+  }
+  // Aurora: two segments of one volume, each with copies in three zones.
+  function segment(n){
+    return ['a','b','c'].map(function(z, i){
+      return ['s' + n + z, 'Segment ' + n, (n - 1) + i / 3, 4, 1 / 3, 'zone ' + z, 'store'];
+    });
+  }
 
+  // Oracle RAC: each node's row of buffer pool and lock master, so lock requests and shipped
+  // blocks show as traffic between nodes.
+  function racNode(n){
+    return [['N' + n + '.sql','SQL',n - 1,1,1,'node ' + n],['N' + n + '.am','Access methods',n - 1,2,1],
+            ['N' + n + '.bp','Buffer pool',n - 1,3,0.5,'and log'],['N' + n + '.lk','Lock master',n - 0.5,3,0.5,'blocks by hash','cc']];
+  }
+  function cassNode(n, sub){
+    return [['N' + n + '.cql','CQL',n - 1,1,1,'node ' + n],['N' + n + '.kv','Storage engine',n - 1,2,1,sub],
+            ['N' + n + '.mem','Memtable',n - 1,3,1,'and commit log'],['N' + n + '.disk','SSTables',n - 1,4,1,'','store']];
+  }
+
+  // sum: [who decides, splits, replicates, validates, orders]. v: boxes where conflicts are checked.
+  // A step's links point into "Making reads go brrrr" for what this post leaves out.
   var PRESETS = [
     {
-      name: 'Postgres + replicas', cols: 3,
-      sum: 'Splits: nowhere. Replicates: below the buffer pool (WAL). Validates: at the primary, the one writer.',
-      boxes: [['app','Application',0,0,3]]
-        .concat(stack('P',0,'primary',STD), stack('A',1,'replica',STD), stack('B',2,'replica',STD)),
-      cuts: [{k:'o', after:3, label:'WAL: page changes'}],
-      write: [
-        {d:'The app sends an UPDATE to the primary. Only the primary takes writes; the replicas reject them.', on:['P.sql'], a:[['app','P.sql','f']]},
-        {d:'The primary takes row locks and runs the update. The access methods change heap and index pages in its buffer pool.', on:['P.sql','P.am','P.bp'], a:[['P.sql','P.am','f'],['P.am','P.bp','f']]},
-        {d:'At commit, the primary flushes the WAL to its own disk. The write is now durable on this node. Dirty pages go to disk later.', on:['P.disk'], a:[['P.bp','P.disk','f']]},
-        {d:'The WAL streams to each replica. This is the replication joint: a physical log of page changes, leaving below the buffer pool.', on:['A.disk','B.disk'], a:[['P.bp','A.disk','o','o'],['P.bp','B.disk','o','o']]},
-        {d:'Each replica replays the WAL into its own pages. By default the primary commits without waiting for them. With synchronous replication, it waits until a replica confirms it has the WAL.', on:['A.disk','B.disk'], a:[]}
-      ],
-      read: [
-        {d:'The app sends a SELECT to replica 2. Any node can serve reads.', on:['B.sql'], a:[['app','B.sql','f']]},
-        {d:'The replica runs the query through its own SQL engine, access methods, and buffer pool. None of this involves the primary.', on:['B.sql','B.am','B.bp'], a:[['B.sql','B.am','f'],['B.am','B.bp','f']]},
-        {d:'The replica answers from what it has replayed so far, up to some log position (LSN). If it lags, the read is stale. To read its own write, the app waits until the replica has replayed past that commit’s LSN, or asks the primary.', on:['B.bp'], a:[]}
-      ]
-    },
-    {
-      name: 'Vitess', cols: 4,
-      sum: 'Splits: above SQL (statements). Replicates: below SQL, per shard (binlog). Validates: at each shard’s primary; across shards, 2PC only collects their votes.',
+      group: 'Owner-decider', name: 'Vitess', cols: 4,
+      sum: ['owner-decider: each shard’s primary. Across shards, the router runs 2PC, which only collects their votes.',
+            'above SQL: the router sends statements to shards.',
+            'below SQL, per shard: the binlog of row changes.',
+            'in each shard’s primary, with row locks.',
+            'per shard, by where the commit lands in its log, after it validates. No order spans shards.'],
       boxes: [['app','App + router (VTGate)',0,0,4]]
         .concat(stack('S1',0,'shard 1 primary',STD), stack('R1',1,'shard 1 replica',STD),
                 stack('S2',2,'shard 2 primary',STD), stack('R2',3,'shard 2 replica',STD)),
+      v: ['S1.am','S2.am'],
       cuts: [{k:'b', after:0, label:'SQL statements'}, {k:'o', after:1, label:'binlog: row changes'}],
       write: [
         {d:'The app sends UPDATE … WHERE user_id = 42 to the router.', on:['app'], a:[]},
         {d:'The router hashes the shard key and forwards the statement to shard 1’s primary. This is the split joint: SQL statements cross between nodes.', on:['S1.sql'], a:[['app','S1.sql','b']]},
-        {d:'Shard 1’s primary locks the row and runs the update, exactly as a standalone MySQL would. Shard 2 never hears about it.', on:['S1.sql','S1.am','S1.bp','S1.disk'], a:[['S1.sql','S1.am','f'],['S1.am','S1.bp','f'],['S1.bp','S1.disk','f']]},
-        {d:'At commit, the primary writes the binlog: the committed row changes. It streams to shard 1’s replica. This is the replication joint: a logical log, leaving below SQL.', on:['R1.am'], a:[['S1.sql','R1.am','o','o']]},
-        {d:'The replica applies the row changes through its own access methods and builds its own pages. With semi-synchronous replication, the primary waits until the replica has received the change before it confirms the commit. A transaction across both shards is the application’s problem.', on:['R1.am','R1.bp','R1.disk'], a:[['R1.am','R1.bp','f'],['R1.bp','R1.disk','f']]}
+        {d:'Shard 1’s primary locks the row and runs the update, exactly as a standalone MySQL would. Conflicts on the row are checked here. Shard 2 never hears about it.', on:['S1.sql','S1.am','S1.bp','S1.disk'], a:[['S1.sql','S1.am','f'],['S1.am','S1.bp','f'],['S1.bp','S1.disk','f']]},
+        {d:'At commit, the primary writes the binlog: the committed row changes. Where the commit lands in it fixes its order on this shard. The binlog streams to shard 1’s replica. This is the replication joint: a logical log, leaving below SQL.', on:['R1.am'], a:[['S1.sql','R1.am','o','o']]},
+        {d:'The replica applies the row changes through its own access methods and builds its own pages. With semi-synchronous replication, the primary waits until the replica has received the change before it confirms the commit. A transaction that spans both shards adds two-phase commit: the router collects each primary’s vote, and either one can veto.', on:['R1.am','R1.bp','R1.disk'], a:[['R1.am','R1.bp','f'],['R1.bp','R1.disk','f']]}
       ],
       read: [
-        {d:'The app sends SELECT … WHERE user_id = 42 to the router, and asks for a replica read.', on:['app'], a:[]},
-        {d:'The router sends it to shard 1’s replica.', on:['R1.sql'], a:[['app','R1.sql','b']]},
-        {d:'The replica runs the query against its own copy of shard 1. Like a Postgres replica, it may lag behind its primary.', on:['R1.sql','R1.am','R1.bp'], a:[['R1.sql','R1.am','f'],['R1.am','R1.bp','f']]}
+        {d:'The app sends SELECT … WHERE user_id = 42 to the router, and asks for a replica read. The router sends it across the split joint to shard 1’s replica, which runs it on its own copy of shard 1.', on:['R1.sql','R1.am','R1.bp'], a:[['app','R1.sql','b'],['R1.sql','R1.am','f'],['R1.am','R1.bp','f']]},
+        {d:'The read never reaches shard 1’s primary, the decider, so no writer learns it happened. The replica may lag its primary. And a query that reads both shards can see a commit on one shard but not yet on the other.', on:['R1.bp'], a:[],
+          links:[['How stale may a read be?', '#any-prefix']]}
       ]
     },
     {
-      name: 'CockroachDB', cols: 3,
-      sum: 'Splits: below SQL (key-value reads and writes). Replicates: at the same joint, per range (Raft log). Validates: at each range’s leaseholder.',
+      group: 'Owner-decider', name: 'CockroachDB', cols: 3,
+      sum: ['owner-decider: each range’s leaseholder. Across ranges, the gateway only collects their votes.',
+            'below SQL: key-value reads and writes go to each range’s leaseholder.',
+            'at the same joint, per range: the Raft log.',
+            'at each range’s leaseholder, with intents and a timestamp cache.',
+            'a hybrid logical clock gives a provisional timestamp. Leaseholders can push it, and the gateway fixes it at commit, after validation.'],
       boxes: [['app','Application',0,0,3]]
-        .concat(stack('N1',0,'node 1',[['sql','SQL',1],['am','Range a–m',2,'leaseholder'],['bp','Cache',3],['disk','Disk',4,'','store']]),
-                stack('N2',1,'node 2',[['sql','SQL',1],['am','Range a–m',2,'follower'],['bp','Cache',3],['disk','Disk',4,'','store']]),
-                stack('N3',2,'node 3',[['sql','SQL',1],['am','Range a–m',2,'follower'],['bp','Cache',3],['disk','Disk',4,'','store']])),
-      cuts: [{k:'b', after:1, label:'KV reads and writes', off:-3}, {k:'o', after:1, label:'Raft log', off:3}],
+        .concat(crdbNode(1,'leaseholder','follower'), crdbNode(2,'follower','leaseholder'), crdbNode(3,'follower','follower')),
+      v: ['N1.a','N2.n'],
+      cuts: [{k:'b', after:1, label:'KV reads and writes', off:-3}, {k:'o', after:1, label:'Raft log, per range', off:3}],
       write: [
-        {d:'The app sends UPDATE … WHERE id = ‘k’ to any node, here node 3. Every node runs SQL over the whole database.', on:['N3.sql'], a:[['app','N3.sql','f']]},
-        {d:'Node 3 plans the query and sends a key-value write for k to the leaseholder of range a–m, on node 1. This is the split joint.', on:['N1.am'], a:[['N3.sql','N1.am','b','b']]},
-        {d:'The leaseholder writes an intent on k: a provisional value that blocks other writers. Concurrency control runs here, at the owner of the key, so every access to k meets the same check.', on:['N1.am'], sub:{'N1.am':'leaseholder · intent on k'}, a:[]},
-        {d:'The leaseholder proposes the intent to the range’s Raft group, and the Raft log ships it to the followers. The replication joint is also the split joint.', on:['N2.am','N3.am'], a:[['N1.am','N2.am','o','o'],['N1.am','N3.am','o','o']]},
-        {d:'Once a majority, two of three, has the entry, it is durable. Each replica applies it to its own storage engine. At commit, the transaction record is marked committed and the intent becomes a plain value.', on:['N1.am','N2.am','N3.am','N1.disk','N2.disk','N3.disk'], sub:{'N1.am':'leaseholder'}, a:[['N1.am','N1.bp','f'],['N2.am','N2.bp','f'],['N3.am','N3.bp','f'],['N1.bp','N1.disk','f'],['N2.bp','N2.disk','f'],['N3.bp','N3.disk','f']]}
+        {d:'The app sends UPDATE … WHERE id = ‘k’ to any node, here node 3, which becomes the gateway. Every node runs SQL over the whole database. The gateway gives the transaction a provisional timestamp from its hybrid logical clock.', on:['N3.sql'], a:[['app','N3.sql','f']]},
+        {d:'Node 3 sends a key-value write for k to the leaseholder of range a–m, on node 1. This is the split joint. Range n–z, led from node 2, never hears about it.', on:['N1.a'], a:[['N3.sql','N1.a','b','b']]},
+        {d:'The leaseholder writes an intent on k: a provisional value that blocks other writers. It also checks its timestamp cache. If a later transaction already read k, it pushes this write’s timestamp above that read. Conflicts on k are checked here, at the key’s owner.', on:['N1.a'], sub:{'N1.a':'intent on k'}, a:[]},
+        {d:'The leaseholder proposes the intent to the range’s Raft group, and the Raft log ships it to the followers of a–m. The replication joint is also the split joint.', on:['N2.a','N3.a'], a:[['N1.a','N2.a','o','o'],['N1.a','N3.a','o','o']]},
+        {d:'At commit, the gateway fixes the final timestamp. If a leaseholder pushed it, the gateway first checks its reads again at the new timestamp, and restarts if any changed. The commit is one more write, the transaction record, durable once a majority of its range has it. The intent then becomes a plain value.', on:['N3.sql','N1.a'], sub:{'N1.a':'leaseholder'}, a:[['N3.sql','N1.a','b','b']]}
       ],
       read: [
-        {d:'The app sends SELECT … WHERE id = ‘k’ to node 2.', on:['N2.sql'], a:[['app','N2.sql','f']]},
-        {d:'Node 2 sends a key-value read to the leaseholder on node 1. Every write to the range passed through the leaseholder, so its answer is fresh. The leaseholder also records the read in its timestamp cache, so no later write can land beneath it.', on:['N1.am'], a:[['N2.sql','N1.am','b','b']]},
-        {d:'The leaseholder reads k from its cache, or from disk on a miss.', on:['N1.bp'], a:[['N1.am','N1.bp','f']]},
-        {d:'Alternatively, a follower read at a timestamp a few seconds old can stay on node 2. Node 2’s replica answers once it knows it has applied every write up to that timestamp.', on:['N2.am'], a:[['N2.sql','N2.am','f']]}
+        {d:'The app sends SELECT … WHERE id = ‘k’ to node 2. Node 2 sends a key-value read across the split joint to the leaseholder of range a–m, on node 1.', on:['N2.sql','N1.a'], a:[['app','N2.sql','f'],['N2.sql','N1.a','b','b']]},
+        {d:'The read reaches the decider. The leaseholder records it in its timestamp cache, so no later write to k can commit beneath it. That trace is what lets CockroachDB be serializable. It then answers from its cache, or from disk on a miss.', on:['N1.a','N1.bp'], sub:{'N1.a':'read recorded'}, a:[['N1.a','N1.bp','f']],
+          links:[['Why the read must leave a trace', '#serializable-yes'], ['Reads that skip the leaseholder', '#any-prefix']]}
       ]
     },
     {
-      name: 'DSQL', cols: 5,
-      sum: 'Validates: at the adjudicators, at commit, below SQL. Replicates: at the same joint, right after (journal of write sets). Splits: at the same joint, last (row reads; write sets, by key).',
-      boxes: [
-        ['app','Application',0,0,4],
-        ['Q1','Query processor 1',0,1,2],['Q2','Query processor 2',2,1,2],
-        ['adj','Adjudicators',4,2,1,'own key ranges','cc'],['jr','Journal',4,3,1,'across zones','store'],
-        ['Sa1','Storage a–m',0,4,1,'replica 1','store'],['Sa2','Storage a–m',1,4,1,'replica 2','store'],
-        ['Sn1','Storage n–z',2,4,1,'replica 1','store'],['Sn2','Storage n–z',3,4,1,'replica 2','store']
-      ],
-      cuts: [{k:'o', after:3, label:'journal: write sets', off:-3}, {k:'b', after:3, label:'row reads; write sets, by key', off:3}],
-      write: [
-        {d:'The app starts a transaction on query processor 1 and updates k.', on:['Q1'], a:[['app','Q1','f']]},
-        {d:'To run the update, query processor 1 reads k straight from storage, as of the transaction’s start time. No lock is taken anywhere.', on:['Sa1'], a:[['Q1','Sa1','b','b']]},
-        {d:'Query processor 1 keeps the new value in memory. Nothing leaves it until commit.', on:['Q1'], sub:{'Q1':'write set: k'}, a:[]},
-        {d:'At commit, it sends the write set to the adjudicator for k’s range, which asks: has anyone committed a write to k since this transaction started? If so, it aborts. This is the validation joint. It is also the split joint, but on its own nodes, so any query processor can write.', on:['adj'], a:[['Q1','adj','b','b']]},
-        {d:'The adjudicator approves, and the write set goes to the journal. Appending to the journal is the commit.', on:['jr'], sub:{'Q1':''}, a:[['adj','jr','f']]},
-        {d:'Both storage replicas for a–m read the journal and apply the write set. This is the replication joint: a logical log of committed write sets.', on:['Sa1','Sa2'], a:[['jr','Sa1','o','o'],['jr','Sa2','o','o']]}
-      ],
-      read: [
-        {d:'The app runs a SELECT on query processor 2, which picks a read timestamp: now.', on:['Q2'], a:[['app','Q2','f']]},
-        {d:'Query processor 2 asks a storage replica of a–m for rows as of that timestamp. Storage can run filters next to the data.', on:['Sa2'], a:[['Q2','Sa2','b','b']]},
-        {d:'The replica answers once it has applied the journal up to that timestamp. If it is behind, it waits. So the read is fresh. But reads take no locks and never reach the adjudicators, which therefore can’t check them against later writes: that is why DSQL gives snapshot isolation.', on:['Sa2'], a:[]}
-      ]
-    },
-    {
-      name: 'NAM-DB', cols: 4,
-      sum: 'Splits: below the access methods (records over one-sided RDMA). Replicates: nowhere (a statement log on two memory servers, for recovery only). Validates: by compare-and-swap on record headers, in remote memory.',
-      boxes: [
-        ['app','Application',0,0,4],
-        ['C1','Compute server 1',0,1,2,'SQL, access methods'],['C2','Compute server 2',2,1,2,'SQL, access methods'],
-        ['ts','Timestamp vector',1.5,2,1,'one counter per thread','store'],
-        ['M1','Records a–m',0,3,1,'memory server 1','store'],['L1','Log',1,3,1,'memory server 1','store'],
-        ['M2','Records n–z',2,3,1,'memory server 2','store'],['L2','Log',3,3,1,'memory server 2','store'],
-        ['D1','Disk',0,4,2,'checkpoints','store'],['D2','Disk',2,4,2,'checkpoints','store']
-      ],
-      cuts: [{k:'b', after:1, label:'one-sided RDMA: reads, writes, atomics'}],
-      write: [
-        {d:'The app sends a transaction that updates k to compute server 1. Compute servers hold no data, so any of them will do.', on:['C1'], a:[['app','C1','f']]},
-        {d:'Compute server 1 reads the timestamp vector with one RDMA read. The vector holds one commit counter per transaction thread, and it serves as the read timestamp.', on:['ts'], a:[['C1','ts','b','b']]},
-        {d:'It reads k’s record, header included, straight from memory server 1 with a one-sided RDMA read. The memory server’s CPU never sees the request. This is the split joint. The new value stays on compute server 1 for now.', on:['M1'], sub:{'C1':'write set: k'}, a:[['C1','M1','b','b']]},
-        {d:'Compute server 1 writes the statement and its read timestamp to a log on two memory servers. This must happen before it installs anything, so recovery can replay the transaction. This log is for durability, not replication: no replica applies it while the system runs.', on:['L1','L2'], a:[['C1','L1','f'],['C1','L2','f']]},
-        {d:'It locks k with one RDMA compare-and-swap on the record’s header: if the version is still the one it read and the lock bit is clear, set the lock bit. If the swap fails, another transaction wrote k first, and this one aborts. This is the validation joint: the compute server runs the check at the split joint, through an atomic in remote memory, so any compute server can write.', on:['M1'], sub:{'M1':'k locked'}, a:[['C1','M1','b','b']]},
-        {d:'It installs the new version of k with an RDMA write, which also clears the lock bit. The old version moves to a version buffer, for readers with older snapshots.', on:['M1'], sub:{'M1':'memory server 1','C1':'SQL, access methods'}, a:[['C1','M1','b','b']]},
-        {d:'Finally, it bumps its own counter in the timestamp vector with an RDMA write. Now the commit is visible. No atomic operation is needed, because each thread owns its counter.', on:['ts'], a:[['C1','ts','b','b']]}
-      ],
-      read: [
-        {d:'The app sends a SELECT for k to compute server 2.', on:['C2'], a:[['app','C2','f']]},
-        {d:'Compute server 2 reads the timestamp vector with one RDMA read. That is its snapshot.', on:['ts'], a:[['C2','ts','b','b']]},
-        {d:'It reads k’s record and header from memory server 1 with a one-sided RDMA read. The version is visible if the writer’s counter in the snapshot has reached it. If not, it reads an older version from the version buffer: another round trip. No locks are taken, and compute server 2 caches nothing, so the next read of k crosses the network again.', on:['M1'], a:[['C2','M1','b','b']]}
-      ]
-    },
-    {
-      name: 'Aurora', cols: 2,
-      sum: 'Splits: below the buffer pool (redo down, pages up). Replicates: at the same joint (redo, 4 of 6). Validates: in the one writer, above the split.',
-      boxes: [['app','Application',0,0,2]]
-        .concat(stack('W',0,'writer',STD.slice(0,3)), stack('R',1,'read replica',STD.slice(0,3)),
-                [['za','Storage',0,4,2/3,'zone a: 2 copies','store'],['zb','Storage',2/3,4,2/3,'zone b: 2 copies','store'],['zc','Storage',4/3,4,2/3,'zone c: 2 copies','store']]),
-      cuts: [{k:'b', after:3, label:'redo down, pages up', off:-3}, {k:'o', after:3, label:'redo, 4 of 6', off:3}],
-      write: [
-        {d:'The app sends an UPDATE to the writer. Read replicas don’t take writes.', on:['W.sql'], a:[['app','W.sql','f']]},
-        {d:'The writer takes row locks and runs the update. Pages change in its buffer pool.', on:['W.sql','W.am','W.bp'], a:[['W.sql','W.am','f'],['W.am','W.bp','f']]},
-        {d:'The writer sends redo records, never pages, to six storage copies across three zones. The split joint is also the replication joint.', on:['za','zb','zc'], a:[['W.bp','za','o','o'],['W.bp','zb','o','o'],['W.bp','zc','o','o']]},
-        {d:'The commit is durable once four of six copies acknowledge. Storage builds new page versions from the redo on its own, so the writer never writes a page.', on:['za','zb','zc'], a:[]},
-        {d:'The writer also streams redo to each read replica, which applies it to pages already in its cache and drops the rest. This keeps the cache fresh. It is not a copy of the data.', on:['R.bp'], a:[['W.bp','R.bp','b']]}
-      ],
-      read: [
-        {d:'The app sends a SELECT to the read replica.', on:['R.sql'], a:[['app','R.sql','f']]},
-        {d:'On a cache hit, the replica answers from its buffer pool, with no storage traffic.', on:['R.sql','R.am','R.bp'], a:[['R.sql','R.am','f'],['R.am','R.bp','f']]},
-        {d:'On a miss, it asks shared storage for the page as of the log position (LSN) it has applied, so the page matches the rest of its cache. The replica holds no data of its own. Its answers trail the writer by however much redo is still in flight, so to see the latest write, read from the writer.', on:['zb'], a:[['R.bp','zb','b','b']]}
-      ]
-    },
-    {
-      name: 'Calvin', cols: 4,
-      sum: 'Orders: in the input log, above SQL. Replicates: at the same joint, right after (input log of transactions). Splits: at the same joint, within each replica. Validates: last, in each partition’s scheduler, in log order.',
+      group: 'Separate-decider', name: 'Calvin', cols: 4,
+      sum: ['separate-decider: the input log. Its order alone decides what commits.',
+            'above SQL, within each replica: transactions go to the partitions they touch.',
+            'above SQL: the input log of transactions.',
+            'in each partition’s scheduler, in log order. It never aborts a transaction.',
+            'in the sequencer, before anything runs.'],
       boxes: [
         ['app','Application',0,0,4],
         ['Q1','Sequencer',0.5,1,1,'replica 1'],['Q2','Sequencer',2.5,1,1,'replica 2'],
@@ -239,21 +198,183 @@
         ['D11','Storage',0,4,1,'x','store'],['D12','Storage',1,4,1,'y','store'],
         ['D21','Storage',2,4,1,'x','store'],['D22','Storage',3,4,1,'y','store']
       ],
+      v: ['L11','L12','L21','L22'],
       cuts: [{k:'o', after:1, label:'input log: transactions', off:-3}, {k:'b', after:1, label:'transactions, by partition', off:3}],
       write: [
         {d:'The app sends a transaction to replica 1’s sequencer: move 10 from x, on partition 1, to y, on partition 2. The transaction must declare up front which keys it touches.', on:['Q1'], a:[['app','Q1','f']]},
-        {d:'The sequencer adds it to the current 10 ms batch and replicates the batch to replica 2. This is the replication joint, above SQL. Once replicated, the transaction is committed: it will run, though nothing has run yet.', on:['Q2'], a:[['Q1','Q2','o']]},
-        {d:'In each replica, the batch goes to the partitions the transaction touches. Each scheduler locks its key in log order. This is the validation joint, but it never aborts anything: the log already decided. Every replica takes the same locks in the same order.', on:['L11','L12','L21','L22'], a:[['Q1','L11','b','b'],['Q1','L12','b','b'],['Q2','L21','b','b'],['Q2','L22','b','b']]},
+        {d:'The sequencer adds it to the current 10 ms batch, which fixes its order, and replicates the batch to replica 2. This is the replication joint, above SQL. Once replicated, the transaction is committed: it will run, though nothing has run yet.', on:['Q2'], a:[['Q1','Q2','o']]},
+        {d:'In each replica, the batch goes to the partitions the transaction touches. Each scheduler locks its key in log order. Conflicts are checked here, but nothing is ever aborted: the log already decided. Every replica takes the same locks in the same order.', on:['L11','L12','L21','L22'], a:[['Q1','L11','b','b'],['Q1','L12','b','b'],['Q2','L21','b','b'],['Q2','L22','b','b']]},
         {d:'Each partition reads its own key and sends it to the other, so both have every input. This exchange crosses the split joint.', on:['E11','E12','E21','E22'], a:[['L11','E11','f'],['L12','E12','f'],['L21','E21','f'],['L22','E22','f'],['E11','E12','b',null,true],['E21','E22','b',null,true]]},
         {d:'Each partition computes the same result and writes its own key. Replica 2 did all the same work: every replica runs every transaction. That only works because execution is deterministic.', on:['D11','D12','D21','D22'], a:[['E11','D11','f'],['E12','D12','f'],['E21','D21','f'],['E22','D22','f']]}
       ],
       read: [
-        {d:'In Calvin’s basic design, a read-only transaction goes through the sequencer like any other, so it gets a place in the log.', on:['Q1'], a:[['app','Q1','f']]},
-        {d:'Its batch is replicated, and the scheduler for x takes a read lock in log order, after every earlier transaction that writes x.', on:['Q2','L11'], a:[['Q1','Q2','o'],['Q1','L11','b','b']]},
-        {d:'The executor reads x. Every replica has applied the same log prefix, so any replica gives the same answer at the same point in the log.', on:['E11','D11'], a:[['L11','E11','f'],['E11','D11','f']]}
+        {d:'In Calvin’s basic design, a read-only transaction goes through the sequencer like any other. The read reaches the decider: it gets a place in the log, and its batch is replicated.', on:['Q1','Q2'], a:[['app','Q1','f'],['Q1','Q2','o']]},
+        {d:'The scheduler for x takes a read lock in log order, after every earlier transaction that writes x, and the executor reads x. Every replica gives the same answer at the same point in the log. The price is a trip through the log for every read.', on:['L11','E11','D11'], a:[['Q1','L11','b','b'],['L11','E11','f'],['E11','D11','f']],
+          links:[['Reads that declare themselves up front', '#serializable-yes']]}
+      ]
+    },
+    {
+      group: 'Separate-decider', name: 'DSQL', cols: 5,
+      sum: ['separate-decider: the adjudicators, at commit.',
+            'below SQL: row reads go to storage, and write sets to the adjudicators, by key.',
+            'at the same joint: the journal of committed write sets.',
+            'in the adjudicators, after the transaction runs. They check write sets only.',
+            'the query processor picks a commit time from its clock, before validation.'],
+      boxes: [
+        ['app','Application',0,0,4],
+        ['Q1','Query processor 1',0,1,2],['Q2','Query processor 2',2,1,2],
+        ['adj','Adjudicators',4,2,1,'own key ranges','cc'],['jr','Journal',4,3,1,'across zones','store'],
+        ['Sa1','Storage a–m',0,4,1,'replica 1','store'],['Sa2','Storage a–m',1,4,1,'replica 2','store'],
+        ['Sn1','Storage n–z',2,4,1,'replica 1','store'],['Sn2','Storage n–z',3,4,1,'replica 2','store']
+      ],
+      v: ['adj'],
+      cuts: [{k:'o', after:3, label:'journal: write sets', off:-3}, {k:'b', after:3, label:'row reads; write sets, by key', off:3}],
+      write: [
+        {d:'The app starts a transaction on query processor 1 and updates k.', on:['Q1'], a:[['app','Q1','f']]},
+        {d:'To run the update, query processor 1 reads k straight from storage, as of the transaction’s start time. No lock is taken anywhere.', on:['Sa1'], a:[['Q1','Sa1','b','b']]},
+        {d:'Query processor 1 keeps the new value in memory. Nothing leaves it until commit.', on:['Q1'], sub:{'Q1':'write set: k'}, a:[]},
+        {d:'At commit, query processor 1 picks a commit time from its clock, which fixes the order before anything is checked. It sends the write set to the adjudicator for k’s range, which asks one question: did anyone commit a write to k between this transaction’s start and commit times? If so, it aborts. The adjudicators sit at the split joint, on nodes of their own, so any query processor can write.', on:['adj'], a:[['Q1','adj','b','b']]},
+        {d:'The adjudicator approves, and the write set goes to the journal. Appending to the journal is the commit.', on:['jr'], sub:{'Q1':''}, a:[['adj','jr','f']]},
+        {d:'Both storage replicas for a–m read the journal and apply the write set. This is the replication joint: a logical log of committed write sets.', on:['Sa1','Sa2'], a:[['jr','Sa1','o','o'],['jr','Sa2','o','o']]}
+      ],
+      read: [
+        {d:'The app runs a SELECT on query processor 2, which picks a read timestamp from its clock. It asks a storage replica of a–m, across the split joint, for rows as of that time.', on:['Q2','Sa2'], a:[['app','Q2','f'],['Q2','Sa2','b','b']]},
+        {d:'The read never reaches the adjudicators, the deciders, so they can’t check it against later writes. Two transactions can each read a row the other writes, and both commit. That is why DSQL gives snapshot isolation.', on:['Sa2'], a:[],
+          links:[['What skipping the decider costs', '#snapshot-isolation-no']]}
+      ]
+    },
+    {
+      group: 'Separate-decider', name: 'FORD', cols: 4,
+      sum: ['separate-decider: the compute server that writes, by compare-and-swap on each record’s primary in remote memory.',
+            'below the access methods: one-sided RDMA reads, writes, and atomics.',
+            'at the same joint: the compute server writes each new record to its primary and its backup at once.',
+            'at the split joint: compare-and-swap locks on records it writes, and a second read of records it only read.',
+            'by its locks, once validation passes. No process hands out timestamps.'],
+      boxes: [
+        ['app','Application',0,0,4],
+        ['C1','Compute server 1',0,1,2,'runs transactions'],['C2','Compute server 2',2,1,2,'runs transactions'],
+        ['Pa','Records a–m',0,2,1,'primary, server 1','store'],['Bn','Records n–z',1,2,1,'backup, server 1','store'],
+        ['Ba','Records a–m',2,2,1,'backup, server 2','store'],['Pn','Records n–z',3,2,1,'primary, server 2','store'],
+        ['U1','Undo log',0,3,2,'memory server 1','store'],['U2','Undo log',2,3,2,'memory server 2','store']
+      ],
+      v: ['Pa','Pn'],
+      cuts: [{k:'b', after:1, label:'one-sided RDMA', off:-3}, {k:'o', after:1, label:'to primary and backup', off:3}],
+      write: [
+        {d:'The app sends a transaction to compute server 1: read j, then update k. Compute servers hold no data, so any of them will do. Each keeps a copy of the index metadata, so it can compute where a record lives.', on:['C1'], a:[['app','C1','f']]},
+        {d:'In one round trip, compute server 1 locks k with an RDMA compare-and-swap on its primary, and reads it. If the swap fails, another transaction holds k, and this one aborts. It also reads j, which it only reads, from a backup. This is the split joint: the memory servers’ CPUs never see these requests.', on:['Pa','Bn'], sub:{'Pa':'k locked'}, a:[['C1','Pa','b','b'],['C1','Bn','b','b']]},
+        {d:'While the transaction runs, compute server 1 writes an undo record for k to the undo logs of both memory servers, so a crash can roll it back.', on:['U1','U2'], a:[['C1','U1','f','f'],['C1','U2','f','f']]},
+        {d:'After it runs, compute server 1 reads j’s version again. If another transaction changed j, this one aborts. Conflicts are now checked: k is locked, and j is unchanged, so the transaction’s place in the order is fixed.', on:['Bn'], a:[['C1','Bn','b','b']]},
+        {d:'Compute server 1 writes the new k to its primary and its backup in one round trip. The primary keeps it hidden for now. This is the replication joint, at the split joint. Once both copies acknowledge, the transaction is committed.', on:['Pa','Ba'], a:[['C1','Pa','o','o'],['C1','Ba','o','o']]},
+        {d:'In the background, compute server 1 makes k visible and releases its lock, with one more compare-and-swap on the primary.', on:['Pa'], sub:{'Pa':'primary, server 1'}, a:[['C1','Pa','b','b']]}
+      ],
+      read: [
+        {d:'The app sends a read-only transaction for j and k to compute server 2. It reads each from either copy, here the backups, across the split joint. FORD updates backups in place at commit, so they can serve reads.', on:['C2','Ba','Bn'], a:[['app','C2','f'],['C2','Ba','b','b'],['C2','Bn','b','b']]},
+        {d:'After it runs, it reads both versions again, and commits only if neither changed. The read takes no lock, but the reader checks it against writers itself: here the compute server is the decider. That is why FORD is serializable.', on:['Ba','Bn'], a:[['C2','Ba','b','b'],['C2','Bn','b','b']],
+          links:[['Why the read must be checked', '#serializable-yes']]}
+      ]
+    },
+    {
+      group: 'Separate-decider', name: 'Oracle RAC', cols: 3,
+      sum: ['separate-decider: each block’s lock master, a node chosen by hash. The storage that holds the block never decides.',
+            'below the buffer pool and log: storage stripes blocks into extents, which no node sees.',
+            'at the same joint: storage mirrors each extent, here on two disks.',
+            'below the access methods: only one node at a time may hold a block’s current copy to change it. Row locks then live inside the block.',
+            'by system change number (SCN), after it validates. Nodes keep their SCNs in step by message.'],
+      boxes: [['app','Application',0,0,3]]
+        .concat(racNode(1), racNode(2), racNode(3),
+                [['e1a','Extent 1',0,4,0.75,'disk a','store'],['e1b','Extent 1',0.75,4,0.75,'disk b','store'],
+                 ['e2a','Extent 2',1.5,4,0.75,'disk c','store'],['e2b','Extent 2',2.25,4,0.75,'disk d','store']]),
+      v: ['N1.lk','N2.lk','N3.lk'],
+      cuts: [{k:'b', after:3, label:'blocks, by address', off:-3}, {k:'o', after:3, label:'mirrored blocks', off:3}],
+      write: [
+        {d:'The app sends UPDATE … WHERE id = ‘k’ to any node, here node 1. Every node runs SQL, access methods, and its own buffer pool and log over the whole database.', on:['N1.sql','N1.am'], a:[['app','N1.sql','f'],['N1.sql','N1.am','f']]},
+        {d:'The access methods need the block that holds k. Node 1 asks that block’s lock master, node 2, chosen by hash, for the block in exclusive mode. Conflicts are checked here: only one node at a time may hold the current copy of a block to change it.', on:['N2.lk'], a:[['N1.am','N1.bp','f'],['N1.bp','N2.lk','f','f']]},
+        {d:'Node 3 changed the block recently, so it holds the current copy. The lock master tells node 3 to ship the block to node 1 over the interconnect, without writing it to disk first. Oracle calls this Cache Fusion.', on:['N3.bp','N1.bp'], sub:{'N1.bp':'block of k'}, a:[['N2.lk','N3.bp','f','f'],['N3.bp','N1.bp','f','h']]},
+        {d:'Node 1 locks the row inside the block and changes it in its buffer pool. At commit, it takes a system change number, which fixes the order, and writes its redo to its own log, on shared storage. Storage keeps the log in extent 1, mirrored on two disks. This is the split joint and the replication joint at once.', on:['e1a','e1b'], a:[['N1.bp','e1a','o','o'],['N1.bp','e1b','o','o']]},
+        {d:'The changed block stays in node 1’s cache. Later, node 1 writes it to the extent that holds it, extent 2, again on two disks. No other node’s cache needs the disk to see the change: Cache Fusion ships it to them.', on:['e2a','e2b'], sub:{'N1.bp':'and log'}, a:[['N1.bp','e2a','o','o'],['N1.bp','e2b','o','o']]}
+      ],
+      read: [
+        {d:'The app sends SELECT … WHERE id = ‘k’ to node 3. Node 3 has no usable copy of the block, so it asks the block’s lock master, node 2.', on:['N3.sql','N2.lk'], a:[['app','N3.sql','f'],['N3.bp','N2.lk','f','f']]},
+        {d:'Node 1 holds the current copy. The lock master has it ship node 3 a copy as of node 3’s snapshot, its read SCN.', on:['N1.bp','N3.bp'], a:[['N2.lk','N1.bp','f','f'],['N1.bp','N3.bp','f','h']]},
+        {d:'The read reached the lock master, but only to find a copy of the block. It takes no row lock, so no writer learns that it read k. That is why Oracle’s SERIALIZABLE is snapshot isolation.', on:['N3.bp'], a:[],
+          links:[['What skipping the decider costs', '#snapshot-isolation-no']]}
+      ]
+    },
+    {
+      group: 'Single-decider', name: 'Postgres + replicas', cols: 3,
+      sum: ['single-decider: the primary, the one writer.',
+            'nowhere.',
+            'below the buffer pool and log: the WAL of page changes.',
+            'inside the primary, at no joint.',
+            'by where the commit record lands in the WAL, after it validates.'],
+      boxes: [['app','Application',0,0,3]]
+        .concat(stack('P',0,'primary',STD), stack('A',1,'replica',STD), stack('B',2,'replica',STD)),
+      v: ['P.am'],
+      cuts: [{k:'o', after:3, label:'WAL: page changes'}],
+      write: [
+        {d:'The app sends an UPDATE to the primary. Only the primary takes writes; the replicas reject them.', on:['P.sql'], a:[['app','P.sql','f']]},
+        {d:'The primary takes row locks and runs the update. Conflicts are checked here, inside the one writer. The access methods change heap and index pages in its buffer pool.', on:['P.sql','P.am','P.bp'], a:[['P.sql','P.am','f'],['P.am','P.bp','f']]},
+        {d:'At commit, the primary flushes the WAL to its own disk. Where the commit record lands in the WAL fixes its order. The write is now durable on this node. Dirty pages go to disk later.', on:['P.disk'], a:[['P.bp','P.disk','f']]},
+        {d:'The WAL streams to each replica. This is the replication joint: a physical log of page changes, leaving below the buffer pool and log.', on:['A.disk','B.disk'], a:[['P.bp','A.disk','o','o'],['P.bp','B.disk','o','o']]},
+        {d:'Each replica replays the WAL into its own pages. By default the primary commits without waiting for them. With synchronous replication, it waits until a replica confirms it has the WAL.', on:['A.disk','B.disk'], a:[]}
+      ],
+      read: [
+        {d:'The app sends a SELECT to replica 2, which runs it through its own SQL engine, access methods, and buffer pool.', on:['B.sql','B.am','B.bp'], a:[['app','B.sql','f'],['B.sql','B.am','f'],['B.am','B.bp','f']]},
+        {d:'The read never reaches the primary, the decider, so no writer learns it happened. The replica answers from whatever WAL it has replayed so far, so the answer may be stale.', on:['B.bp'], a:[],
+          links:[['How stale may a read be?', '#any-prefix'], ['Reading your own writes', '#your-own-order']]}
+      ]
+    },
+    {
+      group: 'Single-decider', name: 'Aurora', cols: 2,
+      sum: ['single-decider: the writer.',
+            'below the buffer pool and log: storage splits the volume into 10 GB segments, by page.',
+            'at the same joint: each segment keeps six copies across three zones, and a write needs four.',
+            'inside the writer, at no joint.',
+            'the writer assigns every LSN, after it validates.'],
+      boxes: [['app','Application',0,0,2]]
+        .concat(stack('W',0,'writer',STD.slice(0,3)), stack('R',1,'read replica',STD.slice(0,3)), segment(1), segment(2)),
+      v: ['W.am'],
+      cuts: [{k:'b', after:3, label:'redo down, pages up', off:-3}, {k:'o', after:3, label:'redo, 4 of 6 copies', off:3}],
+      write: [
+        {d:'The app sends an UPDATE to the writer. Read replicas don’t take writes.', on:['W.sql'], a:[['app','W.sql','f']]},
+        {d:'The writer takes row locks and runs the update. Conflicts are checked here, inside the one writer. Pages change in its buffer pool.', on:['W.sql','W.am','W.bp'], a:[['W.sql','W.am','f'],['W.am','W.bp','f']]},
+        {d:'The writer gives the change an LSN and sends its redo record, never a page, to the segment that holds the page: segment 1. That is the split joint. Each segment keeps two copies in each of three zones: that is the replication joint.', on:['s1a','s1b','s1c'], a:[['W.bp','s1a','o','o'],['W.bp','s1b','o','o'],['W.bp','s1c','o','o']]},
+        {d:'The commit is durable once four of the six copies acknowledge. Storage builds new page versions from the redo on its own, so the writer never writes a page. Segment 2 never hears about this write.', on:['s1a','s1b','s1c'], a:[]},
+        {d:'The writer also streams redo to each read replica, which applies it to pages already in its cache and drops the rest. This keeps the cache fresh. It is not a copy of the data.', on:['R.bp'], a:[['W.bp','R.bp','f']]}
+      ],
+      read: [
+        {d:'The app sends a SELECT to the read replica. On a cache hit, it answers from its buffer pool.', on:['R.sql','R.am','R.bp'], a:[['app','R.sql','f'],['R.sql','R.am','f'],['R.am','R.bp','f']]},
+        {d:'On a miss, it asks storage, across the split joint, for the page as of the LSN it has applied. Only the segment that holds the page answers: here, segment 2.', on:['s2b'], a:[['R.bp','s2b','b','b']]},
+        {d:'The read never reaches the writer, the decider, so no writer learns it happened. The replica trails the writer by whatever redo is still in flight.', on:['R.bp'], a:[],
+          links:[['How stale may a read be?', '#any-prefix']]}
+      ]
+    },
+    {
+      group: 'No-decider', name: 'Cassandra', cols: 4,
+      sum: ['no-decider: replicas accept every write, and the higher timestamp wins when copies meet.',
+            'below CQL: each partition key hashes to a range of the token ring.',
+            'at the same joint: the coordinator sends each write to every replica of its key.',
+            'nowhere: no node checks one write against another.',
+            'no agreed order: each write carries a timestamp, and the latest one wins.'],
+      boxes: [['app','Application',0,0,4]]
+        .concat(cassNode(1,'replica of k'), cassNode(2,'replica of k'), cassNode(3,'other keys'), cassNode(4,'replica of k')),
+      v: [],
+      cuts: [{k:'b', after:1, label:'reads and writes, by partition key', off:-3}, {k:'o', after:1, label:'each write, to every replica', off:3}],
+      write: [
+        {d:'The app sends an UPDATE for key k to any node, here node 3, which coordinates this request. The write carries a timestamp, from the client or from node 3’s clock.', on:['N3.cql'], a:[['app','N3.cql','f']]},
+        {d:'Node 3 hashes k’s partition key to find its replicas: nodes 1, 2, and 4. It sends the write to all three at once. One message crosses the split joint and the replication joint together.', on:['N1.kv','N2.kv'], sub:{'N4.kv':'down'}, a:[['N3.cql','N1.kv','o','o'],['N3.cql','N2.kv','o','o'],['N3.cql','N4.kv','o','o']]},
+        {d:'Nodes 1 and 2 append the write to their commit logs and memtables, and acknowledge. Node 4 is down. At QUORUM, two of three is enough, so node 3 replies to the app. Nobody checked the write against any other: there is no V anywhere.', on:['N1.mem','N2.mem','N3.cql'], a:[['N1.kv','N1.mem','f'],['N2.kv','N2.mem','f']]},
+        {d:'If another client wrote k at the same time, the replicas keep both writes, and the higher timestamp wins when they meet: last write wins. That is safe only for writes that may overwrite each other. An update that read k first can be lost, and a uniqueness check can pass twice.', on:['N1.kv','N2.kv'], a:[]},
+        {d:'When node 4 comes back, node 3 hands it the write it missed, from a hint it kept. Replicas also compare their data on reads and during repair. No replica replays a leader’s log, because there is no leader.', on:['N4.kv'], sub:{'N4.kv':'replica of k'}, a:[['N3.cql','N4.kv','o','o']]}
+      ],
+      read: [
+        {d:'The app reads k at QUORUM from node 3. Node 3 asks two replicas, nodes 1 and 2, across the split joint.', on:['N1.kv','N2.kv'], a:[['app','N3.cql','f'],['N3.cql','N1.kv','b','b'],['N3.cql','N2.kv','b','b']]},
+        {d:'If the answers differ, node 3 returns the one with the higher timestamp, and writes it back to the replica that was behind. There is no decider for the read to reach: no node orders it against writes.', on:['N3.cql'], a:[],
+          links:[['Quorum reads and the write-back', '#linearizable-reads-off-the-leader']]}
       ]
     }
   ];
+  var SUM = ['Who decides', 'Splits', 'Replicates', 'Validates', 'Orders'];
 
   var $ = function(id){ return document.getElementById(id); };
   var fig = $('dbt-fig'), desc = $('dbt-desc'), sum = $('dbt-sum'), count = $('dbt-count');
@@ -270,6 +391,13 @@
     var t = el('text', {x:x, y:y, 'class':cls, 'text-anchor':anchor || 'middle'}, parent);
     t.textContent = s;
     return t;
+  }
+  function html(tag, cls, text, parent){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
   }
 
   function cutY(p, c){
@@ -294,6 +422,11 @@
 
   function path(a){
     var f = geo.boxes[a[0]], t = geo.boxes[a[1]], bus = a[3];
+    if (bus === 'h'){
+      // A second lane above the first, so two legs along the same row never overlap.
+      var hy = t.y - 24;
+      return 'M' + center(f)[0] + ' ' + f.y + 'V' + hy + 'H' + center(t)[0] + 'V' + (t.y - 2);
+    }
     if (bus){
       // Drop through the cut lines, then run sideways just above the target, so the arrow
       // visibly crosses the cut and its horizontal leg never hides behind a line or a box.
@@ -308,14 +441,28 @@
 
   function steps(){ return PRESETS[cur][kind]; }
 
+  function describe(p, S){
+    desc.textContent = '';
+    if (step === 0){
+      desc.textContent = 'Press >, or the right arrow key, to follow ' + (kind === 'write' ? 'a read-write' : 'a read-only') + ' transaction through ' + p.name + '.';
+      return;
+    }
+    var s = S[step - 1];
+    desc.appendChild(document.createTextNode(s.d));
+    (s.links || []).forEach(function(l){
+      desc.appendChild(document.createTextNode(' '));
+      var a = html('a', '', l[0] + ' →', desc);
+      a.href = READS + l[1];
+    });
+  }
+
   function render(){
     var p = PRESETS[cur], S = steps();
     geo = layout(p);
     count.textContent = 'Step ' + step + ' of ' + S.length;
-    sum.textContent = p.sum;
-    desc.textContent = step === 0
-      ? 'Press >, or the right arrow key, to follow ' + (kind === 'write' ? 'a read-write' : 'a read-only') + ' transaction through ' + p.name + '.'
-      : S[step - 1].d;
+    sum.textContent = '';
+    p.sum.forEach(function(s, i){ html('dt', '', SUM[i], sum); html('dd', '', s, sum); });
+    describe(p, S);
     prev.disabled = step === 0;
     next.disabled = step === S.length;
 
@@ -323,7 +470,8 @@
     for (var i = 0; i < step; i++) for (var k in (S[i].sub || {})) subs[k] = S[i].sub[k];
 
     fig.textContent = '';
-    var svg = el('svg', {viewBox:'0 0 ' + W + ' ' + geo.h, role:'img', 'aria-label':p.name + ': ' + p.sum}, fig);
+    var label = p.name + '. ' + p.sum.map(function(s, i){ return SUM[i] + ': ' + s; }).join(' ');
+    var svg = el('svg', {viewBox:'0 0 ' + W + ' ' + geo.h, role:'img', 'aria-label':label}, fig);
     var defs = el('defs', {}, svg);
     ['f','b','o'].forEach(function(c){
       var m = el('marker', {id:'dbt-m-' + c, viewBox:'0 0 10 10', refX:8, refY:5, markerWidth:6, markerHeight:6, orient:'auto-start-reverse'}, defs);
@@ -344,6 +492,13 @@
       if (sub) txt(svg, b.x + b.w / 2, b.y + 28, sub, 'dbt-sub');
     });
 
+    // The V tag sits on the box's top edge, so it never covers the box's label.
+    p.v.forEach(function(id){
+      var b = geo.boxes[id], x = b.x + b.w - 20, y = b.y - 10;
+      el('rect', {x:x, y:y, width:16, height:11, rx:3, 'class':'dbt-vbox'}, svg);
+      txt(svg, x + 8, y + 8.5, 'V', 'dbt-vtxt');
+    });
+
     for (var j = 0; j < step; j++){
       S[j].a.forEach(function(a){
         el('path', {d:path(a), 'class':'dbt-ar ' + a[2] + (j < step - 1 ? ' old' : ''),
@@ -352,22 +507,27 @@
     }
   }
 
-  function buttons(container, items, isOn, onClick){
-    container.textContent = '';
-    items.forEach(function(it, n){
-      var b = document.createElement('button');
-      b.className = 'dbt-btn';
-      b.textContent = it;
-      b.setAttribute('aria-pressed', isOn(n) ? 'true' : 'false');
-      b.onclick = function(){ onClick(n); };
-      container.appendChild(b);
-    });
+  function button(label, pressed, onClick, parent){
+    var b = html('button', 'dbt-btn', label, parent);
+    b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    b.onclick = onClick;
   }
   function controls(){
-    buttons($('dbt-presets'), PRESETS.map(function(p){ return p.name; }), function(n){ return n === cur; },
-      function(n){ cur = n; step = 0; controls(); });
-    buttons($('dbt-kinds'), ['Read-write tx', 'Read-only tx'], function(n){ return (n === 0) === (kind === 'write'); },
-      function(n){ kind = n === 0 ? 'write' : 'read'; step = 0; controls(); });
+    var bar = $('dbt-presets'), groups = {};
+    bar.textContent = '';
+    PRESETS.forEach(function(p, n){
+      if (!groups[p.group]){
+        groups[p.group] = html('span', 'dbt-group', '', bar);
+        groups[p.group].setAttribute('role', 'group');
+        groups[p.group].setAttribute('aria-label', p.group);
+        html('span', 'dbt-glbl', p.group + ':', groups[p.group]);
+      }
+      button(p.name, n === cur, function(){ cur = n; step = 0; controls(); }, groups[p.group]);
+    });
+    var kinds = $('dbt-kinds');
+    kinds.textContent = '';
+    button('Read-write tx', kind === 'write', function(){ kind = 'write'; step = 0; controls(); }, kinds);
+    button('Read-only tx', kind === 'read', function(){ kind = 'read'; step = 0; controls(); }, kinds);
     render();
   }
 

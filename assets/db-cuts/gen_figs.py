@@ -47,9 +47,9 @@ def joints_map():
     layers = [("Application", False), ("SQL", False), ("Access methods", False),
               ("Buffer pool + log", False), ("Disk", True)]
     joints = [
-        ("Shared nothing", "Vitess/Citus, Calvin", "Command log", "Calvin, NAM-DB"),
+        ("Shared nothing", "Vitess/Citus, Calvin", "Command log", "Calvin, VoltDB"),
         ("Shared key-value store", "CockroachDB/Spanner, DSQL", "Logical log", "Vitess, CockroachDB/Spanner, DSQL"),
-        ("Shared buffer pool", "FaRM, NAM-DB", "Object log", "FaRM"),
+        ("Shared buffer pool", "FaRM, FORD", "Object log", "FaRM, FORD"),
         ("Shared disk", "Oracle RAC, Aurora", "Physical log or blocks", "Citus, Oracle RAC, Aurora"),
     ]
     x0, x1, top, rh, bh = 255, 505, 44, 66, 32
@@ -244,7 +244,7 @@ def split_families():
         ("Shared memory", None, "Postgres, MySQL", "Owner-decider", "Separate-decider"),
         ("Shared nothing", "SQL", "SQL queries", "Vitess, Citus", "Calvin"),
         ("Shared key-value store", "Access methods", "key-value reads, writes", "CockroachDB, Spanner", "DSQL, FoundationDB"),
-        ("Shared buffer pool", "Buffer pool + log", "remote memory reads", "FaRM", "NAM-DB"),
+        ("Shared buffer pool", "Buffer pool + log", "remote memory reads", "FaRM", "FORD"),
         ("Shared disk", "Disk", "pages and log records", "Aurora Multi-Master", "Oracle RAC"),
     ]
     svg = Svg(760, 494, "Five columns, one per family, each a stack of SQL, access methods, buffer pool and log, "
@@ -257,7 +257,7 @@ def split_families():
               "Shared disk splits below the buffer pool and log, and pages and log records cross. The lower the "
               "split joint, the more layers each node runs over the whole database. Two rows below name each family's "
               "designs by who decides. Owner-decider: Vitess and Citus, CockroachDB and Spanner, FaRM, and Aurora "
-              "Multi-Master. Separate-decider: Calvin, DSQL and FoundationDB, NAM-DB, and Oracle RAC.")
+              "Multi-Master. Separate-decider: Calvin, DSQL and FoundationDB, FORD, and Oracle RAC.")
     svg.add(f'<defs><marker id="ar-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" '
             f'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{BLUE}"/></marker></defs>')
     svg.header("Where the data divides into slices",
@@ -440,7 +440,7 @@ def decision_tree():
 
 
 # Places a step can happen, top to bottom; a design's markers sit on these tracks.
-PLACES = ["in a node", "above SQL", "below SQL", "below access methods", "below the buffer pool"]
+PLACES = ["in a node", "above SQL", "below SQL", "below access methods", "below buffer pool + log"]
 N, TOP, SQL, AM, BP = range(5)
 EXEC_FILL = "#e6f0e1"
 PURPLE = "#7b4fc9"
@@ -491,12 +491,6 @@ def space_time_grid(rows, n_cols, aria, title):
         svg.add('<g>')
         svg.text(x + 2, y + 13, name, 11, 600, anchor="start")
         gy = y + title_h
-        if steps is None:
-            svg.rect(x, gy, pw, gh, STORE, None, 4)
-            svg.text(x + pw / 2, gy + gh / 2 - 2, "no replicas: a log", 10.5, fill=DIM)
-            svg.text(x + pw / 2, gy + gh / 2 + 12, "for recovery only", 10.5, fill=DIM)
-            svg.add("</g>")
-            return
         svg.rect(x, gy, pw, gh, WHITE, LINE, 4)
         if span:
             first, last = span
@@ -580,23 +574,24 @@ def space_time():
          ("Cassandra, Riak", [("S", SQL, 1), ("R", SQL, 2)], (0, 0))),
         ("Shared buffer pool",
          ("FaRM", [("S", AM, 1), ("V", AM, 2), ("R", AM, 3)], (0, 0), 2.5),
-         ("NAM-DB", None, None), None, None),
+         ("FORD", [("S", AM, 1), ("V", AM, 2), ("R", AM, 3)], (0, 1), 2.5), None, None),
         ("Shared disk",
          ("Aurora Multi-Master", [("S", BP, 1), ("V", BP, 2), ("R", BP, 3)], (0, 3), 2.5),
-         ("Oracle RAC", [("V", AM, 1), ("S", BP, 2), ("R", BP, 3)], (0, 1), 1.5),
+         ("Oracle RAC, PolarDB-MP", [("V", AM, 1), ("S", BP, 2), ("R", BP, 3)], (0, 1), 1.5),
          ("Aurora, Neon", [("V", N, 1), ("S", BP, 2), ("R", BP, 3)], (0, 3), 1.5), None),
     ]
     return space_time_grid(
         rows, 4,
         "Every design placed in space and time. Each panel is one design, in four columns by who decides: "
         "owner-decider, separate-decider, single-decider, and no-decider. Its rows are places: in a node, above "
-        "SQL, below SQL, below the access methods, below the buffer pool. Its columns are four steps in sequence. "
+        "SQL, below SQL, below the access methods, below the buffer pool and log. Its columns are four steps in sequence. "
         "S is the split joint, V the validation joint, R the replication joint, and a green band marks when the "
         "transaction executes, which has no fixed place. A purple strip marks when the commit version is fixed, "
         "which has no fixed place either. Owner-deciders split first, then validate and replicate; they fix the "
         "version after they validate, and in CockroachDB and Spanner validation first narrows it. "
         "Separate-deciders decide first: Calvin orders before it executes, then validates as it runs; DSQL "
-        "orders after it executes, then validates; Oracle RAC validates while it runs, then orders. "
+        "orders after it executes, then validates; FORD splits as it runs, then validates, orders, and replicates, as "
+        "FaRM does; Oracle RAC and PolarDB-MP validate while they run, then order. "
         "Single-deciders validate in the one writer while it executes, then order. No-deciders never validate "
         "or order: Cassandra and "
         "Riak split and replicate below their query language, and cr-sqlite replicates with no split. Below "
