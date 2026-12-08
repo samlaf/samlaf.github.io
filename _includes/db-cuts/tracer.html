@@ -441,12 +441,9 @@
 
   function steps(){ return PRESETS[cur][kind]; }
 
-  function describe(p, S){
+  function describe(S){
     desc.textContent = '';
-    if (step === 0){
-      desc.textContent = 'Press >, or the right arrow key, to follow ' + (kind === 'write' ? 'a read-write' : 'a read-only') + ' transaction through ' + p.name + '.';
-      return;
-    }
+    if (step === 0) return;
     var s = S[step - 1];
     desc.appendChild(document.createTextNode(s.d));
     (s.links || []).forEach(function(l){
@@ -462,7 +459,7 @@
     count.textContent = 'Step ' + step + ' of ' + S.length;
     sum.textContent = '';
     p.sum.forEach(function(s, i){ html('dt', '', SUM[i], sum); html('dd', '', s, sum); });
-    describe(p, S);
+    describe(S);
     prev.disabled = step === 0;
     next.disabled = step === S.length;
 

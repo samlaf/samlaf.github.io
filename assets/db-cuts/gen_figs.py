@@ -445,14 +445,14 @@ N, TOP, SQL, AM, BP = range(5)
 EXEC_FILL = "#e6f0e1"
 PURPLE = "#7b4fc9"
 # Column heads: who decides.
-DECIDERS = [("Owner-decider", "the data owners decide"), ("Separate-decider", "other nodes decide"),
-            ("Single-decider", "the one writer decides"), ("No-decider", "replicas merge later")]
+DECIDERS = [("No-decider", "replicas merge later"), ("Single-decider", "the one writer decides"),
+            ("Owner-decider", "the data owners decide"), ("Separate-decider", "other nodes decide")]
 
 
 def space_time_grid(rows, n_cols, aria, title):
     """Draw one small grid per design, one row per family and one column per decider.
 
-    Each row is (family, owner-decider, separate-decider, single-decider, no-decider), with None for an
+    Each row is (family, no-decider, single-decider, owner-decider, separate-decider), with None for an
     empty cell.
     Each design is (name, steps, execute span, order). A step is (kind, place, column), plus True when
     it is only an alternative. Kinds: S split, V validate, R replicate. The execute span, when given, is
@@ -465,12 +465,11 @@ def space_time_grid(rows, n_cols, aria, title):
     cw = pw / n_cols
     cols = [128 + k * (pw + gap) for k in range(len(DECIDERS))]
     row_h = head_h + title_h + gh + 16
-    lg = 81  # top of the legend
-    hy = lg + 128  # top of the column heads
+    lg = 64  # top of the legend
+    hy = lg + 144  # top of the column heads
     y0 = hy + 42
     svg = Svg(760, y0 + row_h * len(rows) + 10, aria)
-    svg.header(title, ["Rows: where each step happens. Columns: in what order. Lines join the steps in sequence.",
-                       "Purple shading: validation narrows the commit version before ordering fixes it."])
+    svg.header(title, ["Rows: where each step happens. Columns: in what order. Lines join the steps in sequence."])
     fills = {"S": BLUE, "R": ORANGE}
 
     def marker(cx, cy, kind, hollow):
@@ -517,20 +516,25 @@ def space_time_grid(rows, n_cols, aria, title):
             marker(*pos(pl, i), kind, bool(alt))
         svg.add("</g>")
 
-    def legend_item(x, y, draw, name, desc):
+    def legend_item(x, y, draw, name, *desc):
         draw(x + 10, y + 6)
         svg.text(x + 28, y + 10, name, 11, 600, anchor="start")
-        svg.text(x + 28, y + 24, desc, 10.5, fill=DIM, anchor="start")
+        for i, d in enumerate(desc):
+            svg.text(x + 28, y + 24 + 14 * i, d, 10.5, fill=DIM, anchor="start")
 
     def swatch(cx, cy):
         svg.rect(cx - 10, cy - 7, 20, 14, EXEC_FILL, None, 3)
 
-    svg.rect(20, lg, 720, 100, WHITE, STORE, 6)
+    def ordering(cx, cy):
+        svg.rect(cx - 10, cy - 7, 10, 14, PURPLE, None, 0, ' fill-opacity="0.16"')
+        strip(cx, cy - 7, 14)
+
+    svg.rect(20, lg, 720, 116, WHITE, STORE, 6)
     items = [
         [(lambda x, y: marker(x, y, "S", False), "Split joint", "requests reach the owner of each slice"),
          (lambda x, y: marker(x, y, "V", False), "Validation joint, or in a node", "conflicts are checked"),
          (lambda x, y: marker(x, y, "R", False), "Replication joint", "copies leave for the replicas")],
-        [(lambda x, y: strip(x, y - 7, 14), "Ordering", "the commit version is fixed"),
+        [(ordering, "Ordering", "the commit version is fixed;", "shading: validation narrows it first"),
          (swatch, "Execution", "the transaction runs: no fixed place"),
          (lambda x, y: marker(x, y, "R", True), "Alternative", "Postgres's WAL, not MySQL's binlog")],
     ]
@@ -562,40 +566,41 @@ def space_time():
     # lock-based designs, after it for commit-time checks. Lock-based designs fix the commit version
     # once their locks are held; DSQL, FoundationDB, and Calvin fix it before they validate.
     rows = [
-        ("Shared memory, no split", None, None,
+        ("Shared memory, no split",
+         ("cr-sqlite", [("R", SQL, 1)], (0, 0)),
          ("Read replicas", [("V", N, 1), ("R", SQL, 2), ("R", BP, 2, True)], (0, 1), 1.5),
-         ("cr-sqlite", [("R", SQL, 1)], (0, 0))),
-        ("Shared nothing",
+         None, None),
+        ("Shared nothing", None, None,
          ("Vitess, Citus", [("S", TOP, 0), ("V", TOP, 2), ("R", SQL, 3), ("R", BP, 3, True)], (1, 2), 2.5),
-         ("Calvin", [("R", TOP, 1), ("S", TOP, 2), ("V", TOP, 3)], (3, 3), 0), None, None),
+         ("Calvin", [("R", TOP, 1), ("S", TOP, 2), ("V", TOP, 3)], (3, 3), 0)),
         ("Shared key-value store",
+         ("Cassandra, Riak", [("S", SQL, 1), ("R", SQL, 2)], (0, 0)), None,
          ("CockroachDB, Spanner", [("S", SQL, 1), ("V", SQL, 2), ("R", SQL, 3)], (0, 3), (2, 2.5)),
-         ("DSQL, FoundationDB", [("V", SQL, 1), ("R", SQL, 2), ("S", SQL, 3)], (0, 0), 0.5), None,
-         ("Cassandra, Riak", [("S", SQL, 1), ("R", SQL, 2)], (0, 0))),
-        ("Shared buffer pool",
+         ("DSQL, FoundationDB", [("V", SQL, 1), ("R", SQL, 2), ("S", SQL, 3)], (0, 0), 0.5)),
+        ("Shared buffer pool", None, None,
          ("FaRM", [("S", AM, 1), ("V", AM, 2), ("R", AM, 3)], (0, 0), 2.5),
-         ("FORD", [("S", AM, 1), ("V", AM, 2), ("R", AM, 3)], (0, 1), 2.5), None, None),
-        ("Shared disk",
+         ("FORD", [("S", AM, 1), ("V", AM, 2), ("R", AM, 3)], (0, 1), 2.5)),
+        ("Shared disk", None,
+         ("Aurora, Neon", [("V", N, 1), ("S", BP, 2), ("R", BP, 3)], (0, 3), 1.5),
          ("Aurora Multi-Master", [("S", BP, 1), ("V", BP, 2), ("R", BP, 3)], (0, 3), 2.5),
-         ("Oracle RAC, PolarDB-MP", [("V", AM, 1), ("S", BP, 2), ("R", BP, 3)], (0, 1), 1.5),
-         ("Aurora, Neon", [("V", N, 1), ("S", BP, 2), ("R", BP, 3)], (0, 3), 1.5), None),
+         ("Oracle RAC, PolarDB-MP", [("V", AM, 1), ("S", BP, 2), ("R", BP, 3)], (0, 1), 1.5)),
     ]
     return space_time_grid(
         rows, 4,
         "Every design placed in space and time. Each panel is one design, in four columns by who decides: "
-        "owner-decider, separate-decider, single-decider, and no-decider. Its rows are places: in a node, above "
+        "no-decider, single-decider, owner-decider, and separate-decider. Its rows are places: in a node, above "
         "SQL, below SQL, below the access methods, below the buffer pool and log. Its columns are four steps in sequence. "
         "S is the split joint, V the validation joint, R the replication joint, and a green band marks when the "
         "transaction executes, which has no fixed place. A purple strip marks when the commit version is fixed, "
-        "which has no fixed place either. Owner-deciders split first, then validate and replicate; they fix the "
+        "which has no fixed place either. No-deciders never validate or order: Cassandra and Riak split and "
+        "replicate below their query language, and cr-sqlite replicates with no split. Below the key-value "
+        "store, the no-decider column is empty. "
+        "Single-deciders validate in the one writer while it executes, then order. "
+        "Owner-deciders split first, then validate and replicate; they fix the "
         "version after they validate, and in CockroachDB and Spanner validation first narrows it. "
         "Separate-deciders decide first: Calvin orders before it executes, then validates as it runs; DSQL "
         "orders after it executes, then validates; FORD splits as it runs, then validates, orders, and replicates, as "
-        "FaRM does; Oracle RAC and PolarDB-MP validate while they run, then order. "
-        "Single-deciders validate in the one writer while it executes, then order. No-deciders never validate "
-        "or order: Cassandra and "
-        "Riak split and replicate below their query language, and cr-sqlite replicates with no split. Below "
-        "the key-value store, the no-decider column is empty.",
+        "FaRM does; Oracle RAC and PolarDB-MP validate while they run, then order.",
         "Every design in space and time")
 
 
