@@ -1,22 +1,9 @@
 ---
 title:  "Networking is IPC"
-series: "Networking, Part 1"
-series_url: "/programming/networking-series-intro.html"
+series: networking
 category: programming
 date: 2026-10-02
 ---
-
-> This is Part 1 of a nine-part [series on networking](/programming/networking-series-intro.html).
->
-> 1. **Networking is IPC** — one table of every way two parties exchange messages, and the same functions repeating at every boundary.
-> 2. **[Naming and binding](/programming/naming-and-binding.html)** — Saltzer's four levels, why IP:port does two jobs, and six ways to carry out a binding.
-> 3. **[The Internet as DIFs](/programming/internet-as-difs.html)** — Saltzer's levels inside a RINA layer, a web service read rank by rank, and what overlays like Tailscale are missing.
-> 4. **[Future internets](/programming/future-internets.html)** — NDN, SCION and RINA each rewrite a different one of Saltzer's levels.
-> 5. **[Packets and circuits](/programming/packets-and-circuits.html)** — what circuit switching bundled, virtual circuits from X.25 to MPLS, and why Google put circuits back under its packet fabric.
-> 6. **[Interconnects are networks](/programming/interconnects-are-networks.html)** — PCIe is a packet network wearing a 1992 bus costume.
-> 7. **[Ring buffers](/programming/ring-buffers.html)** — shared memory plus a doorbell, compared on five axes.
-> 8. **A packet's path through Linux** *(not yet written)* — from the NIC's descriptor ring to `recv()`, and the ways around it.
-> 9. **[From IPC to RPC](/programming/ipc-to-rpc.html)** — what a request/reply protocol adds on top of a flow, and where RPC ends.
 
 Here is every way I could think of for two parties to exchange messages, from a function call to a message broker. Each row is one mechanism. Each column is one thing you might want from it. A green check means the mechanism provides it natively, amber means partly or conditionally, and a dash means it's absent and you build it yourself.
 
@@ -57,7 +44,7 @@ This is the end-to-end argument, read from below. Saltzer, Reed and Clark's [pap
 - **TCP has no framing.** So every protocol on top of it invents one: HTTP/1.1's `Content-Length` and chunked encoding, gRPC's length prefix, the length prefix in nearly every custom protocol.
 - **UDP has nothing but ports.** So QUIC rebuilds everything above it: reliability, multiplexing, flow control, session resume, crypto. Mosh does the same for a terminal, so that a session survives a laptop changing networks.
 - **virtio-serial has named ports and an ordered byte stream.** An RPC system on top of it, such as the Gondolin row at the bottom, adds a length prefix, message types, request IDs, multiplexing by ID, and a snapshot to resume from.
-- **Shared memory has nothing.** So every fast row is shared memory plus a protocol: a ring of descriptors, head and tail indices, and a doorbell. The rings get [their own article](/programming/ring-buffers.html).
+- **Shared memory has nothing.** So every fast row is shared memory plus a protocol: a ring of descriptors, head and tail indices, and a doorbell. The rings get {% include xref.html url="/programming/ring-buffers.html" text="their own article" %}.
 
 Read the bottom group again with this in mind. SSH, mosh, gRPC and Gondolin each fill the gaps of whatever they run on. "Inherits" in the first column means they took reliability from below; everything to its right they built themselves.
 
@@ -83,9 +70,9 @@ Most of the table's columns are on that list:
 | session resume | partly structural: flows aren't bound to addresses |
 | msg types, req/resp IDs | not a layer function: the application protocol's job |
 
-The last two rows are the honest part of the mapping. A RINA flow survives an address change, because connections are identified inside the layer and never by address; [Part 3](/programming/internet-as-difs.html) works through why. But resuming after the process at one end restarts is still the application's problem. And message types and request IDs belong above the layer entirely. RINA puts them in a single application protocol, CDAP, which [Part 9](/programming/ipc-to-rpc.html) returns to.
+The last two rows are the honest part of the mapping. A RINA flow survives an address change, because connections are identified inside the layer and never by address; {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %} works through why. But resuming after the process at one end restarts is still the application's problem. And message types and request IDs belong above the layer entirely. RINA puts them in a single application protocol, CDAP, which {% include xref.html url="/programming/ipc-to-rpc.html" text="Part 9" %} returns to.
 
-Multiplexing on that list means many flows sharing one flow below, told apart by an identifier. That is one way of sharing among many. [Multiplexing, from first principles](/programming/multiplexing.html) places it among the others, from TDM and OFDMA to MIMO.
+Multiplexing on that list means many flows sharing one flow below, told apart by an identifier. That is one way of sharing among many. {% include xref.html url="/programming/multiplexing.html" text="Multiplexing, from first principles" %} places it among the others, from TDM and OFDMA to MIMO.
 
 ### Layers differ by scope, not by function
 
@@ -93,7 +80,7 @@ In the OSI and TCP/IP models a layer is a unit of modularity: transport does rel
 
 That reading makes sense of the table's row groups. They are scopes: one address space, one kernel, one hypervisor, one network, one broker. Each group re-solves the same columns because each one is a new scope, with its own costs and its own trust.
 
-It also explains how many layers there should be: as many as there are scopes that need their own policies. The IRATI chapter puts it bluntly: "This is a network design question, not an architecture question." The Internet already stacks scopes this way, with VLANs, MPLS, VXLAN, VPNs and tunnels. It just builds each one from scratch with its own mechanisms. Above IP, overlays from HTTP proxies to Tailscale do the same, and [Part 3](/programming/internet-as-difs.html#upper-layers-but-no-common-one) looks at why each one builds only part of a layer. So does the rest of the table: virtio, Xen rings, VMBus and D-Bus each invented their own framing, IDs and flow control for a new scope.
+It also explains how many layers there should be: as many as there are scopes that need their own policies. The IRATI chapter puts it bluntly: "This is a network design question, not an architecture question." The Internet already stacks scopes this way, with VLANs, MPLS, VXLAN, VPNs and tunnels. It just builds each one from scratch with its own mechanisms. Above IP, overlays from HTTP proxies to Tailscale do the same, and {% include xref.html url="/programming/internet-as-difs.html#upper-layers-but-no-common-one" text="Part 3" %} looks at why each one builds only part of a layer. So does the rest of the table: virtio, Xen rings, VMBus and D-Bus each invented their own framing, IDs and flow control for a new scope.
 
 ### Mechanism is fixed, policy varies
 
@@ -106,7 +93,7 @@ They split RINA's error and flow control protocol in two:
 
 Whether a flow has a DTCP at all is a policy too. Without one, each PDU is sent once, at whatever rate the layer below allows. That is UDP. Add flow control and retransmission with cumulative acks and you have something TCP-shaped. Add flow control without retransmission, which the IRATI team used for their VM experiments, and you have something the Internet doesn't offer as a transport at all.
 
-Through this lens, a dash in the table is a null policy. A row is a choice of policies at one scope. A new protocol is usually a new combination of old mechanisms. [Part 5](/programming/packets-and-circuits.html#day-setup-and-reservation-are-policies) reads connection setup and bandwidth reservation the same way.
+Through this lens, a dash in the table is a null policy. A row is a choice of policies at one scope. A new protocol is usually a new combination of old mechanisms. {% include xref.html url="/programming/packets-and-circuits.html#day-setup-and-reservation-are-policies" text="Part 5" %} reads connection setup and bandwidth reservation the same way.
 
 The idea is older than RINA. The [x-Kernel](https://dl.acm.org/doi/10.1109/32.67579) (1991) built protocol stacks out of small protocol objects that could be stacked in any order. [Horus](https://dl.acm.org/doi/10.1145/227210.227229) (1996) did the same for group communication: it built a virtual synchrony stack out of microprotocols, each adding one property, such as ordering, membership or flow control.
 
@@ -121,9 +108,9 @@ Today a programmer makes that choice by hand, by picking a row. Same host: a Uni
 The table also shows where the uniform picture is cleaner on paper than in practice.
 
 - **Shared memory isn't a flow.** RINA's service is message passing. The fastest rows in the table, shared memory with a futex, io_uring's rings and RDMA's queue pairs, expose memory both sides can touch, and leave the protocol to the user. A DIF can be built on top of them, as IRATI's hypervisor shim is, but they aren't DIFs themselves.
-- **Trust shapes the design as much as scope.** A Xen ring is built for two guests that distrust each other. A virtqueue was built for a trusted hypervisor and is being hardened now that confidential VMs distrust it. io_uring trusts its consumer and distrusts its producer. Same mechanisms, but the trust model decides which ones get validated, copied or bounced. The [ring buffers article](/programming/ring-buffers.html) treats trust as its own axis.
-- **It is still mostly research.** RINA has prototypes, IRATI among them, and results like the ones above. Ouroboros, a design that grew out of the IRATI work, has another ([Part 3](/programming/internet-as-difs.html#ouroboros-a-descendant)). Neither has deployments at scale. The structural argument stands on its own. The performance claims are early.
-- **Not all traffic is a conversation.** The table's rows all connect two parties who want to talk. NDN starts from the opposite case: many receivers fetching the same named data, from whoever has a copy. [Part 4](/programming/future-internets.html#what-they-say-about-this-series) asks what that does to the thesis.
+- **Trust shapes the design as much as scope.** A Xen ring is built for two guests that distrust each other. A virtqueue was built for a trusted hypervisor and is being hardened now that confidential VMs distrust it. io_uring trusts its consumer and distrusts its producer. Same mechanisms, but the trust model decides which ones get validated, copied or bounced. The {% include xref.html url="/programming/ring-buffers.html" text="ring buffers article" %} treats trust as its own axis.
+- **It is still mostly research.** RINA has prototypes, IRATI among them, and results like the ones above. Ouroboros, a design that grew out of the IRATI work, has another ({% include xref.html url="/programming/internet-as-difs.html#ouroboros-a-descendant" text="Part 3" %}). Neither has deployments at scale. The structural argument stands on its own. The performance claims are early.
+- **Not all traffic is a conversation.** The table's rows all connect two parties who want to talk. NDN starts from the opposite case: many receivers fetching the same named data, from whoever has a copy. {% include xref.html url="/programming/future-internets.html#what-they-say-about-this-series" text="Part 4" %} asks what that does to the thesis.
 
 None of this weakens the main point of the table. The same few functions appear at every boundary, every layer leaves some of them to the layer above, and the layer above builds them with the same mechanisms again. The rest of the series follows that pattern down to the hardware, and up to RPC.
 

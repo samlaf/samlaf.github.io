@@ -6,7 +6,7 @@ date: 2026-11-30
 
 <!-- OUTLINE. Headings and notes only; prose to come. Working title. Notes come from the hackmd draft "Queueing Theory". -->
 
-> A companion to the [series on agreement](/programming/agreement-series-intro.html). Agreement asks which promises force machines to coordinate. This post asks what coordination costs, as load rises and as you add machines.
+> A companion to the {% include xref.html url="/programming/agreement-series-intro.html" text="series on agreement" %}. Agreement asks which promises force machines to coordinate. This post asks what coordination costs, as load rises and as you add machines.
 
 - [1. Bottleneck analysis](#1-bottleneck-analysis)
   - [The roofline: bottleneck analysis as a picture](#the-roofline-bottleneck-analysis-as-a-picture)
@@ -34,7 +34,7 @@ date: 2026-11-30
 - Throughput can never exceed what the busiest resource can serve: X ≤ 1 / D<sub>max</sub>, where D<sub>max</sub> is the largest service demand per request on any one resource.
 - So the ceiling in the hockey stick is the bottleneck's capacity. Find the resource with the biggest demand before modeling anything else.
 - Alone, it predicts a sharp corner: latency equals the bare service time all the way up to the ceiling, then is unbounded. Real curves bend well before the ceiling. [Section 3](#3-the-mm1-queue) explains why.
-- Distributed example: a Raft leader's outgoing link. Every write leaves the leader N − 1 times, so the leader's bandwidth caps throughput (see [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html#four-cells), footnote on topology).
+- Distributed example: a Raft leader's outgoing link. Every write leaves the leader N − 1 times, so the leader's bandwidth caps throughput (see {% include xref.html url="/programming/agreeing-while-machines-fail.html#four-cells" text="Agreeing while machines fail" %}, footnote on topology).
 
 ### The roofline: bottleneck analysis as a picture
 
@@ -86,7 +86,7 @@ date: 2026-11-30
 - With κ > 0, throughput peaks at N* = √((1 − σ) / κ) and falls after that. Adding nodes past N* makes the system slower.
 - Contention comes from many places ([talk][contention-talk]): too little parallelism (Amdahl), scheduling overhead (too many goroutines), not enough memory bandwidth, and lock contention.
 - Locks and shared cache lines land in different terms. A lock is one shared thing everyone queues for: σ. A shared cache line is a copy that every core must keep in agreement: κ. This is worth its own short paragraph.
-- Bridge to Agreement: the coordination ladder (none < overlap < agreement) says *which* promises need coordination. κ says what that coordination costs as N grows. [What makes a system distributed](/programming/multiprocessors-are-distributed-systems.html) already links the USL for coherence costs.
+- Bridge to Agreement: the coordination ladder (none < overlap < agreement) says *which* promises need coordination. κ says what that coordination costs as N grows. {% include xref.html url="/programming/multiprocessors-are-distributed-systems.html" text="What makes a system distributed" %} already links the USL for coherence costs.
 
 <!-- TODO: hackmd images, from the talk at https://youtu.be/cuieNj3NrZ8 :
   USL curve (t=781): https://hackmd.io/_uploads/rJDyenMAee.png
@@ -97,9 +97,9 @@ date: 2026-11-30
 
 One line each, linking to the post that owns the subject:
 
-- **Concurrency control.** The model is [worked through above](#networks-of-queues-concurrency-control-as-a-worked-example). Its conclusion, locking vs restarts, lives in [Versions and conflicts](/programming/versions-and-conflicts.html#how-does-the-engine-check).
-- **Consensus throughput.** The Pipes model ([Lewis-Pye, Nayak, and Shrestha][pipes], IEEE S&P 2026) is bottleneck analysis for SMR: it takes each processor's bandwidth and the transaction arrival rate as inputs, and derives each protocol's throughput bottleneck and latency. A single leader is the bottleneck that motivates [Many proposers](/blockchain/many-proposers.html).
-- **Replication topology.** Star, chain, and tree change who sends how much, so they move the bottleneck without changing the quorum ([Agreeing while machines fail](/programming/agreeing-while-machines-fail.html#four-cells), footnote on topology).
+- **Concurrency control.** The model is [worked through above](#networks-of-queues-concurrency-control-as-a-worked-example). Its conclusion, locking vs restarts, lives in {% include xref.html url="/programming/versions-and-conflicts.html#how-does-the-engine-check" text="Versions and conflicts" %}.
+- **Consensus throughput.** The Pipes model ([Lewis-Pye, Nayak, and Shrestha][pipes], IEEE S&P 2026) is bottleneck analysis for SMR: it takes each processor's bandwidth and the transaction arrival rate as inputs, and derives each protocol's throughput bottleneck and latency. A single leader is the bottleneck that motivates {% include xref.html url="/blockchain/many-proposers.html" text="Many proposers" %}.
+- **Replication topology.** Star, chain, and tree change who sends how much, so they move the bottleneck without changing the quorum ({% include xref.html url="/programming/agreeing-while-machines-fail.html#four-cells" text="Agreeing while machines fail" %}, footnote on topology).
 
 ## References <!-- omit in toc -->
 

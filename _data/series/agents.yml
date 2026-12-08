@@ -1,0 +1,20 @@
+title: "LLM agents"
+name: "series on LLM agents"
+show_series: false
+intro: /programming/agents-series-intro.html
+parts:
+  - title: "The harness landscape"
+    url: /programming/the-harness-landscape.html
+    summary: "*the loop*: what a harness is, how it grew from ReAct to Claude Code, and why the field split over who writes the control flow: the model (RLM, Prime Agent) or the harness author (Cordis, DeepSeek Harness)."
+  - title: "Harnesses as effect handlers"
+    url: /programming/harnesses-as-effect-handlers.html
+    summary: "*the effects*: algebraic effects as the theory under harness plugins, why a one-shot handler is a coroutine, and the three ways to fork an agent."
+  - title: "LLM sandboxing"
+    url: /programming/llm-sandbox.html
+    summary: "*the boundary*: a compute sandbox joined to a capability gateway, so that the gateway is both correct and unavoidable."
+  - title: "What agents change"
+    url: /programming/what-agents-change.html
+    summary: "*the authority*: four assumptions of ordinary sandboxing that agents break, and how to decide and delegate authority that changes while the agent runs."
+  - title: "Forking a checkpointable world"
+    url: /programming/forking-a-checkpointable-world.html
+    summary: "*the undo*: agent effects can't be undone, so forking needs world snapshots, a trace, and continuations you can save."

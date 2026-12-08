@@ -1,26 +1,13 @@
 ---
 title:  "Packets and circuits"
-series: "Networking, Part 5"
-series_url: "/programming/networking-series-intro.html"
+series: networking
 category: programming
 date: 2026-10-06
 ---
 
-> This is Part 5 of a nine-part [series on networking](/programming/networking-series-intro.html).
->
-> 1. **[Networking is IPC](/programming/networking-is-ipc.html)** — one table of every way two parties exchange messages, and the same functions repeating at every boundary.
-> 2. **[Naming and binding](/programming/naming-and-binding.html)** — Saltzer's four levels, why IP:port does two jobs, and six ways to carry out a binding.
-> 3. **[The Internet as DIFs](/programming/internet-as-difs.html)** — Saltzer's levels inside a RINA layer, a web service read rank by rank, and what overlays like Tailscale are missing.
-> 4. **[Future internets](/programming/future-internets.html)** — NDN, SCION and RINA each rewrite a different one of Saltzer's levels.
-> 5. **Packets and circuits** — what circuit switching bundled, virtual circuits from X.25 to MPLS, and why Google put circuits back under its packet fabric.
-> 6. **[Interconnects are networks](/programming/interconnects-are-networks.html)** — PCIe is a packet network wearing a 1992 bus costume.
-> 7. **[Ring buffers](/programming/ring-buffers.html)** — shared memory plus a doorbell, compared on five axes.
-> 8. **A packet's path through Linux** *(not yet written)* — from the NIC's descriptor ring to `recv()`, and the ways around it.
-> 9. **[From IPC to RPC](/programming/ipc-to-rpc.html)** — what a request/reply protocol adds on top of a flow, and where RPC ends.
+{% include xref.html url="/programming/future-internets.html" text="Part 4" %} opened with two internets that came before the Internet: X.25 and CYCLADES. X.25 set up a virtual circuit before it sent anything. CYCLADES sent datagrams and let the ends sort it out. That fight, circuits against packets, is usually told as settled: packets won, and the Internet is the proof.
 
-[Part 4](/programming/future-internets.html) opened with two internets that came before the Internet: X.25 and CYCLADES. X.25 set up a virtual circuit before it sent anything. CYCLADES sent datagrams and let the ends sort it out. That fight, circuits against packets, is usually told as settled: packets won, and the Internet is the proof.
-
-The rest of this series assumes it. But a provider backbone in [Part 3's rank table](/programming/internet-as-difs.html#a-web-service-rank-by-rank) runs MPLS, which is a virtual circuit. Google's datacenter fabric runs over optical circuit switches. The fight isn't settled, because "circuit switching" was never one choice. It was three choices sold together, and modern networks buy them separately.
+The rest of this series assumes it. But a provider backbone in {% include xref.html url="/programming/internet-as-difs.html#a-web-service-rank-by-rank" text="Part 3's rank table" %} runs MPLS, which is a virtual circuit. Google's datacenter fabric runs over optical circuit switches. The fight isn't settled, because "circuit switching" was never one choice. It was three choices sold together, and modern networks buy them separately.
 
 - [Three choices in one word](#three-choices-in-one-word)
   - [Where the forwarding state lives](#where-the-forwarding-state-lives)
@@ -49,11 +36,11 @@ The first split is the only one about mechanism: does the switch read the data, 
 Two points the tree makes easy to miss:
 
 - **A circuit can still be dynamic.** The telephone network set up a new circuit for every call and tore it down at the end. Google's optical switches, [below](#circuits-under-packets), rewire a datacenter as demand changes. What makes something a circuit is that, once connected, it carries traffic without inspecting it.
-- **"Sharing" means two different things.** Time-division and wavelength-division multiplexing (TDM, WDM) let many circuits share one fiber, but each circuit still owns its timeslot or wavelength. Statistical multiplexing is different: many flows share one capacity, and nobody owns any of it. When IP runs over an optical circuit, both happen at once. The circuit owns its wavelength, and the packets inside it share that wavelength statistically. That is packet switching on top of circuit switching. [Multiplexing, from first principles](/programming/multiplexing.html) sorts every way of sharing a channel, of which these are two.
+- **"Sharing" means two different things.** Time-division and wavelength-division multiplexing (TDM, WDM) let many circuits share one fiber, but each circuit still owns its timeslot or wavelength. Statistical multiplexing is different: many flows share one capacity, and nobody owns any of it. When IP runs over an optical circuit, both happen at once. The circuit owns its wavelength, and the packets inside it share that wavelength statistically. That is packet switching on top of circuit switching. {% include xref.html url="/programming/multiplexing.html" text="Multiplexing, from first principles" %} sorts every way of sharing a channel, of which these are two.
 
 ### Where the forwarding state lives
 
-The second choice, setting up a path first, is a binding in [Part 2](/programming/naming-and-binding.html)'s sense. It binds a destination to a path. The difference between the designs is when that binding happens, and where the switches keep it:
+The second choice, setting up a path first, is a binding in {% include xref.html url="/programming/naming-and-binding.html" text="Part 2" %}'s sense. It binds a destination to a path. The difference between the designs is when that binding happens, and where the switches keep it:
 
 | Design | When the path is bound | Forwarding state in each switch | What the packet carries |
 | --- | --- | --- | --- |
@@ -90,7 +77,7 @@ A virtual circuit keeps the setup and drops the dedicated path. The switches for
 
 The tree's two packet-side questions show up in how an LSP gets set up. LDP builds LSPs that simply follow the routing protocol's shortest paths, with nothing reserved: a virtual circuit without reservation. [RSVP-TE](https://www.rfc-editor.org/info/rfc3209/) signals an explicit path, and each router on it sets bandwidth aside: a virtual circuit with reservation. The datagram side has the same two leaves. Plain IP reserves nothing. [RSVP](https://www.rfc-editor.org/info/rfc2205/), the protocol RSVP-TE grew from, lets an IP flow reserve capacity at each router on its path, with no connection setup underneath. RSVP never spread across the public Internet. Coarse priority classes ([DiffServ](https://www.rfc-editor.org/info/rfc2475/)) did, because they need no state per flow.
 
-The newest step moves MPLS toward SCION. [Segment routing](https://www.rfc-editor.org/info/rfc8402/) writes the path into the packet as a stack of labels, one per segment, and each router pops its own. The core no longer keeps any state per LSP. That is [Part 4](/programming/future-internets.html#beacons-segments-and-paths)'s packet-carried forwarding state, inside one provider, without SCION's cryptography.
+The newest step moves MPLS toward SCION. [Segment routing](https://www.rfc-editor.org/info/rfc8402/) writes the path into the packet as a stack of labels, one per segment, and each router pops its own. The core no longer keeps any state per LSP. That is {% include xref.html url="/programming/future-internets.html#beacons-segments-and-paths" text="Part 4" %}'s packet-carried forwarding state, inside one provider, without SCION's cryptography.
 
 ## RFC 3439: are packets really simpler?
 
@@ -124,7 +111,7 @@ Section 3 of the same RFC lists what a layer does:
 - **connection setup**, a handshake with the peer;
 - **addressing and naming**.
 
-That is nearly the list of functions [Part 1](/programming/networking-is-ipc.html#one-facility-repeated) took from RINA. Bush and Meyer see the same thing Day sees: every layer does the same jobs again. The two draw opposite conclusions.
+That is nearly the list of functions {% include xref.html url="/programming/networking-is-ipc.html#one-facility-repeated" text="Part 1" %} took from RINA. Bush and Meyer see the same thing Day sees: every layer does the same jobs again. The two draw opposite conclusions.
 
 Bush and Meyer conclude that layers are expensive. Each one repeats work, hides information the others need, and adds its own failures. Their example is a *convergence layer*, which they call "Everything Over Some Layer": the idea that one technology, whether ATM, MPLS, DWDM or IP, should carry all others. IP over ATM shows the cost. A 40-byte TCP acknowledgment gains an 8-byte SNAP header and an 8-byte AAL5 trailer, which no longer fits in one 48-byte cell payload. So it takes two cells: 106 bytes on the wire to carry 40. On a DS3 line, the RFC adds it all up to a loss of about 31% of the line rate. Their advice is to separate concerns side by side, not stack them.
 
@@ -132,7 +119,7 @@ Day concludes that layers are fine, and that the waste comes from building each 
 
 ## Circuits under packets
 
-[Part 6](/programming/interconnects-are-networks.html#three-interconnect-models-why-networking-won) argues that shared buses are extinct, and that everything is now packets over two-party links. That is true of what the switches forward. It isn't always true of the links.
+{% include xref.html url="/programming/interconnects-are-networks.html#three-interconnect-models-why-networking-won" text="Part 6" %} argues that shared buses are extinct, and that everything is now packets over two-party links. That is true of what the switches forward. It isn't always true of the links.
 
 Google's datacenter network, Jupiter, used to be a Clos fabric: aggregation blocks of servers, joined through a layer of spine switches. [*Jupiter Evolving*](https://research.google/pubs/jupiter-evolving-transforming-googles-datacenter-network-via-optical-circuit-switches-and-software-defined-networking/) (SIGCOMM 2022) describes what replaced it. The spine is gone. The aggregation blocks connect to each other directly, through a layer of MEMS-based optical circuit switches (OCS). An OCS is a set of tiny mirrors that steer light from one fiber to another. It never converts light to electrical signals, and it never reads a packet. So, as RFC 3439 predicted, its cost doesn't grow with the line rate: the same switch carries whatever speed the optics at the two ends run.
 
@@ -142,15 +129,15 @@ Google's TPU v4 supercomputer uses the same idea one level down. [Its ISCA 2023 
 
 This is the decision tree's right-most leaf: a dynamic circuit. It works here because the demand between whole aggregation blocks changes slowly compared with packets, and because one operator owns both the circuits and the packets that ride them. RFC 3439's reading holds. Circuits win where traffic is aggregated and predictable, and packets win where it isn't. Google uses each where it fits.
 
-In [Part 3](/programming/internet-as-difs.html#a-web-service-rank-by-rank)'s rank table, the OCS sits below the datacenter fabric row. It is closer to the medium than to a layer. Day doesn't count the medium as a DIF, because it names and routes nothing. An OCS doesn't route anything either, packet by packet. But its management does rewire it, which makes it a medium that the layer above can reshape.
+In {% include xref.html url="/programming/internet-as-difs.html#a-web-service-rank-by-rank" text="Part 3" %}'s rank table, the OCS sits below the datacenter fabric row. It is closer to the medium than to a layer. Day doesn't count the medium as a DIF, because it names and routes nothing. An OCS doesn't route anything either, packet by packet. But its management does rewire it, which makes it a medium that the layer above can reshape.
 
 ## Day: setup and reservation are policies
 
 Day worked on ARPANET protocols from the 1970s and on the OSI reference model, so he saw the X.25 against CYCLADES fight up close. In *Patterns in Network Architecture*, he sides with neither camp. He reads connection-oriented and connectionless as two ends of one scale: how much state the protocol machines share, and how much they commit in advance. Connectionless isn't zero shared state. Every IP router shares routing state with its neighbors, and every host must enroll with an address before it sends. It is the minimum shared state. A circuit is the maximum.
 
-In RINA, where a flow sits on that scale is a policy. An application asks a DIF for a flow to a name and states the service it needs. The DIF's flow allocator chooses how to provide it. It can set up nothing and route every packet on its own, or reserve resources along a fixed path. One DIF can do both, for different flows. The Internet gets the same range by stacking separate technologies: best-effort IP on top, MPLS with RSVP-TE below, optical circuits below that. Each one has its own signaling, its own management and its own names. Day's complaint is the one [Part 3](/programming/internet-as-difs.html#upper-layers-but-no-common-one) made about overlays: the Internet already has the layers, but builds each one from scratch.
+In RINA, where a flow sits on that scale is a policy. An application asks a DIF for a flow to a name and states the service it needs. The DIF's flow allocator chooses how to provide it. It can set up nothing and route every packet on its own, or reserve resources along a fixed path. One DIF can do both, for different flows. The Internet gets the same range by stacking separate technologies: best-effort IP on top, MPLS with RSVP-TE below, optical circuits below that. Each one has its own signaling, its own management and its own names. Day's complaint is the one {% include xref.html url="/programming/internet-as-difs.html#upper-layers-but-no-common-one" text="Part 3" %} made about overlays: the Internet already has the layers, but builds each one from scratch.
 
-Read this way, the decision tree's packet side is [Part 1](/programming/networking-is-ipc.html#mechanism-is-fixed-policy-varies)'s "mechanism is fixed, policy varies" applied to switching. "Connection setup?" and "Reservation?" are switches a DIF can flip per flow, as DTCP's retransmission and flow control are. The tree's first split is different. A circuit switch doesn't delimit, relay or multiplex PDUs. It has no PDUs. No policy turns a packet switch into a circuit switch. That is the one place where packets and circuits really are different machines.
+Read this way, the decision tree's packet side is {% include xref.html url="/programming/networking-is-ipc.html#mechanism-is-fixed-policy-varies" text="Part 1" %}'s "mechanism is fixed, policy varies" applied to switching. "Connection setup?" and "Reservation?" are switches a DIF can flip per flow, as DTCP's retransmission and flow control are. The tree's first split is different. A circuit switch doesn't delimit, relay or multiplex PDUs. It has no PDUs. No policy turns a packet switch into a circuit switch. That is the one place where packets and circuits really are different machines.
 
 So the old dichotomy survives, but lower than its name suggests. It isn't about connections, or reservations, or fixed paths. Those are policies, and modern networks mix them freely. It is about whether anything along the path reads the data. Everything above that line is a choice of policy. Below it is the medium, which the layers above can rewire but never inspect.
 

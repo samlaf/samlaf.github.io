@@ -1,17 +1,9 @@
 ---
 title:  "How authority is enforced: reference monitors"
-series: "Authorization, Part 2"
-series_url: "/programming/authorization-series-intro.html"
+series: authorization
 category: programming
 date:   2026-09-02
 ---
-
-> This is Part 2 of a four-part [series on authorization](/programming/authorization-series-intro.html).
->
-> - **[Part 1: Authorization is a database problem](/programming/authorization-models.html)** — what every system computes, and who may change it.
-> - **Part 2: How authority is enforced** — what makes any of it binding.
-> - **[Part 3: Carriers](/programming/carriers.html)** — decisions that travel with the request.
-> - **[Part 4: Capabilities](/programming/capabilities.html)** — authority you hold, not authority you are.
 
 - [Theory](#theory)
   - [The reference monitor](#the-reference-monitor)
@@ -40,7 +32,7 @@ date:   2026-09-02
 - [Conclusion: what this does not solve](#conclusion-what-this-does-not-solve)
 - [References](#references)
 
-[Part 1](/programming/authorization-models.html) read the decision as a database: stored facts, rules that derive a view, and checks that query it. A database enforces its own answers. It never returns a row nobody selected. An authorization answer is about an effect somewhere else, such as a file opened or a packet sent, and nothing in the store makes it hold. This article is about what does.
+{% include xref.html url="/programming/authorization-models.html" text="Part 1" %} read the decision as a database: stored facts, rules that derive a view, and checks that query it. A database enforces its own answers. It never returns a row nobody selected. An authorization answer is about an effect somewhere else, such as a file opened or a packet sent, and nothing in the store makes it hold. This article is about what does.
 
 There are two ways. Something in the path of the effect applies the decision, or the path is not there at all.
 
@@ -69,11 +61,11 @@ XACML placed the split inside a larger system. This is how NIST draws it, in [SP
 
 ![PEP, PDP, PAP and PIP, with the policy repository, the attribute repository and environment conditions](/assets/authorization/nist-abac-functional-points.png)
 
-The two other boxes are the PAP, where policy is authored, and the PIP, where facts come from. XACML was built for ABAC, but [AuthZEN][authzen-api], the OpenID Foundation's Authorization API, now standardizes the PEP-to-PDP interface for every model. [Part 1](/programming/authorization-models.html) reads all four boxes as a database. The distinction is logical. All four can be one kernel function, or four services in different datacenters. What matters is that only the PEP has to satisfy Anderson's first two properties. The PDP must be *correct*; the PEP must be *unavoidable*. Conflating them is how people end up with an authorization system that is beautifully expressive and trivially routed around.
+The two other boxes are the PAP, where policy is authored, and the PIP, where facts come from. XACML was built for ABAC, but [AuthZEN][authzen-api], the OpenID Foundation's Authorization API, now standardizes the PEP-to-PDP interface for every model. {% include xref.html url="/programming/authorization-models.html" text="Part 1" %} reads all four boxes as a database. The distinction is logical. All four can be one kernel function, or four services in different datacenters. What matters is that only the PEP has to satisfy Anderson's first two properties. The PDP must be *correct*; the PEP must be *unavoidable*. Conflating them is how people end up with an authorization system that is beautifully expressive and trivially routed around.
 
 ### Every stage has its own enforcer
 
-Every mechanism in the rest of this article sits somewhere on one path. The [series intro](/programming/authorization-series-intro.html#from-a-chain-to-a-grid) splits that path into four stages: designate, reach, authenticate and decide. Designate has a written half, *acquire*: how the subject came to hold the name in the first place. Each stage is a function, and each one can come back empty:
+Every mechanism in the rest of this article sits somewhere on one path. The {% include xref.html url="/programming/authorization-series-intro.html#from-a-chain-to-a-grid" text="series intro" %} splits that path into four stages: designate, reach, authenticate and decide. Designate has a written half, *acquire*: how the subject came to hold the name in the first place. Each stage is a function, and each one can come back empty:
 
 ```text
 designate      resolve(namespace, name)   → object  | ⊥
@@ -99,7 +91,7 @@ The Capsicum column says "kernel" four times. The capability URL column names fo
 
 On reach, what *provides* the path is rarely what *limits* it. The network carries a request to any URL; only a firewall, an egress proxy or a network namespace can refuse. On the open internet nothing refuses, which is what it means for reach to be ambient.
 
-Separated stages mean several enforcers, often in different trust domains, and the classic bugs live in the gaps between them. The confused deputy is decide enforced by the kernel and designate enforced by no one: Hardy's compiler was handed a pathname, and nothing tied that name to the authority of whoever supplied it. A check-then-use race is designate resolved twice while decide is checked once. A Capsicum descriptor closes the gaps, because one artifact carries every stage and one component enforces them all. [Part 4](/programming/capabilities.html#two-bindings-collapse-the-stages) calls that *collapse*.
+Separated stages mean several enforcers, often in different trust domains, and the classic bugs live in the gaps between them. The confused deputy is decide enforced by the kernel and designate enforced by no one: Hardy's compiler was handed a pathname, and nothing tied that name to the authority of whoever supplied it. A check-then-use race is designate resolved twice while decide is checked once. A Capsicum descriptor closes the gaps, because one artifact carries every stage and one component enforces them all. {% include xref.html url="/programming/capabilities.html#two-bindings-collapse-the-stages" text="Part 4" %} calls that *collapse*.
 
 Anderson's three properties therefore apply per stage. A PEP that is always invoked on decide does nothing about a name that resolves somewhere else, or a route that goes around it. And collapse does not make the reference enforce itself. Whoever owns the table does, which is why seL4, further down, is both the purest capability system in this article and the most thoroughly enforced.
 
@@ -107,7 +99,7 @@ Anderson's three properties therefore apply per stage. A PEP that is always invo
 
 One component can also enforce several stages. A service-mesh sidecar is the pod's only route out, because iptables sends every connection through it, so it enforces reach. It checks the peer's mTLS certificate, which is authenticate. And it evaluates an authorization policy, which is decide.
 
-[Part 4](/programming/capabilities.html#two-bindings-collapse-the-stages) splits artifacts by how many bindings they carry. Enforcers split the same way, and the two axes are independent:
+{% include xref.html url="/programming/capabilities.html#two-bindings-collapse-the-stages" text="Part 4" %} splits artifacts by how many bindings they carry. Enforcers split the same way, and the two axes are independent:
 
 | | separate enforcers | one enforcer, several stages |
 |---|---|---|
@@ -142,7 +134,7 @@ Almost every argument about sandboxing is an argument about which half of that c
 
 #### Absence is a lookup that comes back empty
 
-Formally, the two strategies are one. Every function above is a lookup, and absence is a lookup that returns ⊥. A `chroot` is a resolver with fewer bindings in its table. A network namespace with no route is a routing table that returns ⊥ for every destination. Even an ACL check fits: [Part 1](/programming/authorization-models.html#one-function-one-relation) asks "is this row present?", so a deny is a missing row.
+Formally, the two strategies are one. Every function above is a lookup, and absence is a lookup that returns ⊥. A `chroot` is a resolver with fewer bindings in its table. A network namespace with no route is a routing table that returns ⊥ for every destination. Even an ACL check fits: {% include xref.html url="/programming/authorization-models.html#one-function-one-relation" text="Part 1" %} asks "is this row present?", so a deny is a missing row.
 
 What separates the strategies is whose table the lookup reads. Under absence, each subject has its own namespace, holding only the bindings it was granted, and ⊥ means the name means nothing here. Under judgment, everyone shares one namespace of global names, and a policy filters it: the name means something, and you may not use it. That is Part 4's split between local and global names, seen from the enforcer's side.
 
@@ -187,7 +179,7 @@ policy store      ──query─────────────────
 environment       ─────────────────────────────┘
 ```
 
-Four inputs, four independent clocks. They are the four terms of the function [Part 1](/programming/authorization-models.html) started from, `f(subject, action, resource, context)`, and three of them arrive as references that resolve late. The action does not. It is supplied literally in the request, which makes it the only argument that cannot go stale, and the only one nobody writes a CVE about.
+Four inputs, four independent clocks. They are the four terms of the function {% include xref.html url="/programming/authorization-models.html" text="Part 1" %} started from, `f(subject, action, resource, context)`, and three of them arrive as references that resolve late. The action does not. It is supplied literally in the request, which makes it the only argument that cannot go stale, and the only one nobody writes a CVE about.
 
 **Object binding.** The classic case, and the reason the [LSM hook](#lsms-decide-on-the-resolved-object) sits where it does. A pathname gets resolved twice:
 
@@ -206,7 +198,7 @@ Check and use named the same string and reached different objects: designate ran
 
 **Approval.** A human approval is authorization state written for one request, and it has the tightest binding of all. It has to bind to exactly what the human saw: the action, the target, the arguments and the version of the object. If any of them changes before the effect, the [approval no longer applies][ai-engineer-security]. An approval bound only to the tool name is a check on one request and a use on another.
 
-Re-evaluating on every operation keeps the inputs fresh, but re-opens every race each time. Materializing the decision into a token, a descriptor or a capability freezes the bindings, which closes the races and creates revocation debt in the same stroke. A file descriptor does both. [Part 3](/programming/carriers.html#fresh-or-frozen) takes that trade apart.
+Re-evaluating on every operation keeps the inputs fresh, but re-opens every race each time. Materializing the decision into a token, a descriptor or a capability freezes the bindings, which closes the races and creates revocation debt in the same stroke. A file descriptor does both. {% include xref.html url="/programming/carriers.html#fresh-or-frozen" text="Part 3" %} takes that trade apart.
 
 ### Composing reference monitors
 
@@ -242,7 +234,7 @@ The API gateway asks its PDP about an HTTP method and a route. The middleware in
 
 The ladder measures the other scale, and three routes lead down it. Conflating them causes real confusion, because sandboxes, containers, seccomp and LSMs plainly do get below the user, and none of them are capability systems.
 
-**Subtraction from outside.** Someone authors a policy, in a global namespace, naming a subject. SELinux type enforcement is an access matrix whose subjects are types rather than users; a seccomp profile is a list keyed to a process; a container is a namespace configuration. These are the access matrix of [Part 1](/programming/authorization-models.html) with a finer principal. Authority inside the box remains completely ambient: within a container, `open("/etc/passwd")` still works by name and still succeeds because of who you are.
+**Subtraction from outside.** Someone authors a policy, in a global namespace, naming a subject. SELinux type enforcement is an access matrix whose subjects are types rather than users; a seccomp profile is a list keyed to a process; a container is a namespace configuration. These are the access matrix of {% include xref.html url="/programming/authorization-models.html" text="Part 1" %} with a finer principal. Authority inside the box remains completely ambient: within a container, `open("/etc/passwd")` still works by name and still succeeds because of who you are.
 
 **Adjudication from inside.** The program asks a decision point itself, about a principal finer than the user: the module that is calling, the tool invocation, the request. Java's stack inspection did this inside one process, checking the protection domain of every caller on the stack before a sensitive operation. It holds as long as every path through the code asks.
 
@@ -257,7 +249,7 @@ Subtraction and construction both try to make a subject's row in the access matr
 
 Subtraction costs a policy artifact per descent, written in a vocabulary the program does not itself use: paths, types, syscall numbers, labels. The cost grows as the box shrinks, which is why nobody writes a fresh seccomp profile per request. And it bottoms out: you cannot write an LSM policy about which objects inside a process may invoke which methods, because at that granularity the policy author would be rewriting the program. Every system on the bottom two rungs is a language or a runtime rather than a supervisor, and that is not a coincidence.
 
-The two inside routes both need the program's cooperation. It has to call the decision point, or accept a reference instead of opening a path. A program that forgets to ask still holds the authority, so the check was advisory. A program that was never handed a reference has nothing to misuse. [Part 4](/programming/capabilities.html#expressible-versus-unrepresentable) comes back to that asymmetry.
+The two inside routes both need the program's cooperation. It has to call the decision point, or accept a reference instead of opening a path. A program that forgets to ask still holds the authority, so the check was advisory. A program that was never handed a reference has nothing to misuse. {% include xref.html url="/programming/capabilities.html#expressible-versus-unrepresentable" text="Part 4" %} comes back to that asymmetry.
 
 Subtraction asks the program for nothing, which is why it is what you reach for when you did not write the binary. Systems designed security-first tend to start from construction: nothing is ambient, and authority grows only by passing references. Linux, Windows and the internet all started from ambient authority, and sandboxing them means taking authority away from code that was written to assume it. For each system below, ask which stages it cuts, who enforces each stage, and where that enforcer's trust sits.
 
@@ -269,7 +261,7 @@ Subtraction asks the program for nothing, which is why it is what you reach for 
 
 seL4 stores capabilities in kernel objects called CNodes. Userspace never touches a capability directly; it names a slot, and the kernel dereferences it. Designate, reach and decide are one capability, and one kernel enforces all three. All authority, including memory, execution, IPC endpoints and interrupts, is a capability, obtained by retyping untyped memory. There is no ambient authority anywhere in the system, including the ability to allocate.
 
-That leaves acquire, and two mechanisms govern it. Both answer one of Saltzer and Schroeder's [objections to capabilities](/programming/capabilities.html#the-three-objections) structurally, without a registry.
+That leaves acquire, and two mechanisms govern it. Both answer one of Saltzer and Schroeder's {% include xref.html url="/programming/capabilities.html#the-three-objections" text="objections to capabilities" %} structurally, without a registry.
 
 **The grant right.** Holding a capability does not imply the ability to share it. Passing a capability over an endpoint requires the `grant` right on that endpoint. From the [seL4 retrospective][10-years-sel4]:
 
@@ -294,7 +286,7 @@ Wasm module
             → selected filesystem, socket, clock, or service
 ```
 
-There is no syscall instruction to perform, so reach to the host kernel does not exist. Absence comes free from the execution semantics rather than from a device model someone had to get right. The vocabulary is legible, since `open-at` means far more than a block offset, and the import list is a local audit surface, which [Part 4](/programming/capabilities.html#review-is-the-real-trade) weighs against a global one.
+There is no syscall instruction to perform, so reach to the host kernel does not exist. Absence comes free from the execution semantics rather than from a device model someone had to get right. The vocabulary is legible, since `open-at` means far more than a block offset, and the import list is a local audit surface, which {% include xref.html url="/programming/capabilities.html#review-is-the-real-trade" text="Part 4" %} weighs against a global one.
 
 **Effect systems** reach the same shape from the language side. The type system records each effect a function may perform, and a handler supplies its interpretation:
 
@@ -333,7 +325,7 @@ Credentials are also the cleanest case of one stage moving alone. They are ambie
 
 ##### LSMs: decide on the resolved object
 
-The [Flask architecture][flask-security-architecture] is the cleanest instantiation of the [decide/enforce split](#decide-vs-enforce), and the direct ancestor of SELinux. Flask separates **object managers**, which own resources and enforce decisions, from a **security server**, which evaluates policy. An object manager asks whether a subject may perform an operation on an object, caches the returned access vector, and, the part people forget, receives notifications when a policy change requires revoking what it cached. That revocation channel is the honest cost of caching a decision, and [Part 3](/programming/carriers.html#fresh-or-frozen) follows the trade through every kind of carrier.
+The [Flask architecture][flask-security-architecture] is the cleanest instantiation of the [decide/enforce split](#decide-vs-enforce), and the direct ancestor of SELinux. Flask separates **object managers**, which own resources and enforce decisions, from a **security server**, which evaluates policy. An object manager asks whether a subject may perform an operation on an object, caches the returned access vector, and, the part people forget, receives notifications when a policy change requires revoking what it cached. That revocation channel is the honest cost of caching a decision, and {% include xref.html url="/programming/carriers.html#fresh-or-frozen" text="Part 3" %} follows the trade through every kind of carrier.
 
 The LSM framework is Flask brought into Linux, and it sits at a specific and well-chosen place. Rather than interposing at syscall entry, the kernel first resolves user-supplied names and handles into internal objects, *then* calls the hook immediately before the security-relevant operation. The question it asks is explicit:
 
@@ -369,11 +361,11 @@ container contract
 
 Same names, three different enforcers. Under runc, the workload talks straight to the host kernel, so a reachable kernel bug is an escape. Under gVisor, it talks to a userspace kernel, and the host kernel sees a much smaller surface. Under Kata, the hypervisor is what the workload must defeat. These are interchangeable to the consumer and not remotely comparable as boundaries. "We run it in a container" names the interface, not the enforcer.
 
-This is the separation of policy from mechanism, one level down. [Part 3](/programming/carriers.html#policy-and-mechanism) takes it up for carriers. The contract is what the workload may assume about its environment. The runtime is who makes it true. Keeping the seam there is what lets you change your mind about isolation strength without repackaging anything.
+This is the separation of policy from mechanism, one level down. {% include xref.html url="/programming/carriers.html#policy-and-mechanism" text="Part 3" %} takes it up for carriers. The contract is what the workload may assume about its environment. The runtime is who makes it true. Keeping the seam there is what lets you change your mind about isolation strength without repackaging anything.
 
 #### Membranes: subtraction plus mediation
 
-Subtraction cannot mediate. You can remove a column. There is no namespace operation for "Alice reaches X only through Bob," because the thing in the middle has to hold a row and be a column at once, and a namespace has visibility rather than entities. [Part 4](/programming/capabilities.html#keys-and-object-capabilities) calls this Property E: resources are also subjects.
+Subtraction cannot mediate. You can remove a column. There is no namespace operation for "Alice reaches X only through Bob," because the thing in the middle has to hold a row and be a column at once, and a namespace has visibility rather than entities. {% include xref.html url="/programming/capabilities.html#keys-and-object-capabilities" text="Part 4" %} calls this Property E: resources are also subjects.
 
 > **Subtraction plus mediation is construction.**
 
@@ -427,7 +419,7 @@ Modern workloads do not have that shape. A single logical operation crosses a pr
 
 The answer is not that the reference monitor becomes distributed. It is that it gets **relocated and replicated**: several monitors, each complete within its own boundary, each seeing a different vocabulary, each surviving a different failure. The guest kernel mediates guest objects. The host mediates external effects. The resource server enforces its own invariant. No single one of them is complete, and the composition has to be designed rather than assumed.
 
-Between those monitors, decisions have to travel. A token issued in one domain is checked in another, long after it was issued. [Part 3](/programming/carriers.html) follows the decision on that trip.
+Between those monitors, decisions have to travel. A token issued in one domain is checked in another, long after it was issued. {% include xref.html url="/programming/carriers.html" text="Part 3" %} follows the decision on that trip.
 
 ## References
 

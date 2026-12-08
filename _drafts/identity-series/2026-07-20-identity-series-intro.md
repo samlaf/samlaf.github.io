@@ -8,9 +8,9 @@ This is the intro to a short series on identity — not identity *management*, b
 
 ## The gap between two series
 
-The [applied crypto series](/programming/crypto-series-intro.html) ends holding a key. It can make a channel with it, protect bytes under it, and prove to a counterparty that it holds it. What it cannot do is say *whose* key it is. Every cryptographic statement is relative to a key — "produced by the holder of K," "readable only by the holder of K" — and no amount of cryptography turns K into `example.com` or Alice.
+The {% include xref.html url="/programming/crypto-series-intro.html" text="applied crypto series" %} ends holding a key. It can make a channel with it, protect bytes under it, and prove to a counterparty that it holds it. What it cannot do is say *whose* key it is. Every cryptographic statement is relative to a key — "produced by the holder of K," "readable only by the holder of K" — and no amount of cryptography turns K into `example.com` or Alice.
 
-The [authorization series](/programming/authorization-series-intro.html) starts one step further along. It assumes a subject and asks what that subject may do, and it spends four articles arguing that the subject often should not be a name at all.
+The {% include xref.html url="/programming/authorization-series-intro.html" text="authorization series" %} starts one step further along. It assumes a subject and asks what that subject may do, and it spends four articles arguing that the subject often should not be a name at all.
 
 Between them sits the question this series is about. Karp splits access control into four steps, and the split shows where the seam is:
 
@@ -29,7 +29,7 @@ The organizing idea comes from an unlikely place — a 1993 RFC by Jerry Saltzer
 
 Identity is that framework pointed at keys. A certificate is a binding of a name to a key, with a validity window. A login session is a binding of a cookie to a principal, with a lifetime. An attestation report is a binding of a key to a piece of measured software. Certificate transparency, key transparency and web-of-trust signatures are three different answers to *who may write the binding*. Short-lived certificates and revocation lists are two different answers to *when it stops being true*.
 
-The first article recaps that lens from the domain Saltzer wrote it for, network destinations, where the [networking series](/programming/naming-and-binding.html) works through it in full. Then it turns the lens on keys. Every article after it is the same lens on a different kind of principal.
+The first article recaps that lens from the domain Saltzer wrote it for, network destinations, where the {% include xref.html url="/programming/naming-and-binding.html" text="networking series" %} works through it in full. Then it turns the lens on keys. Every article after it is the same lens on a different kind of principal.
 
 ## Three kinds of principal
 
@@ -49,9 +49,9 @@ But names persist for reasons that are not cryptographic. Policy is written by h
 
 ## The articles
 
-- **[Part 1: Names, keys and bindings](/programming/names-keys-and-bindings.html)** — names stay put, bindings move. Saltzer's four objects and three bindings, the lessons that carry over to keys, and what changes when a key is the name.
-- **[Part 2: Keys are not names](/programming/keys-are-not-names.html)** — what cryptography can say about *who* (nothing), SPKI's split between name and authorization certificates, the three kinds of principal, and the four ways a binding ever gets written.
-- **[Part 3: Hosts](/programming/identity-of-hosts.html)** — HOSTS.TXT to DNS to DNSSEC, X.500 to X.509 to the Web PKI, the CA failures and the fixes (CT, CAA, ACME, 47-day certificates), and the roots of trust it all bottoms out in.
-- **[Part 4: Humans](/programming/identity-of-humans.html)** — accounts, recovery as the weakest binding, the trusted third party from Needham–Schroeder through Kerberos and SAML to OpenID Connect, the `id_token` / `access_token` seam, and sessions.
-- **[Part 5: Workloads and hardware](/programming/identity-of-workloads.html)** — secret zero, cloud instance identity, SPIFFE, OIDC federation for CI, Sigstore, and attestation with TPMs and confidential VMs.
-- **[Part 6: Binding without a CA](/programming/binding-without-a-ca.html)** — trust on first use, the web of trust and why it died, self-certifying names, petnames, transparency logs, and blockchain names. Ends where the authorization series begins.
+- **{% include xref.html url="/programming/names-keys-and-bindings.html" text="Part 1: Names, keys and bindings" %}** — names stay put, bindings move. Saltzer's four objects and three bindings, the lessons that carry over to keys, and what changes when a key is the name.
+- **{% include xref.html url="/programming/keys-are-not-names.html" text="Part 2: Keys are not names" %}** — what cryptography can say about *who* (nothing), SPKI's split between name and authorization certificates, the three kinds of principal, and the four ways a binding ever gets written.
+- **{% include xref.html url="/programming/identity-of-hosts.html" text="Part 3: Hosts" %}** — HOSTS.TXT to DNS to DNSSEC, X.500 to X.509 to the Web PKI, the CA failures and the fixes (CT, CAA, ACME, 47-day certificates), and the roots of trust it all bottoms out in.
+- **{% include xref.html url="/programming/identity-of-humans.html" text="Part 4: Humans" %}** — accounts, recovery as the weakest binding, the trusted third party from Needham–Schroeder through Kerberos and SAML to OpenID Connect, the `id_token` / `access_token` seam, and sessions.
+- **{% include xref.html url="/programming/identity-of-workloads.html" text="Part 5: Workloads and hardware" %}** — secret zero, cloud instance identity, SPIFFE, OIDC federation for CI, Sigstore, and attestation with TPMs and confidential VMs.
+- **{% include xref.html url="/programming/binding-without-a-ca.html" text="Part 6: Binding without a CA" %}** — trust on first use, the web of trust and why it died, self-certifying names, petnames, transparency logs, and blockchain names. Ends where the authorization series begins.

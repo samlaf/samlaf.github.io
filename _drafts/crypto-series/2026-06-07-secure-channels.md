@@ -1,21 +1,11 @@
 ---
 title:  "Key Exchange & Secure Channels"
-series: "Applied Crypto, Part 2"
-series_url: "/programming/crypto-series-intro.html"
+series: crypto
 category: programming
 date: 2026-06-07
 ---
 
-> This is Part 2 of a six-part [series on applied cryptography](/programming/crypto-series-intro.html).
->
-> - **[Prologue: Where the adversary lives](/programming/threat-model.html)** — shared by all three series: seven positions the attacker has occupied, from the wire to the data an agent reads.
-> - **[Part 1: Cryptographic primitives](/programming/crypto-primitives.html)** — the atoms: PRFs and PRPs, block and stream ciphers, AEAD, MACs and signatures.
-> - **Part 2: Key exchange & secure channels** — establishing the shared secret, from a pre-shared key up to fully-negotiated TLS.
-> - **[Part 3: Proving you hold a key](/programming/authentication.html)** — from plaintext passwords to passkeys: what the prover holds, what the verifier stores, and what crosses the wire.
-> - **[Part 4: Keys](/programming/keys.html)** — the life of a key: the entropy that seeds it, where it lives, and how it's wrapped.
-> - **[Part 5: What a secure channel doesn't give you](/programming/secure-channel-capstone.html)** — the capstone: the channel is the easy part, and thirteen things it leaves for you.
-
-This is the data-protection arm of the [identity / data-protection duality](/programming/crypto-series-intro.html): how two parties agree on a shared key and protect bytes in transit. (The identity arm — proving *who* the other party is — gets its own [Authentication](/programming/authentication.html) post; the two are usually fused in practice but conceptually separate.)
+This is the data-protection arm of the {% include xref.html url="/programming/crypto-series-intro.html" text="identity / data-protection duality" %}: how two parties agree on a shared key and protect bytes in transit. (The identity arm — proving *who* the other party is — gets its own {% include xref.html url="/programming/authentication.html" text="Authentication" %} post; the two are usually fused in practice but conceptually separate.)
 
 - [The bootstrap: which channel do you start with?](#the-bootstrap-which-channel-do-you-start-with)
 - [A typical client-server session](#a-typical-client-server-session)
@@ -24,7 +14,7 @@ This is the data-protection arm of the [identity / data-protection duality](/pro
 - [AEAD](#aead)
 - [Side channels](#side-channels)
 
-The whole post rests on one observation: **once two parties share a secret, an AEAD turns it into a secure channel almost trivially.** So the entire difficulty is *safely establishing that shared secret* — which is what everything below is about. (The other half of the problem splits in two: proving the far end *holds* the key is [Proving You Hold a Key](/programming/authentication.html), and knowing *whose* key it is — the binding, and the roots it chains to — is the [identity series](/programming/identity-series-intro.html).)
+The whole post rests on one observation: **once two parties share a secret, an AEAD turns it into a secure channel almost trivially.** So the entire difficulty is *safely establishing that shared secret* — which is what everything below is about. (The other half of the problem splits in two: proving the far end *holds* the key is {% include xref.html url="/programming/authentication.html" text="Proving You Hold a Key" %}, and knowing *whose* key it is — the binding, and the roots it chains to — is the {% include xref.html url="/programming/identity-series-intro.html" text="identity series" %}.)
 
 Any real system has to answer two orthogonal questions for every byte that moves: who is this from (identity) and who else can see it (data protection). Both questions get answered at multiple layers, and the layers compose.
 1. Identity layers: TLS server cert (transport), mTLS client cert or app-layer login — password/passkey/OAuth (request), session token — cookie/JWT (subsequent requests in a session), workload identity for service-to-service.
@@ -93,9 +83,9 @@ Signal's choreography is denser because it has to be async. Alice can't ECDH aga
 
 ## AEAD
 
-Once a handshake has produced session keys, the bytes themselves are protected with an AEAD (AES-GCM, ChaCha20-Poly1305). The mechanics — how an AEAD fuses a stream-cipher mode with a MAC so you can't forget the integrity half — live in the MACs & Signatures section of [Cryptographic Primitives](/programming/crypto-primitives.html).
+Once a handshake has produced session keys, the bytes themselves are protected with an AEAD (AES-GCM, ChaCha20-Poly1305). The mechanics — how an AEAD fuses a stream-cipher mode with a MAC so you can't forget the integrity half — live in the MACs & Signatures section of {% include xref.html url="/programming/crypto-primitives.html" text="Cryptographic Primitives" %}.
 
-Establishing the key is the easy, well-understood part. Everything a secure channel *doesn't* give you — naming, authorization, revocation, replay protection across sessions, group keying — is surveyed in the series capstone, [What a Secure Channel Doesn't Give You](/programming/secure-channel-capstone.html).
+Establishing the key is the easy, well-understood part. Everything a secure channel *doesn't* give you — naming, authorization, revocation, replay protection across sessions, group keying — is surveyed in the series capstone, {% include xref.html url="/programming/secure-channel-capstone.html" text="What a Secure Channel Doesn't Give You" %}.
 
 ## Side channels
 

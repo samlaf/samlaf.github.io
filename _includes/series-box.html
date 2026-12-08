@@ -1,0 +1,24 @@
+{%- comment -%}
+  The "This is Part N of..." box atop a series post, as Markdown. The post
+  layout renders it from the post's `series` key; see AGENTS.md for when it
+  shows. Parts not published yet stay listed, unlinked and marked. Links
+  follow the same rule as xref.html.
+{%- endcomment -%}
+{%- assign sb = site.data.series[page.series] -%}
+{%- if sb.parts -%}{%- if sb.show_series or site.show_drafts -%}
+{%- assign sb_words = "zero,one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve" | split: "," -%}
+{%- assign sb_intro = site.posts | where: "url", sb.intro | first -%}
+{%- capture nl %}
+{% endcapture -%}
+{%- for part in sb.parts -%}
+  {%- if part.url == page.url -%}{%- assign sb_index = forloop.index -%}{%- endif -%}
+{%- endfor -%}
+> This is Part {{ sb_index }} of a {{ sb_words[sb.parts.size] }}-part {% if sb_intro %}[{{ sb.name }}]({{ sb.intro }}){% else %}{{ sb.name }}{% endif %}.{{ nl }}>{{ nl }}
+{%- for part in sb.parts -%}
+  {%- assign sb_post = nil -%}
+  {%- if part.url -%}{%- assign sb_post = site.posts | where: "url", part.url | first -%}{%- endif -%}
+  > {{ forloop.index }}. **
+  {%- if part.url == page.url or sb_post == nil -%}{{ part.title }}{%- else -%}[{{ part.title }}]({{ part.url }}){%- endif -%}
+  **{% if sb_post == nil %} (coming soon){% endif %} — {{ part.summary }}{{ nl }}
+{%- endfor -%}
+{%- endif -%}{%- endif -%}

@@ -1,17 +1,9 @@
 ---
 title:  "Authorization is a database problem"
-series: "Authorization, Part 1"
-series_url: "/programming/authorization-series-intro.html"
+series: authorization
 category: programming
 date:   2026-09-01
 ---
-
-> This is Part 1 of a four-part [series on authorization](/programming/authorization-series-intro.html).
->
-> - **Part 1: Authorization is a database problem** — what every system computes, and who may change it.
-> - **[Part 2: How authority is enforced](/programming/authority-enforcement.html)** — what makes any of it binding.
-> - **[Part 3: Carriers](/programming/carriers.html)** — decisions that travel with the request.
-> - **[Part 4: Capabilities](/programming/capabilities.html)** — authority you hold, not authority you are.
 
 - [The write path](#the-write-path)
   - [Facts: schemas for the matrix](#facts-schemas-for-the-matrix)
@@ -51,7 +43,7 @@ The rest of this article walks the figure. The write path comes first: what the 
 
 ### Facts: schemas for the matrix
 
-The facts are what the store holds, and each model is a different schema for them. The table writes down the same `f` six ways, on one running example: Alice and Bob, two files and a device. The first five are notations for the rectangle; the last is [a different matrix](/programming/capabilities.html#squaring-the-matrix). Going down from ACL to ABAC, each step stores less and computes more at request time. That is a separate axis from the schema, and [materialization](#materialization-where-the-boundary-falls) takes it up below.
+The facts are what the store holds, and each model is a different schema for them. The table writes down the same `f` six ways, on one running example: Alice and Bob, two files and a device. The first five are notations for the rectangle; the last is {% include xref.html url="/programming/capabilities.html#squaring-the-matrix" text="a different matrix" %}. Going down from ACL to ABAC, each step stores less and computes more at request time. That is a separate axis from the schema, and [materialization](#materialization-where-the-boundary-falls) takes it up below.
 
 | model | how `f` is represented | subject | resource | context |
 | --- | --- | --- | --- | --- |
@@ -70,7 +62,7 @@ The matrix is mostly empty, so nobody stores it. Real systems store one of its t
 
 The same information, transposed. This is the observation that makes people say ACLs and capabilities are dual, and at this level they are. A file descriptor is a capability; `/etc/passwd`'s mode bits are an ACL; both describe cells of the same matrix. In database terms, they are one table stored under two different keys, and the key decides which questions are cheap to ask. The [read path](#queries) comes back to that.
 
-Hold the duality loosely. The matrix describes permissions at an instant. It says nothing about how a cell got filled in, who is allowed to fill in another one, or what happens when Alice hands Bob something. The [capabilities article](/programming/capabilities.html) is mostly about dismantling the duality this suggests. This one stays with the snapshot and asks the one dynamic question the matrix can almost answer: who edits it?
+Hold the duality loosely. The matrix describes permissions at an instant. It says nothing about how a cell got filled in, who is allowed to fill in another one, or what happens when Alice hands Bob something. The {% include xref.html url="/programming/capabilities.html" text="capabilities article" %} is mostly about dismantling the duality this suggests. This one stays with the snapshot and asks the one dynamic question the matrix can almost answer: who edits it?
 
 #### RBAC
 
@@ -157,7 +149,7 @@ ALTER TABLE files ENABLE ROW LEVEL SECURITY;
 CREATE POLICY owner_only ON files USING (owner = current_user);
 ```
 
-From then on, [Postgres adds][postgres-row-security] the `USING` predicate to every query on `files`, for every role that row-level security applies to. The policy is a view the database applies for you. Here the decision and its enforcement are one act, which is rare, and [Part 2](/programming/authority-enforcement.html) is about everywhere else.
+From then on, [Postgres adds][postgres-row-security] the `USING` predicate to every query on `files`, for every role that row-level security applies to. The policy is a view the database applies for you. Here the decision and its enforcement are one act, which is rare, and {% include xref.html url="/programming/authority-enforcement.html" text="Part 2" %} is about everywhere else.
 
 ### Writers
 
@@ -174,7 +166,7 @@ Any schema can pair with any of these. RBAC says nothing about who assigns roles
 
 The answers split on one property: whether a grant can create authority. A capability holder passes on at most what it holds, so authority shrinks along every edge. An administrator grants authority they do not hold themselves. Part 4 depends on keeping the two apart.
 
-Once cells can be edited, the question you most want to ask is whether a permission can ever reach a subject, through any sequence of legal edits. Harrison, Ruzzo and Ullman proved in 1976 that this is undecidable in general. That is why every practical model restricts which edits are legal: take-grant, typed matrices, and the bounded schemes real engines ship. The [capabilities article](/programming/capabilities.html) comes back to this question, because it is the one capabilities answer worst.
+Once cells can be edited, the question you most want to ask is whether a permission can ever reach a subject, through any sequence of legal edits. Harrison, Ruzzo and Ullman proved in 1976 that this is undecidable in general. That is why every practical model restricts which edits are legal: take-grant, typed matrices, and the bounded schemes real engines ship. The {% include xref.html url="/programming/capabilities.html" text="capabilities article" %} comes back to this question, because it is the one capabilities answer worst.
 
 ## Materialization: where the boundary falls
 
@@ -190,7 +182,7 @@ Three things decide where a real system lands:
   - *Snapshot.* Computed once and kept. Windows expands a user's groups into an access token at logon, so a group change waits for the next logon.
   - *Cache.* Computed on the first check and kept until it expires. Even an ABAC decision can be cached this way, and a change then waits out the expiry.
 - **Context caps it.** A cell that depends on context cannot be stored as allow or deny, because the context arrives with the request. What can be stored is the condition left once the facts are filled in. OPA's partial evaluation produces exactly that, and SpiceDB's `LookupResources` marks such results as conditional.
-- **A stored view can leave the store.** The Windows token is a snapshot that rides with every process the user starts. Revoking access then means reaching every copy. That is the subject of [Part 3](/programming/carriers.html).
+- **A stored view can leave the store.** The Windows token is a snapshot that rides with every process the user starts. Revoking access then means reaching every copy. That is the subject of {% include xref.html url="/programming/carriers.html" text="Part 3" %}.
 
 ## The read path
 
@@ -202,7 +194,7 @@ Which of them is cheap depends on the key the facts are stored under. An ACL ans
 
 RBAC answers both through its join. ReBAC answers the check by walking the graph, and needs a reverse index for the rest: SpiceDB's `LookupResources` and OpenFGA's `ListObjects` exist for that. ABAC is the hard case. The predicate has to be tried against every resource, unless the engine can turn it into a filter the database runs. OPA's partial evaluation does exactly that: it compiles the policy into query conditions, which turns the policy back into what the Rules section said it was, a view.
 
-[Part 3](/programming/carriers.html) leans on these queries. They are the questions a central store can answer and a capability cannot.
+{% include xref.html url="/programming/carriers.html" text="Part 3" %} leans on these queries. They are the questions a central store can answer and a capability cannot.
 
 ### Freshness
 
@@ -210,7 +202,7 @@ A lookup is not automatically current. The store that answers a check is usually
 
 Zanzibar's paper calls the result the *new enemy problem*. Alice removes Bob from a document's ACL, and then new content is added to the document. If the check on that content reads a replica that has not yet seen the removal, Bob sees content written after he lost access. Zanzibar's fix is the *zookie*. When content changes, the client asks Zanzibar for a zookie and stores it with the content. Later checks on that content pass the zookie, and Zanzibar evaluates them at a snapshot at least as fresh as the one it names. Databases call this guarantee *causal consistency*: a check may not see a world older than the write it depends on.
 
-Freshness is a guarantee you ask for, not a property of looking things up. It also qualifies [Part 3](/programming/carriers.html#fresh-or-frozen)'s trade between a fresh lookup and a frozen copy: the lookup is only as fresh as the replica it reads.
+Freshness is a guarantee you ask for, not a property of looking things up. It also qualifies {% include xref.html url="/programming/carriers.html#fresh-or-frozen" text="Part 3" %}'s trade between a fresh lookup and a frozen copy: the lookup is only as fresh as the replica it reads.
 
 Where the evaluator runs — inside the application, as a library, or as a service — is the last choice on the read path. It mostly decides latency and what fails when the evaluator is down.
 
@@ -269,9 +261,9 @@ A system is not one model. It makes a choice on each axis of the figure:
 | Dogwood, Omnigent | a log of the session's requests | temporal queries over the log | Dogwood keeps the log and queries it per check; Omnigent folds it into state per request | the enforcer, on every request |
 | KeyKOS, EROS, seL4, Fuchsia, Cap'n Proto, WASI Preview 2 | references held by each process | none | stored as the references themselves | the holder |
 
-The last row is a different matrix, and [Part 4](/programming/capabilities.html) is about it.
+The last row is a different matrix, and {% include xref.html url="/programming/capabilities.html" text="Part 4" %} is about it.
 
-Everything in this article decides at the resource. The evaluator looks up what was written and computes `f`. The [next article](/programming/authority-enforcement.html) asks what makes that answer bind on the system where the effect happens. [Part 3](/programming/carriers.html) then asks what changes when the request brings a copy of the decision with it.
+Everything in this article decides at the resource. The evaluator looks up what was written and computes `f`. The {% include xref.html url="/programming/authority-enforcement.html" text="next article" %} asks what makes that answer bind on the system where the effect happens. {% include xref.html url="/programming/carriers.html" text="Part 3" %} then asks what changes when the request brings a copy of the decision with it.
 
 ## References
 

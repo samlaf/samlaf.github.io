@@ -1,18 +1,9 @@
 ---
 title:  "Merkleized storage engines"
-series: "Storage engines, Part 5"
-series_url: "/programming/storage-engines-series-intro.html"
+series: storage-engines
 category: programming
 date:   2026-11-29
 ---
-
-> This is Part 5 of a five-part [series on storage engines](/programming/storage-engines-series-intro.html).
->
-> 1. **[Stores as abstract types](/programming/stores-as-abstract-types.html)** — *the contract*: what a store promises, separate from how it is reached and how it is built, and why a log and a queue differ in one operation.
-> 2. **[Combining data structures](/programming/combining-data-structures.html)** — *the structures*: everything built from arrays and pointers, and why real systems pair two structures to answer two kinds of question.
-> 3. **[Pointers all the way down](/programming/pointers-all-the-way-down.html)** — *the layout*: what following a pointer costs in RAM and on disk, and how that cost sets the size of a node.
-> 4. **[When the database fits in memory](/programming/in-memory-engines.html)** — *the engine*: what is left of a database once the disk stops being the bottleneck, and how close that comes to transactional memory.
-> 5. **Merkleized storage engines** — *a case study*: an engine that must produce a Merkle root of its state after every block, and how Ethereum clients went from hash keys to path keys to trie-native databases.
 
 <!-- STUB. Outline and notes only; prose to come. Notes come from the second half of the hackmd draft "Merkleized Databases". -->
 
@@ -20,7 +11,7 @@ Working title.
 
 **Thesis:** a blockchain node runs a storage engine with one extra duty: after every block, it must produce a Merkle root of the whole state. That duty fights the engine. Ethereum's Merkle Patricia Trie (MPT) is a tree of pointers, and geth first stored it inside another tree of pointers, LevelDB's LSM. Each step in geth's history (hash keys, then a flat snapshot, then path keys) cuts the cost of following those pointers. The last step drops content addressing for location addressing, and a persistent structure for one updated in place.
 
-**Scope:** this is a case study for the series. [Pointers all the way down](/programming/pointers-all-the-way-down.html) owns what a pointer is and what following one costs; hash keys vs path keys is that question again. [Versions and conflicts](/programming/versions-and-conflicts.html) owns versions; path-based storage with reverse diffs is undo-log versioning. Why the network agrees on the root at all belongs to [Ordering without executing](/blockchain/ordering-without-executing.html), in the BFT consensus series.
+**Scope:** this is a case study for the series. {% include xref.html url="/programming/pointers-all-the-way-down.html" text="Pointers all the way down" %} owns what a pointer is and what following one costs; hash keys vs path keys is that question again. {% include xref.html url="/programming/versions-and-conflicts.html" text="Versions and conflicts" %} owns versions; path-based storage with reverse diffs is undo-log versioning. Why the network agrees on the root at all belongs to {% include xref.html url="/blockchain/ordering-without-executing.html" text="Ordering without executing" %}, in the BFT consensus series.
 
 ## 0. Hook (from the hackmd intro)
 
@@ -68,7 +59,7 @@ See the [spec](https://ethereum.org/en/developers/docs/data-structures-and-encod
 
 ![Geth state model: state DB caches over snapshot diff and disk layers](/assets/merkleized-storage-engines/geth-snapshot-layers.png)
 
-- Ties to [Combining data structures](/programming/combining-data-structures.html): two structures over the same data, one for each question (the trie for the root, the flat map for reads).
+- Ties to {% include xref.html url="/programming/combining-data-structures.html" text="Combining data structures" %}: two structures over the same data, one for each question (the trie for the root, the flat map for reads).
 
 ### 1.3 Path-based storage
 
@@ -148,7 +139,7 @@ One fix: a custom database that replaces the LSM or B-tree index with the MPT it
 >
 > — <https://build-your-own.org/database/00a_overview>
 
-Surprisingly, that doesn't hold for MPTs with path keys: the disk format can be separated from the tree's arity, as [Preston Evans describes](https://sovereign.mirror.xyz/jfx_cJ_15saejG9ZuQWjnGnG-NfahbazQH98i1J3NN8). Ties to [Pointers all the way down](/programming/pointers-all-the-way-down.html) §5: node size follows what a dereference costs, not the logical arity.
+Surprisingly, that doesn't hold for MPTs with path keys: the disk format can be separated from the tree's arity, as [Preston Evans describes](https://sovereign.mirror.xyz/jfx_cJ_15saejG9ZuQWjnGnG-NfahbazQH98i1J3NN8). Ties to {% include xref.html url="/programming/pointers-all-the-way-down.html" text="Pointers all the way down" %} §5: node size follows what a dereference costs, not the logical arity.
 
 So the custom MPT databases in [§2.1](#21-the-trie-as-the-index) aren't optimal; they stay 16-ary to remain EVM compatible.
 

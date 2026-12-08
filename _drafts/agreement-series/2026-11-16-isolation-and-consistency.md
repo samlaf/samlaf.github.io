@@ -1,21 +1,13 @@
 ---
 title:  "Isolation and consistency"
-series: "Agreement, Part 2"
-series_url: "/programming/agreement-series-intro.html"
+series: agreement
 category: programming
 date:   2026-11-16
 ---
 
-> This is Part 2 of a four-part [series on agreement](/programming/agreement-series-intro.html).
->
-> 1. **[Progress conditions](/programming/progress-conditions.html)** — *liveness*: how much an operation depends on the scheduler, why a crash is a thread that never runs again, and why Paxos is only obstruction-free.
-> 2. **Isolation and consistency** — *safety*: two separate axes, the anomalies each one rules out, one grid for both, and how isolation came to be defined by what clients see.
-> 3. **[Why isolation needs consensus](/programming/why-isolation-needs-consensus.html)** — *the price of safety*: how much liveness each rung gives up, why preventing a lost update forces consensus, and how state machine replication follows.
-> 4. **[Agreeing while machines fail](/programming/agreeing-while-machines-fail.html)** — *both*: Miller's spectrum as a two-by-two grid, quorum rules that keep each cell safe, and leaders, timeouts, and hybrids that keep it live.
-
 Ask what a database guarantees, and you usually get one word: serializable, snapshot isolation, linearizable. Each of those words answers only one of two questions. [Abadi][abadi-iso-cons] pulls the two apart. *Isolation* says how concurrent transactions may interleave. *Consistency* says what an operation must see of the operations that finished before it began.[^consistent] Every system answers both questions, whether its documentation says so or not.
 
-This post is about safety: which results an operation may return. It defines both axes from the client's side, by what a client can observe, not by how an engine works. It builds each axis as a ladder, puts the two ladders at right angles, and shows that every named level is one cell of the resulting grid. It ends with how isolation got its definitions, from lock schedules to Adya's dependency graphs to Crooks et al.'s read states. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html) then asks what each cell costs.
+This post is about safety: which results an operation may return. It defines both axes from the client's side, by what a client can observe, not by how an engine works. It builds each axis as a ladder, puts the two ladders at right angles, and shows that every named level is one cell of the resulting grid. It ends with how isolation got its definitions, from lock schedules to Adya's dependency graphs to Crooks et al.'s read states. {% include xref.html url="/programming/why-isolation-needs-consensus.html" text="Why isolation needs consensus" %} then asks what each cell costs.
 
 [^consistent]: "Consistent" has at least four meanings in this field. The C in ACID means the application's invariants hold, which is the application's job more than the database's. A *consistency model*, the subject here, says which orders of operations a client may observe. CAP's C is one such model: linearizability. And a *consistent snapshot*, or consistent cut, holds one state per process and includes the cause of every event it includes ([Chandy and Lamport][chandy-lamport], 1985). A serializable read-only transaction reads a consistent cut of the database.
 
@@ -81,7 +73,7 @@ Linearizability is the one-operation case of the strongest transactional level. 
 
 > Linearizability can be viewed as a special case of strict serializability where transactions are restricted to consist of a single operation applied to a single object.
 
-Each rung costs a read more time. Attiya and Welch's bounds for each rung are in [Making reads go brrrr](/programming/making-reads-go-brr.html), along with the ways real systems pay them.
+Each rung costs a read more time. Attiya and Welch's bounds for each rung are in {% include xref.html url="/programming/making-reads-go-brr.html" text="Making reads go brrrr" %}, along with the ways real systems pay them.
 
 ## The isolation ladder
 
@@ -155,7 +147,7 @@ The first three are about one session. Writes follow reads reaches across sessio
 
 The diagram's arrows into PRAM and causal are exact equalities. PRAM is read your writes plus monotonic reads plus monotonic writes: each session's operations seem to run in order, but sessions don't agree on each other's order. Add writes follow reads, and you get causal consistency ([Brzezinski, Sobaniec, and Wawrzyniak][brzezinski-causal], PDP 2004). So causal consistency is nothing more than all four session guarantees.
 
-Their colors differ. Read your writes is sticky, and the other three are totally available. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html#what-each-rung-costs) explains why.
+Their colors differ. Read your writes is sticky, and the other three are totally available. {% include xref.html url="/programming/why-isolation-needs-consensus.html#what-each-rung-costs" text="Why isolation needs consensus" %} explains why.
 
 ## Named levels are pairs
 
@@ -270,11 +262,11 @@ On the server's side, the two axes come from the two ways a database grows past 
 
 ![Two columns. Replicate buys durability, availability, and read scaling, and puts consistency at risk, because a copy can be stale. Fresh reads keep consistency: they overlap the copies a write reached. Split buys write scaling, data size, and contained failures, and puts isolation at risk, because no slice sees every conflict. Validation keeps isolation by checking each item's conflicts in one place, and where that place sits sets whether splitting still scales writes.](/assets/agreement-series/two-risks.svg)
 
-Replication copies the data. It buys durability, availability, and read scaling. But a copy can lag behind the writes, so replication puts consistency at risk. A read stays fresh only if it overlaps the copies a write reached, or asks a node that knows which writes committed. [Making reads go brrrr](/programming/making-reads-go-brr.html) covers the ways to do it.
+Replication copies the data. It buys durability, availability, and read scaling. But a copy can lag behind the writes, so replication puts consistency at risk. A read stays fresh only if it overlaps the copies a write reached, or asks a node that knows which writes committed. {% include xref.html url="/programming/making-reads-go-brr.html" text="Making reads go brrrr" %} covers the ways to do it.
 
-Splitting shards the data. It buys write scaling and room for more data, and a failure stays in one slice. But each slice sees only the accesses to its own data, so no slice sees every conflict, and splitting puts isolation at risk. Validation keeps it, by checking each item's conflicts in one place. [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html) shows where that place can sit, and why its place decides whether splitting still scales writes.
+Splitting shards the data. It buys write scaling and room for more data, and a failure stays in one slice. But each slice sees only the accesses to its own data, so no slice sees every conflict, and splitting puts isolation at risk. Validation keeps it, by checking each item's conflicts in one place. {% include xref.html url="/programming/carving-a-database-at-its-joints.html" text="Carving a database at its joints" %} shows where that place can sit, and why its place decides whether splitting still scales writes.
 
-The grid shows what clients observe, not what it costs. A linearizable register and a linearizable compare-and-swap share a cell. The register needs only a quorum, and the compare-and-swap needs consensus. Cost depends on a third parameter the grid leaves out: the kind of operation. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html) crosses to the server's side, and asks what each level costs.
+The grid shows what clients observe, not what it costs. A linearizable register and a linearizable compare-and-swap share a cell. The register needs only a quorum, and the compare-and-swap needs consensus. Cost depends on a third parameter the grid leaves out: the kind of operation. {% include xref.html url="/programming/why-isolation-needs-consensus.html" text="Why isolation needs consensus" %} crosses to the server's side, and asks what each level costs.
 
 ## References <!-- omit in toc -->
 

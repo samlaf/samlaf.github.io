@@ -1,27 +1,19 @@
 ---
 title:  "Agreeing while machines fail"
-series: "Agreement, Part 4"
-series_url: "/programming/agreement-series-intro.html"
+series: agreement
 category: programming
 date:   2026-11-17
 ---
 
-> This is Part 4 of a four-part [series on agreement](/programming/agreement-series-intro.html).
->
-> 1. **[Progress conditions](/programming/progress-conditions.html)** — *liveness*: how much an operation depends on the scheduler, why a crash is a thread that never runs again, and why Paxos is only obstruction-free.
-> 2. **[Isolation and consistency](/programming/isolation-and-consistency.html)** — *safety*: two separate axes, the anomalies each one rules out, one grid for both, and how isolation came to be defined by what clients see.
-> 3. **[Why isolation needs consensus](/programming/why-isolation-needs-consensus.html)** — *the price of safety*: how much liveness each rung gives up, why preventing a lost update forces consensus, and how state machine replication follows.
-> 4. **Agreeing while machines fail** — *both*: Miller's spectrum as a two-by-two grid, quorum rules that keep each cell safe, and leaders, timeouts, and hybrids that keep it live.
+The first three parts of this series took correctness apart. {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %} covered liveness: whether an operation finishes. {% include xref.html url="/programming/isolation-and-consistency.html" text="Isolation and consistency" %} covered safety: what an operation may return. {% include xref.html url="/programming/why-isolation-needs-consensus.html" text="Why isolation needs consensus" %} covered what safety costs, and ended on state machine replication: a log of consensus slots that every replica applies in order. This post asks how a replica group keeps agreeing on that log while its machines fail. It needs safety and liveness at once, and gets them from different places. Quorum intersection keeps every path safe, whatever fails.[^independent] Masking failures, electing a leader, or using randomness keeps the group live.
 
-The first three parts of this series took correctness apart. [Progress conditions](/programming/progress-conditions.html) covered liveness: whether an operation finishes. [Isolation and consistency](/programming/isolation-and-consistency.html) covered safety: what an operation may return. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html) covered what safety costs, and ended on state machine replication: a log of consensus slots that every replica applies in order. This post asks how a replica group keeps agreeing on that log while its machines fail. It needs safety and liveness at once, and gets them from different places. Quorum intersection keeps every path safe, whatever fails.[^independent] Masking failures, electing a leader, or using randomness keeps the group live.
-
-[^independent]: Whatever fails within the failure model: at most f of n replicas, each failing on its own. Every f-of-n bound assumes that faults are independent. A bug that runs on every replica, or a config pushed to all of them, fails them together, and replication copies the mistake instead of masking it. [Who fails?](/programming/who-fails.html) covers the defenses those faults need, in time and in space.
+[^independent]: Whatever fails within the failure model: at most f of n replicas, each failing on its own. Every f-of-n bound assumes that faults are independent. A bug that runs on every replica, or a config pushed to all of them, fails them together, and replication copies the mistake instead of masking it. {% include xref.html url="/programming/who-fails.html" text="Who fails?" %} covers the defenses those faults need, in time and in space.
 
 Alex Miller has a complaint: every discussion of replication is about Raft. In [Data Replication Design Spectrum][miller-spectrum], he places replication algorithms on one axis, by how they handle a failure. At one end, quorums *mask* it: the survivors carry on. At the other end, reconfiguration *detects* it: the group stops, swaps out the failed node, and resumes. Raft sits in between. Its followers mask failures, but its leader's failure must be detected. So his axis measures liveness: a design that masks a failure keeps answering, and one that detects it stalls until a timeout fires.
 
 I agree with most of his argument. This post redraws his axis as a two-by-two grid. The grid shows why his spectrum has exactly three points, where consensus hides in each design, and how the best recent protocols move between cells: a fast path for the common case, and a fallback that is always correct.
 
-This post looks inside one replica group. [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html) treats each group as one decider, and asks which group settles each conflict. Here the question is how that group keeps working when its machines fail. Every replica group answers four questions:
+This post looks inside one replica group. {% include xref.html url="/programming/carving-a-database-at-its-joints.html" text="Carving a database at its joints" %} treats each group as one decider, and asks which group settles each conflict. Here the question is how that group keeps working when its machines fail. Every replica group answers four questions:
 
 1. **What crosses to the replicas?** Pages, rows, or whole transactions. Carving calls this the replication joint.[^joint]
 2. **Who orders the writes?** One leader, or none. Without a leader, each write runs its own consensus, or carries a timestamp.
@@ -43,7 +35,7 @@ The second and third questions make the grid in [Four cells](#four-cells), and t
 
     The [operation axis](#operation-axis-pay-for-order-only-when-needed) is the one place where the two meet.
 
-[^hold]: "Hold" has levels too. A replica can acknowledge a write once it has received it, flushed it to disk, or applied it. Postgres lets you choose with `synchronous_commit` (`remote_write`, `on`, or `remote_apply`). A write held only in memory is lost if every copy fails at once, as [Who fails?](/programming/who-fails.html) shows with Kafka. And only an applied write is visible to a read on that replica, which [Making reads go brrrr](/programming/making-reads-go-brr.html) uses for read-your-writes.
+[^hold]: "Hold" has levels too. A replica can acknowledge a write once it has received it, flushed it to disk, or applied it. Postgres lets you choose with `synchronous_commit` (`remote_write`, `on`, or `remote_apply`). A write held only in memory is lost if every copy fails at once, as {% include xref.html url="/programming/who-fails.html" text="Who fails?" %} shows with Kafka. And only an applied write is visible to a read on that replica, which {% include xref.html url="/programming/making-reads-go-brr.html" text="Making reads go brrrr" %} uses for read-your-writes.
 
 - [Miller's spectrum](#millers-spectrum)
 - [Four cells](#four-cells)
@@ -150,7 +142,7 @@ A leader change is a kind of read. Paxos's first phase reads the accepted values
 
 Song, van Renesse, Schneider, and Dolev ([The Building Blocks of Consensus][building-blocks], 2008) find the same two roles inside Paxos, Chandra–Toueg, and Ben-Or. Each protocol names one quorum system but uses two. One lets a new round find any value an earlier round may have decided. The other keeps a single round from accepting two values. In Paxos, that second system is the leader alone.[^roles]
 
-[^roles]: Paxos names three roles. A *proposer* proposes a value. An *acceptor* accepts it, and promises to ignore older proposers. A *learner* learns which value was chosen. [Carving](/programming/carving-a-database-at-its-joints.html)'s decider is a proposer that validates before it proposes: it checks for conflicts, then proposes commit or abort. The acceptors make that choice stick, and Q1 and Q2 are sets of acceptors. Replicas that apply the outcome, and clients that read it, are learners. Note the two senses of "decide": consensus papers say a value is decided once a quorum of acceptors accepts it, so there the acceptors decide, not the proposer. Gray and Lamport's [Paxos Commit][paxos-commit] (2006) joins the two senses. Each shard proposes its own vote, prepared or aborted, in its own Paxos instance, and the transaction commits if every instance chooses prepared. A failed coordinator no longer blocks the shards, as it does in two-phase commit.
+[^roles]: Paxos names three roles. A *proposer* proposes a value. An *acceptor* accepts it, and promises to ignore older proposers. A *learner* learns which value was chosen. {% include xref.html url="/programming/carving-a-database-at-its-joints.html" text="Carving" %}'s decider is a proposer that validates before it proposes: it checks for conflicts, then proposes commit or abort. The acceptors make that choice stick, and Q1 and Q2 are sets of acceptors. Replicas that apply the outcome, and clients that read it, are learners. Note the two senses of "decide": consensus papers say a value is decided once a quorum of acceptors accepts it, so there the acceptors decide, not the proposer. Gray and Lamport's [Paxos Commit][paxos-commit] (2006) joins the two senses. Each shard proposes its own vote, prepared or aborted, in its own Paxos instance, and the transaction commits if every instance chooses prepared. A failed coordinator no longer blocks the shards, as it does in two-phase commit.
 
 [^amnesia]: Intersection only helps if the shared node remembers. A replica whose disk loses or corrupts its state can answer a new leader as if it never accepted the write, or never made its promise. That is a crash fault that acts like a Byzantine one: the replica tells two leaders different things, at different times. Most crash-tolerant protocols assume the disk never lies. [Protocol-Aware Recovery][par] (Alagappan et al., FAST 2018) shows what breaks when it does.
 
@@ -165,7 +157,7 @@ So Miller's two columns are two points on Flexible Paxos's axis. The grid splits
 
 **The rule that disappears.** Gifford also required write quorums to intersect each other, so that two writers would see each other's version numbers. Flexible Paxos drops that rule, because a leader orders the writes. Take the leader away and the rule comes back. In [Fast Paxos][fast-paxos], clients write straight to replicas, and any two fast quorums and one classic quorum must share a node. That three-way overlap is why a fast quorum is about three quarters of the replicas. A leader is what lets write quorums be small and disjoint.
 
-**Reads have two routes.** A quorum read overlaps every write quorum (R + Q2 > N), as in ABD. Raft's ReadIndex instead asks the leader, who confirms it still leads by reaching enough nodes to overlap every *leader-change* quorum. A lease replaces that round with a promise about time. [Making reads go brrrr](/programming/making-reads-go-brr.html) covers both routes.
+**Reads have two routes.** A quorum read overlaps every write quorum (R + Q2 > N), as in ABD. Raft's ReadIndex instead asks the leader, who confirms it still leads by reaching enough nodes to overlap every *leader-change* quorum. A lease replaces that round with a promise about time. {% include xref.html url="/programming/making-reads-go-brr.html" text="Making reads go brrrr" %} covers both routes.
 
 ## The bottom-left cell: register or consensus
 
@@ -183,7 +175,7 @@ Operations fall on a range between the two:
                                        near the limit)    debit with a check)
 ```
 
-[Why isolation needs consensus](/programming/why-isolation-needs-consensus.html) explains why the line falls there: a register has consensus number 1, and compare-and-swap has consensus number ∞. This post only needs the consequence. A leaderless design pays for consensus on exactly the operations that need a final order.
+{% include xref.html url="/programming/why-isolation-needs-consensus.html" text="Why isolation needs consensus" %} explains why the line falls there: a register has consensus number 1, and compare-and-swap has consensus number ∞. This post only needs the consequence. A leaderless design pays for consensus on exactly the operations that need a final order.
 
 ## Fast paths and fallbacks
 
@@ -217,7 +209,7 @@ Gryff runs reads and writes as a multi-writer ABD register, and read-modify-writ
 
 Other designs move operations toward the cheap end of the range:[^meaning]
 
-[^meaning]: Every move toward the cheap end needs operations that carry meaning. Two increments commute. Two writes to the same page don't, because page bytes don't say what changed. So this axis exists only where a group ships rows, keys, or transactions, not pages. [Carving](/programming/carving-a-database-at-its-joints.html) gives the same reason why no design merges writes below the access methods.
+[^meaning]: Every move toward the cheap end needs operations that carry meaning. Two increments commute. Two writes to the same page don't, because page bytes don't say what changed. So this axis exists only where a group ships rows, keys, or transactions, not pages. {% include xref.html url="/programming/carving-a-database-at-its-joints.html" text="Carving" %} gives the same reason why no design merges writes below the access methods.
 
 - **[CURP][curp]** (NSDI 2019) sends commutative operations to witnesses and returns in one round trip. Only conflicting operations wait for the leader to order them.
 - **[EPaxos][epaxos]** and **[Accord][accord]** take one round when an operation conflicts with nothing in flight, and a second round when it does.
@@ -232,7 +224,7 @@ Miller's quorum talk lands here too: its fictional bill-splitting database becom
 
 QuePaxa replaces timeouts with *hedging delays*: other proposers join after a short delay. A false start costs only redundant work, never liveness, so the delay can be aggressive. A multi-armed bandit tunes the leader choice and the delays.
 
-Raft has a fallback too, but its fallback is an election triggered by a timeout, which assumes the network is partly synchronous. QuePaxa's fallback assumes nothing about timing. In Miller's terms, QuePaxa removes Raft's one detection point. A slow leader costs a hedging delay instead of an election. Chandra, Hadzilacos, and Toueg showed that an eventual leader is the weakest extra power that solves consensus at all, and [Progress conditions](/programming/progress-conditions.html) covers why. QuePaxa gets the same power from randomness, and keeps the leader for speed: an asynchronous protocol costs O(n²) messages per decision, and the fast path keeps that at O(n).
+Raft has a fallback too, but its fallback is an election triggered by a timeout, which assumes the network is partly synchronous. QuePaxa's fallback assumes nothing about timing. In Miller's terms, QuePaxa removes Raft's one detection point. A slow leader costs a hedging delay instead of an election. Chandra, Hadzilacos, and Toueg showed that an eventual leader is the weakest extra power that solves consensus at all, and {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %} covers why. QuePaxa gets the same power from randomness, and keeps the leader for speed: an asynchronous protocol costs O(n²) messages per decision, and the fast path keeps that at O(n).
 ### Quorum axis: a bigger quorum for fewer rounds
 
 A protocol can decide in fewer rounds if more replicas answer. [Fast Paxos][fast-paxos] decides in one round with about three quarters of the replicas, and falls back to two rounds with a majority.[^one-step]
@@ -241,7 +233,7 @@ A protocol can decide in fewer rounds if more replicas answer. [Fast Paxos][fast
 
 The price follows a rule [Lamport proved][lamport-lower-bounds] in 2006. Say a protocol must stay live while f of n replicas fail, and must still decide in one round while e of them fail. Then it needs n > 2e + f. With e = f, that is n > 3f, as in Fast Paxos.
 
-Byzantine protocols pay more for the same round: about five replicas per fault instead of three. [Equivocation in space and time](/blockchain/equivocation-in-space-and-time.html) derives that bound. It also shows how a blockchain pays it: it can't add stake, so it tolerates fewer faults instead.
+Byzantine protocols pay more for the same round: about five replicas per fault instead of three. {% include xref.html url="/blockchain/equivocation-in-space-and-time.html" text="Equivocation in space and time" %} derives that bound. It also shows how a blockchain pays it: it can't add stake, so it tolerates fewer faults instead.
 
 Flexible Paxos sits on the same axis, but fixes its trade at deploy time instead of switching at runtime. Every write runs phase 2, so phase 2 gets the small quorum. Leader changes are rare, so phase 1 gets the big one.
 

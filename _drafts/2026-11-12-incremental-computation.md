@@ -1,6 +1,6 @@
 ---
 title:  "Incremental computation"
-series: "Design Tradeoffs"
+series: design-tradeoffs
 category: programming
 ---
 
@@ -22,7 +22,7 @@ A program computes an output from inputs. When one input changes, redo only the 
 3. Static or dynamic graphs: is the dependency graph known before the program runs?
 4. Glitches: what a reader sees while a change is still spreading.
 
-Databases add something general systems lack: changes that can be added and subtracted. [Derived data](/programming/derived-data.html) covers that side.
+Databases add something general systems lack: changes that can be added and subtracted. {% include xref.html url="/programming/derived-data.html" text="Derived data" %} covers that side.
 
 ## Push and pull
 
@@ -35,7 +35,7 @@ Most real systems mix the two:
 
 - **Signals.** The [TC39 Signals proposal][tc39-signals], like Solid and Preact, pushes a "dirty" mark forward on a write, and recomputes lazily on a read: "Computed Signals are lazy, i.e., pull-based".
 - **Push-pull FRP.** [Elliott's 2009 paper][push-pull-frp] splits a behavior into a discrete part, "reactive values", and a continuous part, "time functions". Reactive values are evaluated by push, "leaving pull for time functions".
-- **Noria and Readyset.** Writes push changes forward through the dataflow graph. A miss pulls a result back with an "upquery". [Database caches](/programming/db-caches.html#query-results-readyset) covers the cache side.
+- **Noria and Readyset.** Writes push changes forward through the dataflow graph. A miss pulls a result back with an "upquery". {% include xref.html url="/programming/db-caches.html#query-results-readyset" text="Database caches" %} covers the cache side.
 
 ## Push is pull in continuation-passing style
 
@@ -66,7 +66,7 @@ Each family of systems fixes glitches its own way:
 
 - **Heights.** Incremental gives each node a height greater than all its inputs, and `stabilize` visits nodes "in non-decreasing order of 'height'". A node runs only after every input has settled.
 - **Lazy pulls.** Signals recompute on read, after the write has marked everything dirty. The TC39 proposal calls its computation "glitch-free".
-- **Timestamps.** Differential Dataflow labels every update with a logical time, and a reader can wait until no more input can arrive for a time. [Derived data](/programming/derived-data.html#glitches) covers this database-scale version.
+- **Timestamps.** Differential Dataflow labels every update with a logical time, and a reader can wait until no more input can arrive for a time. {% include xref.html url="/programming/derived-data.html#glitches" text="Derived data" %} covers this database-scale version.
 
 ## Where FRP fits
 
@@ -84,7 +84,7 @@ Libraries like RxJS are reactive streams, not FRP in Elliott's sense. Kirov's vi
 | Incremental | Push, on `stabilize` | Static with `map`, dynamic with `bind` | Heights | Cutoff, `phys_equal` by default |
 | Signals | Push dirty marks, pull values | Dynamic, tracked on each run | Lazy recomputation | Equality |
 
-[Derived data](/programming/derived-data.html#the-systems-side-by-side) has the same table for database engines.
+{% include xref.html url="/programming/derived-data.html#the-systems-side-by-side" text="Derived data" %} has the same table for database engines.
 
 ## References
 

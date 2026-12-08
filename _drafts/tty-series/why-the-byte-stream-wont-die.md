@@ -3,8 +3,7 @@ title:  "TUI: Why the byte stream won't die"
 category: programming
 ---
 
-[What a terminal emulator actually
-is](/programming/what-a-terminal-emulator-actually-is.html) ended by
+{% include xref.html url="/programming/what-a-terminal-emulator-actually-is.html" text="What a terminal emulator actually is" %} ended by
 calling the terminal's design strange, by any modern standard: control
 multiplexed in-band with data, capabilities you discover from a static
 database instead of negotiating, a protocol accreted over fifty years of
@@ -20,8 +19,7 @@ sequences on the emulator side. Programs sort by which planes they touch.
 A **shell** touches almost neither. It's a line-oriented client of the cooked
 line discipline — it reads lines the kernel assembled, forks things, and gets
 its editing, echo and Ctrl-C as kernel services. (A modern shell with
-readline-style editing takes back the input plane, as [the tty
-post](/programming/your-terminal-has-been-editing-everything-you-type.html)
+readline-style editing takes back the input plane, as {% include xref.html url="/programming/your-terminal-has-been-editing-everything-you-type.html" text="the tty post" %}
 showed — but it still lives in lines and leaves the screen alone.)
 
 A **TUI** — vim, htop, [gh-dash](https://github.com/dlvhdr/gh-dash) —
@@ -67,8 +65,7 @@ and cannot tell whether its bytes go to Ghostty, xterm, tmux, an SSH session,
 or a serial console. And a byte stream survives things an API call cannot:
 
 - it **tunnels over ssh** transparently — the remote side just needs a pty
-  (the two-pty diagram in [the emulator
-  post](/programming/what-a-terminal-emulator-actually-is.html) is the
+  (the two-pty diagram in {% include xref.html url="/programming/what-a-terminal-emulator-actually-is.html" text="the emulator post" %} is the
   entire implementation);
 - it gets **multiplexed and persisted** by tmux, which can sit in the middle
   precisely because the middle is just bytes;
@@ -135,12 +132,10 @@ what anyone is trying to fix.
 
 These posts opened with `Ctrl-V Enter` printing a `^M` at a prompt.
 The claim assembled since: your terminal is a kernel byte-editor whose
-services are flags with precise names ([the tty
-post](/programming/your-terminal-has-been-editing-everything-you-type.html))
+services are flags with precise names ({% include xref.html url="/programming/your-terminal-has-been-editing-everything-you-type.html" text="the tty post" %})
 — each one yours to switch off and rebuild in userspace
 ([tty-puzzles](https://github.com/samlaf/tty-puzzles)) — talking to a
-userspace codec that turns a protocol into a grid ([the emulator
-post](/programming/what-a-terminal-emulator-actually-is.html)). Every part
+userspace codec that turns a protocol into a grid ({% include xref.html url="/programming/what-a-terminal-emulator-actually-is.html" text="the emulator post" %}). Every part
 of it can be switched off, rebuilt, or replaced — except the byte stream in
 the middle, which turns out to be the one piece everyone renews their vows
 with, because a wire format that decouples everything from everything is

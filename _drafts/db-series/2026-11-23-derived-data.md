@@ -1,20 +1,9 @@
 ---
 title:  "Derived data"
-series: "Databases, Part 5"
-series_url: "/programming/db-series-intro.html"
+series: db
 category: programming
 date:   2026-11-23
 ---
-
-> This is Part 5 of a seven-part [series on databases](/programming/db-series-intro.html).
->
-> 1. **[Carving a database at its joints](/programming/carving-a-database-at-its-joints.html)** — *where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits.
-> 2. **[Versions and conflicts](/programming/versions-and-conflicts.html)** — *copies in time*: what one engine keeps of the past, what it checks for conflicts, and how.
-> 3. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
-> 4. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
-> 5. **Derived data** — *copies computed from changes*: keeping a view current by computing each change's effect, and knowing when its inputs are complete.
-> 6. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
-> 7. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
 
 - [Redo only what changed](#redo-only-what-changed)
 - [Changes you can add up](#changes-you-can-add-up)
@@ -27,9 +16,9 @@ date:   2026-11-23
 
 ## Redo only what changed
 
-[Database caches](/programming/db-caches.html) ended on a mapping problem. A write changes rows, but a cache holds keys, and a key may be built from many rows. Something has to know which keys a row feeds. In the [Hacker News discussion][hn-meta-cache] of Meta's cache-invalidation post, commenters called this the hard part. Lu Pan, the post's author, replied that the problem is really "materialization/denormalization", and is "not even unique to cache": it shows up "even if it's a table on the same database".
+{% include xref.html url="/programming/db-caches.html" text="Database caches" %} ended on a mapping problem. A write changes rows, but a cache holds keys, and a key may be built from many rows. Something has to know which keys a row feeds. In the [Hacker News discussion][hn-meta-cache] of Meta's cache-invalidation post, commenters called this the hard part. Lu Pan, the post's author, replied that the problem is really "materialization/denormalization", and is "not even unique to cache": it shows up "even if it's a table on the same database".
 
-Keeping a derived result current by redoing only the work a change affects is incremental computation. Make does it for files, a spreadsheet for cells, a UI framework for the screen. [Incremental computation](/programming/incremental-computation.html) covers the general problem: push or pull, static or dynamic dependency graphs, and glitches. This post is about what changes when the inputs are database tables:
+Keeping a derived result current by redoing only the work a change affects is incremental computation. Make does it for files, a spreadsheet for cells, a UI framework for the screen. {% include xref.html url="/programming/incremental-computation.html" text="Incremental computation" %} covers the general problem: push or pull, static or dynamic dependency graphs, and glitches. This post is about what changes when the inputs are database tables:
 
 1. Changes can be added and subtracted, so a view computes its output change directly.
 2. A view can keep its whole result, or only the keys that were read.
@@ -62,11 +51,11 @@ The two database engines also differ in how much of each result they keep.
 - **Materialize keeps full state.** An index on a view holds the result for every key in memory, shared by every query in the cluster that uses it.
 - **Noria keeps partial state.** A view keyed by `user_id` holds only the keys that have been read. A miss sends an upquery up the graph to compute that key. From then on, pushed changes keep it current, and it can be evicted later. Memory scales with the working set, not the whole result.
 
-Partial state brings back the problems of a cache. Upqueries and pushed updates can race, and the Noria paper notes that "ordinary updates and upqueries can race," so correctness "requires careful attention to invariants." That race is the [fill race](/programming/db-caches.html#the-fill-race) inside a dataflow engine.
+Partial state brings back the problems of a cache. Upqueries and pushed updates can race, and the Noria paper notes that "ordinary updates and upqueries can race," so correctness "requires careful attention to invariants." That race is the {% include xref.html url="/programming/db-caches.html#the-fill-race" text="fill race" %} inside a dataflow engine.
 
 ## The work moves to the write path
 
-Incremental maintenance doesn't remove work. It moves work from reads to writes. A view over a join must, on every write, find each result the write affects: a join on the write path. In the [HN thread][hn-meta-cache], Pan pointed out that this fanout depends on the data, not the schema, so nothing bounds it. On an update-heavy workload, "you will spend more power on processing invalidation than serving user queries." Meta's TAO takes the other side of the trade, and [joins on the read path](/programming/db-caches.html#which-keys-a-write-touches) instead.
+Incremental maintenance doesn't remove work. It moves work from reads to writes. A view over a join must, on every write, find each result the write affects: a join on the write path. In the [HN thread][hn-meta-cache], Pan pointed out that this fanout depends on the data, not the schema, so nothing bounds it. On an update-heavy workload, "you will spend more power on processing invalidation than serving user queries." Meta's TAO takes the other side of the trade, and {% include xref.html url="/programming/db-caches.html#which-keys-a-write-touches" text="joins on the read path" %} instead.
 
 The same thread named two conditions for any engine that maintains derived results:
 
@@ -75,7 +64,7 @@ The same thread named two conditions for any engine that maintains derived resul
 
 ## Glitches
 
-A view can show a state that no committed transaction ever produced. Take a view that sums every account's balance. A transfer moves $10 from one account to another in one transaction, so the sum never changes. But the transaction reaches the view as two row changes, a debit and a credit. If the view applies the debit, then answers a read, then applies the credit, the reader sees the total $10 short. That transient value is a glitch. General incremental systems avoid glitches by ordering the work inside one process ([Incremental computation](/programming/incremental-computation.html#glitches)). A database engine spreads the work across operators and machines, so it needs a way to know when a moment is complete.
+A view can show a state that no committed transaction ever produced. Take a view that sums every account's balance. A transfer moves $10 from one account to another in one transaction, so the sum never changes. But the transaction reaches the view as two row changes, a debit and a credit. If the view applies the debit, then answers a read, then applies the credit, the reader sees the total $10 short. That transient value is a glitch. General incremental systems avoid glitches by ordering the work inside one process ({% include xref.html url="/programming/incremental-computation.html#glitches" text="Incremental computation" %}). A database engine spreads the work across operators and machines, so it needs a way to know when a moment is complete.
 
 - **Timestamps and frontiers.** Differential Dataflow labels every update with a logical time, and tracks the frontier: the times for which no more input can arrive. Both halves of the transfer carry the commit's time. A reader can wait for the frontier to pass time *t*, and then see every view as of *t*. [Materialize][materialize-isolation] builds strict serializability on this. At database scale, that is glitch freedom.
 - **No guarantee.** Noria chose the other way. Its paper says an update "may appear in different views at different times," and calls eventual consistency "attractive for performance and scalability". Readyset inherits that choice.
@@ -84,7 +73,7 @@ A view can show a state that no committed transaction ever produced. Take a view
 
 <!-- OUTLINE. Notes only; prose to come after reading the Dataflow paper itself. -->
 
-- A frontier is a seal: a promise that no more input will arrive for some times. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html#when-the-application-needs-less) explains sealing as the way a non-monotonic question gets answered without coordinating on every operation.
+- A frontier is a seal: a promise that no more input will arrive for some times. {% include xref.html url="/programming/why-isolation-needs-consensus.html#when-the-application-needs-less" text="Why isolation needs consensus" %} explains sealing as the way a non-monotonic question gets answered without coordinating on every operation.
 - Streaming has the same problem with a different clock. The [Dataflow model][dataflow] (Akidau et al., VLDB 2015) separates *event time*, when something happened, from *processing time*, when the system sees it. Data arrives out of order and late.
 - A window's count is a non-monotonic question: it is final only once the window is complete. A *watermark* seals event time: no more events before *t*.
 - Two ways out, the ones CALM predicts. Wait for a perfect watermark, a true seal, and pay in latency. Or emit on a heuristic watermark, a guess, and correct later: a trigger fires again on late data, and accumulating-and-retracting mode takes back the earlier output.
@@ -99,7 +88,7 @@ A view can show a state that no committed transaction ever produced. Take a view
 | Materialize | Push | Static, with loops for recursion | Timestamps and frontiers | Weighted deltas |
 | DBSP, Feldera | Push | Static, nested streams for recursion | One step per input change | Z-set deltas |
 
-[Incremental computation](/programming/incremental-computation.html#the-systems-side-by-side) has the same table for Make, Shake, Adapton, Incremental, and Signals.
+{% include xref.html url="/programming/incremental-computation.html#the-systems-side-by-side" text="Incremental computation" %} has the same table for Make, Shake, Adapton, Incremental, and Signals.
 
 ## References
 

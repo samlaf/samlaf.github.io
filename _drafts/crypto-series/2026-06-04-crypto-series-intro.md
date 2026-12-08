@@ -6,7 +6,7 @@ date: 2026-06-04
 
 This is the intro to a short series on applied cryptography — not the math, but the engineering: which primitives exist, how they compose into channels, how a party proves it holds a key, and what the key itself is made of and where it lives.
 
-It is the first of three series. This one ends holding a key. The [identity series](/programming/identity-series-intro.html) asks whose key it is. The [authorization series](/programming/authorization-series-intro.html) asks what the holder may do.
+It is the first of three series. This one ends holding a key. The {% include xref.html url="/programming/identity-series-intro.html" text="identity series" %} asks whose key it is. The {% include xref.html url="/programming/authorization-series-intro.html" text="authorization series" %} asks what the holder may do.
 
 ## The duality that runs through everything
 
@@ -17,7 +17,7 @@ Every byte that moves over a network forces two independent questions:
 
 They're **orthogonal**. You can have one without the other: raw Diffie–Hellman gives you a confidential channel with no idea who's on the other end; a bare signature proves origin while hiding nothing. Real systems answer both, at several layers that stack on top of each other.
 
-But be precise about what cryptography can say to the first question, because it is less than the word "authentication" suggests. Every cryptographic guarantee is relative to a *key*. A verified signature means "produced by the holder of this private key." A completed handshake means "the far end holds the key for the certificate it sent." A PAKE means "the far end knows the password." None of that is a name. Cryptography can prove that a party *holds a key*; turning that key into `example.com` or Alice is a separate act — a binding, written by someone you chose to believe — and it is not cryptography. That act is the [identity series](/programming/identity-series-intro.html). This series stops at the key.
+But be precise about what cryptography can say to the first question, because it is less than the word "authentication" suggests. Every cryptographic guarantee is relative to a *key*. A verified signature means "produced by the holder of this private key." A completed handshake means "the far end holds the key for the certificate it sent." A PAKE means "the far end knows the password." None of that is a name. Cryptography can prove that a party *holds a key*; turning that key into `example.com` or Alice is a separate act — a binding, written by someone you chose to believe — and it is not cryptography. That act is the {% include xref.html url="/programming/identity-series-intro.html" text="identity series" %}. This series stops at the key.
 
 So the duality, stated in this series' own terms, is:
 
@@ -44,9 +44,9 @@ Every post in the series is about the key at a different point in its life.
 
 ## The articles
 
-- **[Prologue: Where the Adversary Lives](/programming/threat-model.html)** — the motivation: sixty years of the assumed adversary moving inward, from the wire to the data an AI agent reads. The seven positions split across the three series, and this is the prologue to all of them. This series covers the wire, and half of the gate.
-- **[Part 1: Cryptographic Primitives](/programming/crypto-primitives.html)** — PRFs vs PRPs, block vs stream ciphers, AEAD, and MACs and signatures. The recurring punchline: one primitive (a PRF) underlies encryption, authentication, key derivation, and randomness alike.
-- **[Part 2: Key Exchange & Secure Channels](/programming/secure-channels.html)** — establishing the shared secret: the four tiers of channel establishment, from a shared symmetric key up to fully-negotiated TLS, with HPKE / TLS 1.3 / WireGuard / Signal as worked examples.
-- **[Part 3: Proving You Hold a Key](/programming/authentication.html)** — the 50-year arc from plaintext passwords to passkeys, read as one long story of moving the secret out of the server's hands: what the prover holds, what the verifier stores, and what crosses the wire.
-- **[Part 4: Keys](/programming/keys.html)** — the life of a key: the entropy stack that seeds it, where it lives (device vs server, Secure Enclave vs HSM), and envelope encryption.
-- **[Part 5: What a Secure Channel Doesn't Give You](/programming/secure-channel-capstone.html)** — the capstone: thirteen things a perfect channel still leaves for you, two of which — whose key is it, and what may they do — are the next two series.
+- **{% include xref.html url="/programming/threat-model.html" text="Prologue: Where the Adversary Lives" %}** — the motivation: sixty years of the assumed adversary moving inward, from the wire to the data an AI agent reads. The seven positions split across the three series, and this is the prologue to all of them. This series covers the wire, and half of the gate.
+- **{% include xref.html url="/programming/crypto-primitives.html" text="Part 1: Cryptographic Primitives" %}** — PRFs vs PRPs, block vs stream ciphers, AEAD, and MACs and signatures. The recurring punchline: one primitive (a PRF) underlies encryption, authentication, key derivation, and randomness alike.
+- **{% include xref.html url="/programming/secure-channels.html" text="Part 2: Key Exchange & Secure Channels" %}** — establishing the shared secret: the four tiers of channel establishment, from a shared symmetric key up to fully-negotiated TLS, with HPKE / TLS 1.3 / WireGuard / Signal as worked examples.
+- **{% include xref.html url="/programming/authentication.html" text="Part 3: Proving You Hold a Key" %}** — the 50-year arc from plaintext passwords to passkeys, read as one long story of moving the secret out of the server's hands: what the prover holds, what the verifier stores, and what crosses the wire.
+- **{% include xref.html url="/programming/keys.html" text="Part 4: Keys" %}** — the life of a key: the entropy stack that seeds it, where it lives (device vs server, Secure Enclave vs HSM), and envelope encryption.
+- **{% include xref.html url="/programming/secure-channel-capstone.html" text="Part 5: What a Secure Channel Doesn't Give You" %}** — the capstone: thirteen things a perfect channel still leaves for you, two of which — whose key is it, and what may they do — are the next two series.

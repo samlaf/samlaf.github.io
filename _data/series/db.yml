@@ -1,0 +1,26 @@
+title: "Databases"
+name: "series on databases"
+show_series: false
+intro: /programming/db-series-intro.html
+parts:
+  - title: "Carving a database at its joints"
+    url: /programming/carving-a-database-at-its-joints.html
+    summary: "*where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits."
+  - title: "Versions and conflicts"
+    url: /programming/versions-and-conflicts.html
+    summary: "*copies in time*: what one engine keeps of the past, what it checks for conflicts, and how."
+  - title: "Making reads go brrrr"
+    url: /programming/making-reads-go-brr.html
+    summary: "*which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers."
+  - title: "Database caches"
+    url: /programming/db-caches.html
+    summary: "*copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source."
+  - title: "Derived data"
+    url: /programming/derived-data.html
+    summary: "*copies computed from changes*: keeping a view current by computing each change's effect, and knowing when its inputs are complete."
+  - title: "What survives a crash"
+    url: /programming/what-survives-a-crash.html
+    summary: "*one machine fails*: steal, force, and where a changed page goes decide what the log must hold."
+  - title: "Who fails?"
+    url: /programming/who-fails.html
+    summary: "*every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest."

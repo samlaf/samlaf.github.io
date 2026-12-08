@@ -3,8 +3,7 @@ title:  "What a terminal emulator actually is"
 category: programming
 ---
 
-[Your terminal has been editing everything you
-type](/programming/your-terminal-has-been-editing-everything-you-type.html)
+{% include xref.html url="/programming/your-terminal-has-been-editing-everything-you-type.html" text="Your terminal has been editing everything you type" %}
 stayed below the fd — inside the kernel, between your program's `read()` and
 the tty device — and ended on the question the kernel can't answer: *what can
 the thing on the far end of the wire draw, and which bytes drive it?* This
@@ -186,13 +185,11 @@ interactive shells refuse the kernel's help: bash links readline, zsh has
 zle, fish rolls its own, and the first thing each does at a prompt is clear
 `ICANON` and `ECHO`, switching the kernel's editor off to rebuild it in
 userspace with history, completion and highlighting on top — the "who cooks"
-diagram in [the tty
-post](/programming/your-terminal-has-been-editing-everything-you-type.html)
+diagram in {% include xref.html url="/programming/your-terminal-has-been-editing-everything-you-type.html" text="the tty post" %}
 is exactly this move. Full-screen programs take one more step with curses:
 near-raw mode on the kernel's control plane *and* the alternate screen on
 the emulator's. That ladder — canonical client, readline, curses — is where
-[Why the byte stream won't
-die](/programming/why-the-byte-stream-wont-die.html) picks up: you can
+{% include xref.html url="/programming/why-the-byte-stream-wont-die.html" text="Why the byte stream won't die" %} picks up: you can
 classify every terminal program by which control planes it seizes.
 
 ## The shape of the thing
@@ -200,8 +197,7 @@ classify every terminal program by which control planes it seizes.
 So: a byte-stream codec with a state machine on one side, an encoder on the
 other, and its entire API multiplexed into its own data. By any modern
 standard this is a strange design — in-band control, undiscoverable
-capabilities, a static database standing in for feature negotiation. [Why the
-byte stream won't die](/programming/why-the-byte-stream-wont-die.html) takes
+capabilities, a static database standing in for feature negotiation. {% include xref.html url="/programming/why-the-byte-stream-wont-die.html" text="Why the byte stream won't die" %} takes
 up the obvious question: why hasn't something better replaced it? The answer
 turns out to be the best defense of the byte stream anyone has written, and
 nobody wrote it on purpose.

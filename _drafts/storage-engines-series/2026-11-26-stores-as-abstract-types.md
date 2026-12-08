@@ -1,18 +1,9 @@
 ---
 title:  "Stores as abstract types"
-series: "Storage engines, Part 1"
-series_url: "/programming/storage-engines-series-intro.html"
+series: storage-engines
 category: programming
 date:   2026-11-26
 ---
-
-> This is Part 1 of a five-part [series on storage engines](/programming/storage-engines-series-intro.html).
->
-> 1. **Stores as abstract types** — *the contract*: what a store promises, separate from how it is reached and how it is built, and why a log and a queue differ in one operation.
-> 2. **[Combining data structures](/programming/combining-data-structures.html)** — *the structures*: everything built from arrays and pointers, and why real systems pair two structures to answer two kinds of question.
-> 3. **[Pointers all the way down](/programming/pointers-all-the-way-down.html)** — *the layout*: what following a pointer costs in RAM and on disk, and how that cost sets the size of a node.
-> 4. **[When the database fits in memory](/programming/in-memory-engines.html)** — *the engine*: what is left of a database once the disk stops being the bottleneck, and how close that comes to transactional memory.
-> 5. **[Merkleized storage engines](/programming/merkleized-storage-engines.html)** — *a case study*: an engine that must produce a Merkle root of its state after every block, and how Ethereum clients went from hash keys to path keys to trie-native databases.
 
 Working title.
 
@@ -38,11 +29,11 @@ Three things hide behind the word "file," and it helps to pull them apart:
 - A **transport** is how a request travels: a syscall, a shared-memory ring, PCIe, TCP.
 - A **contract** is what the operations mean: which ones exist, what each returns, and what holds after a crash.
 
-The handle and the transport carry a request. The contract gives it meaning. [Everything is a file](/programming/everything-is-a-file.html) covers handles, and the [Networking series](/programming/networking-series-intro.html) covers transports. This series is about contracts, and about the engines that keep them.
+The handle and the transport carry a request. The contract gives it meaning. {% include xref.html url="/programming/everything-is-a-file.html" text="Everything is a file" %} covers handles, and the {% include xref.html url="/programming/networking-series-intro.html" text="Networking series" %} covers transports. This series is about contracts, and about the engines that keep them.
 
 ## Storage is not communication
 
-Underneath, every store is reached by sending messages. An SSD is a small computer behind a port. It has firmware, queues, DMA, caches, and a scheduler. NVMe looks like message passing: the host puts commands on a queue, rings a doorbell, and waits for completions. [Interconnects are networks](/programming/interconnects-are-networks.html#the-data-plane-a-command-set-over-a-transport) takes that view all the way down.
+Underneath, every store is reached by sending messages. An SSD is a small computer behind a port. It has firmware, queues, DMA, caches, and a scheduler. NVMe looks like message passing: the host puts commands on a queue, rings a doorbell, and waits for completions. {% include xref.html url="/programming/interconnects-are-networks.html#the-data-plane-a-command-set-over-a-transport" text="Interconnects are networks" %} takes that view all the way down.
 
 So a disk is a remote service. But it is a remote service with a storage contract, and the contract asks questions that a transport can't answer:
 
@@ -83,7 +74,7 @@ A store is an abstract data type whose state outlives the process that wrote it.
 | Log | `append(x) → offset`, `read(offset)` | records stay at the offset append returned | Kafka topics, write-ahead logs, journals |
 | Queue | `enqueue(x)`, `dequeue() → x` | each item goes to one consumer, oldest first | SQS, RabbitMQ, job queues |
 
-The contract decides what the structure underneath must support. A map needs only point lookups, so a hash table will do. An ordered map needs `scan`, so it needs a tree or a sorted run. [Part 3](/programming/pointers-all-the-way-down.html) shows why databases pick the ordered map even when most lookups are points.
+The contract decides what the structure underneath must support. A map needs only point lookups, so a hash table will do. An ordered map needs `scan`, so it needs a tree or a sorted run. {% include xref.html url="/programming/pointers-all-the-way-down.html" text="Part 3" %} shows why databases pick the ordered map even when most lookups are points.
 
 ## The Boom hierarchy: laws decide what you can merge
 
@@ -112,7 +103,7 @@ Read the table as a list of things a store's writers must agree on. Combining a 
 - **A counter or a multiset is a bag.** Order doesn't matter, so replicas can apply increments in any order and still agree. But a duplicate changes the count. So each increment must arrive exactly once.
 - **A set is a set.** Duplicates don't matter either. A record that arrives twice changes nothing, so delivering it at least once is enough. Merging two replicas is a set union, and that works whatever was delivered where.
 
-Each law the contract lacks is a thing the system must enforce instead: an agreed order for a list, exactly-once delivery for a bag. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html#conflicts-are-pairs-that-dont-commute) covers why operations that commute need no agreed order. State-based CRDTs go all the way down the table: their merge is associative, commutative, and idempotent, so replicas behave like sets.
+Each law the contract lacks is a thing the system must enforce instead: an agreed order for a list, exactly-once delivery for a bag. {% include xref.html url="/programming/why-isolation-needs-consensus.html#conflicts-are-pairs-that-dont-commute" text="Why isolation needs consensus" %} covers why operations that commute need no agreed order. State-based CRDTs go all the way down the table: their merge is associative, commutative, and idempotent, so replicas behave like sets.
 
 ## Logs and queues differ in one operation
 
@@ -133,7 +124,7 @@ A log's `read(offset)` is an observer: it reports state and leaves it alone. A q
 
 The first rows are direct. A read that changes nothing can't use anything up. Many consumers can read the same record, and one consumer can read it twice. The position has to live with the consumer, because the store has no reason to track it. A destructive read is the opposite. The store must know what was taken, so it holds the position, and two consumers can't both get the same item.
 
-The last row is the deepest. [Herlihy][herlihy-waitfree] (1991) ranked objects by their *consensus number*: how many processes can agree on a value using the object, wait-free. A FIFO queue has consensus number 2 (his Theorem 7). He then adds one operation: "*peek* returns but does not remove the first item in the queue." His Theorem 8 says this *augmented queue* has infinite consensus number. The protocol is two lines. Each process enqueues its input, then peeks, and the first enqueue wins. A log is an augmented queue: append, then read offset 0. That is why a shared log can carry a replicated state machine, as in Corfu or Kafka used as a commit log, and a queue can't. [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html#which-objects-let-processes-agree) covers consensus numbers.
+The last row is the deepest. [Herlihy][herlihy-waitfree] (1991) ranked objects by their *consensus number*: how many processes can agree on a value using the object, wait-free. A FIFO queue has consensus number 2 (his Theorem 7). He then adds one operation: "*peek* returns but does not remove the first item in the queue." His Theorem 8 says this *augmented queue* has infinite consensus number. The protocol is two lines. Each process enqueues its input, then peeks, and the first enqueue wins. A log is an augmented queue: append, then read offset 0. That is why a shared log can carry a replicated state machine, as in Corfu or Kafka used as a commit log, and a queue can't. {% include xref.html url="/programming/why-isolation-needs-consensus.html#which-objects-let-processes-agree" text="Why isolation needs consensus" %} covers consensus numbers.
 
 ### Each one rebuilds the other
 

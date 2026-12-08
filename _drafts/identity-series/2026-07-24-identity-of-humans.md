@@ -1,19 +1,9 @@
 ---
 title:  "Humans: accounts, identity providers, and sessions"
-series: "Identity, Part 4"
-series_url: "/programming/identity-series-intro.html"
+series: identity
 category: programming
 date: 2026-07-24
 ---
-
-> This is Part 4 of a six-part [series on identity](/programming/identity-series-intro.html).
->
-> 1. **[Names, keys and bindings](/programming/names-keys-and-bindings.html)** — names stay put, bindings move. Saltzer's lens on network destinations, turned on keys.
-> 2. **[Keys are not names](/programming/keys-are-not-names.html)** — what cryptography can say about who, and why anyone bothers with names at all.
-> 3. **[Hosts](/programming/identity-of-hosts.html)** — DNS, X.509 and the Web PKI: forty years of binding names to keys, and the anchors it bottoms out in.
-> 4. **Humans** — accounts, the trusted third party from Kerberos to OIDC, and sessions.
-> 5. **[Workloads and hardware](/programming/identity-of-workloads.html)** — secret zero, SPIFFE, federated CI identity, and attestation.
-> 6. **[Binding without a CA](/programming/binding-without-a-ca.html)** — first use, webs of trust, transparency logs, and petnames.
 
 A host has one name and a well-defined owner. A person has dozens of names, owns none of them outright, and cannot hold a private key. This article is about how the internet binds keys to people anyway: what an account is, why every large-scale answer has the same three-party shape, where OpenID Connect actually sits relative to OAuth, and what happens after login — the session — which is where most of the real security lives.
 
@@ -36,9 +26,9 @@ A host has one name and a well-defined owner. A person has dozens of names, owns
 
 ## What is a person's name?
 
-Run the [Saltzer test](/programming/names-keys-and-bindings.html) on the identifiers we actually use for people, and ask which table each one really lives in.
+Run the {% include xref.html url="/programming/names-keys-and-bindings.html" text="Saltzer test" %} on the identifiers we actually use for people, and ask which table each one really lives in.
 
-**A username** is a local name. `alice` at GitHub and `alice` at Slack are unrelated, and each service is the sole authority for its own namespace. This is SDSI's model from the [previous article](/programming/keys-are-not-names.html#spki-drew-the-line-in-1999) — names relative to a principal — and it is why "Alice" is never a global identifier for a person on the internet.
+**A username** is a local name. `alice` at GitHub and `alice` at Slack are unrelated, and each service is the sole authority for its own namespace. This is SDSI's model from the {% include xref.html url="/programming/keys-are-not-names.html#spki-drew-the-line-in-1999" text="previous article" %} — names relative to a principal — and it is why "Alice" is never a global identifier for a person on the internet.
 
 **An email address** is the closest thing to a global name, and it is built out of the host binding. The domain part is delegated through DNS; the local part is bound by whoever runs mail for that domain. `alice@example.com` names a mailbox, and it names a person only because the mail operator says so. It is the name most accounts are ultimately anchored in, which makes mail operators identity providers whether they wanted the job or not.
 
@@ -48,7 +38,7 @@ None of these is a key. A person's name is bound to a key, when it is, through a
 
 ## Accounts, and recovery as the weakest binding
 
-An account is a local name at a service plus the credentials that may act as it. Registration writes the binding: it ties the name to a verifier — a password hash, a passkey's public key, a phone number for codes. Login is proof of possession against that verifier, which is the [crypto series' story](/programming/authentication.html) and not repeated here.
+An account is a local name at a service plus the credentials that may act as it. Registration writes the binding: it ties the name to a verifier — a password hash, a passkey's public key, a phone number for codes. Login is proof of possession against that verifier, which is the {% include xref.html url="/programming/authentication.html" text="crypto series' story" %} and not repeated here.
 
 What the crypto series does not cover is that every account has a second binding that is usually weaker than the first: **recovery**. A passkey cannot be phished, and a good password hash cannot be cracked, and neither matters if "forgot password" sends a link to an email address whose own recovery goes to a phone number. The account's real security is the minimum over every path that can rebind it, and the recovery paths are the ones nobody threat-models.
 
@@ -90,15 +80,15 @@ Kerberos assumes every party shares a secret with the KDC in advance, which work
 
 The user visits a service provider, is redirected to their identity provider, authenticates there, and is redirected back carrying a signed XML **assertion**: subject, issuer, audience, conditions, attributes. The service provider verifies the signature against the IdP's public key, which it obtained from the IdP's *metadata* document during setup. That metadata exchange is the configured binding; everything after it is certified.
 
-SAML is what "enterprise SSO" means to this day. It also introduced the web's version of the front-channel problem the [threat model](/programming/threat-model.html) mentions: the assertion travels through the user's browser, so it can be intercepted, replayed, or substituted, and much of SAML's complexity — and its long history of XML signature-wrapping bugs — is defending that path.
+SAML is what "enterprise SSO" means to this day. It also introduced the web's version of the front-channel problem the {% include xref.html url="/programming/threat-model.html" text="threat model" %} mentions: the assertion travels through the user's browser, so it can be intercepted, replayed, or substituted, and much of SAML's complexity — and its long history of XML signature-wrapping bugs — is defending that path.
 
 ### OpenID, OAuth, and the login that was not one
 
 Consumer identity took a different road and got lost for a decade.
 
-**OpenID 1.0** (2005, Brad Fitzpatrick at LiveJournal) tried to make a URL your identity: prove you control `alice.livejournal.com` and any site can log you in. It was decentralized and human-meaningful, it failed the third corner of [Zooko's triangle](/programming/keys-are-not-names.html#zookos-triangle) badly enough — phishing, confusing UX, nobody wanting to run a provider — that it never reached ordinary users.
+**OpenID 1.0** (2005, Brad Fitzpatrick at LiveJournal) tried to make a URL your identity: prove you control `alice.livejournal.com` and any site can log you in. It was decentralized and human-meaningful, it failed the third corner of {% include xref.html url="/programming/keys-are-not-names.html#zookos-triangle" text="Zooko's triangle" %} badly enough — phishing, confusing UX, nobody wanting to run a provider — that it never reached ordinary users.
 
-**OAuth** (1.0 in 2007, 2.0 in 2012) was not an identity protocol at all. It solved delegation: let a third-party app act on your Twitter account without your password. The [capabilities article](/programming/capabilities.html#the-oauth-arc) covers its arc. What matters here is what happened next. Developers noticed that after an OAuth flow they held a token that could call `/me` on the provider's API, and started using that as login: if the token returns Alice's profile, this must be Alice.
+**OAuth** (1.0 in 2007, 2.0 in 2012) was not an identity protocol at all. It solved delegation: let a third-party app act on your Twitter account without your password. The {% include xref.html url="/programming/capabilities.html#the-oauth-arc" text="capabilities article" %} covers its arc. What matters here is what happened next. Developers noticed that after an OAuth flow they held a token that could call `/me` on the provider's API, and started using that as login: if the token returns Alice's profile, this must be Alice.
 
 It was not. An OAuth access token has no *audience* for the client. It says "the bearer may call this API on Alice's behalf," not "Alice is present at *this* app right now." Any malicious app that Alice had ever authorized could take its own token for her, present it to a second app's login endpoint, and be logged in as her. The token substitution attack is a direct consequence of using an authorization artifact where an identity assertion was needed — SPKI's two certificate types confused in production, at scale, for years.
 
@@ -127,7 +117,7 @@ access_token    "the bearer may call API R with scope S"
                 opaque to the client, presented to the resource server
 ```
 
-The `id_token` binds a name to a session at the client. The `access_token` conveys authority to a resource. Most confusion about "logging in with OAuth" is a confusion between these two objects, and the [authorization models article](/programming/authorization-models.html#identity-is-not-authority) has a ladder that puts them on different rungs. The one thing they share is the axis that ladder calls orthogonal: either can be a bearer artifact or bound to a key the holder must prove, and the migration from the first to the second is the [crypto series' story](/programming/authentication.html).
+The `id_token` binds a name to a session at the client. The `access_token` conveys authority to a resource. Most confusion about "logging in with OAuth" is a confusion between these two objects, and the {% include xref.html url="/programming/authorization-models.html#identity-is-not-authority" text="authorization models article" %} has a ladder that puts them on different rungs. The one thing they share is the axis that ladder calls orthogonal: either can be a bearer artifact or bound to a key the holder must prove, and the migration from the first to the second is the {% include xref.html url="/programming/authentication.html" text="crypto series' story" %}.
 
 ## What the relying party actually trusts
 
@@ -135,7 +125,7 @@ Follow an OIDC login to its anchor and it is instructive how little of it is abo
 
 The relying party trusts an `id_token` because its signature verifies under a key from the issuer's JWKS. It trusts the JWKS because it fetched it from `https://accounts.example.com/.well-known/…` over TLS. It trusts that TLS connection because a certificate bound `accounts.example.com` to a key, signed by a CA in its root store. That certificate was issued to whoever controlled the DNS name at issuance time.
 
-So a human's identity at internet scale rests on a host's identity, which rests on DNS, which rests on a root store and a root-hints file. Everything in the [hosts article](/programming/identity-of-hosts.html) is load-bearing for every login on the web, and an attacker who can hijack an IdP's domain — by DNS, by BGP, by a misissued certificate — can mint an `id_token` for anyone at any relying party that trusts it.
+So a human's identity at internet scale rests on a host's identity, which rests on DNS, which rests on a root store and a root-hints file. Everything in the {% include xref.html url="/programming/identity-of-hosts.html" text="hosts article" %} is load-bearing for every login on the web, and an attacker who can hijack an IdP's domain — by DNS, by BGP, by a misissued certificate — can mint an `id_token` for anyone at any relying party that trusts it.
 
 The only thing the relying party ever configured was the issuer URL and a client ID. That is the configured binding. The person never appears in it.
 
@@ -143,7 +133,7 @@ The only thing the relying party ever configured was the issuer URL and a client
 
 That configured binding does not scale to a federation. A federation may have hundreds of providers and thousands of relying parties, and pairwise configuration means every relying party configures every provider it accepts. [OpenID Federation 1.0][openid-federation], final since February 2026, replaces the pairwise binding with a chain, the way the Web PKI did for hosts.
 
-Every entity publishes an *Entity Configuration* at `/.well-known/openid-federation`: a statement it signs about itself, carrying its signing keys and the names of its superiors. Each superior signs a *Subordinate Statement* about the entities directly below it. A *Trust Chain* is the sequence from the entity's own statement up to a *Trust Anchor*, and the relying party configures only the anchor. It is the certified binding from [Keys are not names](/programming/keys-are-not-names.html#four-ways-a-binding-gets-written), rebuilt in JWTs.
+Every entity publishes an *Entity Configuration* at `/.well-known/openid-federation`: a statement it signs about itself, carrying its signing keys and the names of its superiors. Each superior signs a *Subordinate Statement* about the entities directly below it. A *Trust Chain* is the sequence from the entity's own statement up to a *Trust Anchor*, and the relying party configures only the anchor. It is the certified binding from {% include xref.html url="/programming/keys-are-not-names.html#four-ways-a-binding-gets-written" text="Keys are not names" %}, rebuilt in JWTs.
 
 Two things make it more than X.509 in JSON, as [Connect2id's comparison][connect2id-trust-chain] points out:
 
@@ -156,7 +146,7 @@ The anchor is still configured, and compromising it forges every chain below it.
 
 Login is one round trip. Everything after it — hours, days, weeks of requests — happens under a **session**, and the session is where most of the actual security lives and least of the writing.
 
-The crypto series' [secure channels post](/programming/secure-channels.html) draws the distinction: a channel protects bytes between two endpoints for one connection; a session is the application's notion of a continuing relationship that outlives any channel. A session is a binding too, from an identifier the browser will present to the principal who authenticated, with a lifetime.
+The crypto series' {% include xref.html url="/programming/secure-channels.html" text="secure channels post" %} draws the distinction: a channel protects bytes between two endpoints for one connection; a session is the application's notion of a continuing relationship that outlives any channel. A session is a binding too, from an identifier the browser will present to the principal who authenticated, with a lifetime.
 
 ### The cookie is a binding with a lifetime
 
@@ -166,11 +156,11 @@ The binding's lifetime is the design decision. Short sessions re-authenticate co
 
 ### Stateful or stateless
 
-There are two ways to represent a session, and they are the [enforcement article's](/programming/authority-enforcement.html#what-can-change-between-check-and-use) re-evaluate-or-materialize trade in miniature.
+There are two ways to represent a session, and they are the {% include xref.html url="/programming/authority-enforcement.html#what-can-change-between-check-and-use" text="enforcement article's" %} re-evaluate-or-materialize trade in miniature.
 
 A **stateful** session stores a record server-side and hands the browser an opaque key. Every request looks the record up. Revocation is trivial — delete the row — and the cost is a lookup per request and a store every server can reach.
 
-A **stateless** session puts the claims in the cookie itself, signed: a JWT. No lookup, no shared store, and *no revocation*. The binding is a copy in the browser, and there is no mechanism to reach it, so the only control is expiry. This is why stateless sessions are paired with short lifetimes and refresh tokens, and why "just use JWTs for sessions" is the [first article's](/programming/names-keys-and-bindings.html) scope-of-a-binding lesson waiting to be relearned.
+A **stateless** session puts the claims in the cookie itself, signed: a JWT. No lookup, no shared store, and *no revocation*. The binding is a copy in the browser, and there is no mechanism to reach it, so the only control is expiry. This is why stateless sessions are paired with short lifetimes and refresh tokens, and why "just use JWTs for sessions" is the {% include xref.html url="/programming/names-keys-and-bindings.html" text="first article's" %} scope-of-a-binding lesson waiting to be relearned.
 
 ### Continuous evaluation
 
@@ -180,7 +170,7 @@ OIDC added back-channel logout so an issuer can notify relying parties that a se
 
 ## Passkeys did not remove the identity provider
 
-It is tempting to read passkeys as the end of this story: the user holds a private key, the site holds a public key, no third party. That is true at *one* site, and it is a genuine improvement in how the credential is held — the [crypto series](/programming/authentication.html) covers why.
+It is tempting to read passkeys as the end of this story: the user holds a private key, the site holds a public key, no third party. That is true at *one* site, and it is a genuine improvement in how the credential is held — the {% include xref.html url="/programming/authentication.html" text="crypto series" %} covers why.
 
 It does not change the three-party shape at scale. A passkey binds a key to an account *at one relying party*; registration is trust on first use, and the account's recovery path is unchanged. Across relying parties, the dominant flow is still to passkey into Google or Apple or Microsoft and then OpenID Connect out to everyone else. The passkey replaced the password at the IdP. The IdP is still there.
 

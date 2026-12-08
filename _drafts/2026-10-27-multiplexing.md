@@ -70,7 +70,7 @@ Every level can be allocated in four ways:
 
 The empty cells in the last column are informative: queuing is a time-domain policy. You can buffer packets until the link frees up, but you can't buffer a frequency band or a code.
 
-Packet switching is the best-known queued design. [Packets and circuits](/programming/packets-and-circuits.html#the-statistical-multiplexing-bet) covers what its statistical multiplexing buys, and what it costs.
+Packet switching is the best-known queued design. {% include xref.html url="/programming/packets-and-circuits.html#the-statistical-multiplexing-bet" text="Packets and circuits" %} covers what its statistical multiplexing buys, and what it costs.
 
 ## The full taxonomy
 

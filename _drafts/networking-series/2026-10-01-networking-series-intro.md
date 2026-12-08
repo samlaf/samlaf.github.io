@@ -8,7 +8,7 @@ Every system that talks to another one answers the same questions. How is one me
 
 This series argues that they are all one problem, solved again at every boundary. Robert Metcalfe put it in one line in 1972: networking is interprocess communication. John Day spent the next decades taking that line seriously, and the result is RINA, the Recursive InterNetwork Architecture. Its claim is that a network layer is not a module with its own special functions. It is the same IPC facility, repeated at different scopes, with policies tuned to each one.
 
-RINA is the most complete design built on that idea, and the series borrows its vocabulary. It isn't the only proposal for fixing what the Internet got wrong. [Part 4](/programming/future-internets.html) sets it beside NDN, which argues that most traffic isn't a conversation at all, and SCION, which hands the choice of path back to the sender. Each one questions an assumption the rest of the series makes.
+RINA is the most complete design built on that idea, and the series borrows its vocabulary. It isn't the only proposal for fixing what the Internet got wrong. {% include xref.html url="/programming/future-internets.html" text="Part 4" %} sets it beside NDN, which argues that most traffic isn't a conversation at all, and SCION, which hands the choice of path back to the sender. Each one questions an assumption the rest of the series makes.
 
 ## The map
 
@@ -92,7 +92,7 @@ Here is the stack the series works with, from what the application cares about d
                     physical link
 ```
 
-The top half is distributed systems: what correctness means, which histories of operations are legal, and the protocols that replicate state to deliver them. I've written about parts of it before, in [Multiprocessors are distributed systems](/programming/multiprocessors-are-distributed-systems.html) and [BFT broadcast](/blockchain/bft-broadcast.html). It deserves its own series. Shadaj Laddad's [*Distributed Systems Programming Has Stalled*](https://www.shadaj.me/writing/distributed-programming-stalled) is a good way into it: the systems in those boxes have moved on, and the way we program them mostly hasn't.
+The top half is distributed systems: what correctness means, which histories of operations are legal, and the protocols that replicate state to deliver them. I've written about parts of it before, in {% include xref.html url="/programming/multiprocessors-are-distributed-systems.html" text="Multiprocessors are distributed systems" %} and {% include xref.html url="/blockchain/bft-broadcast.html" text="BFT broadcast" %}. It deserves its own series. Shadaj Laddad's [*Distributed Systems Programming Has Stalled*](https://www.shadaj.me/writing/distributed-programming-stalled) is a good way into it: the systems in those boxes have moved on, and the way we program them mostly hasn't.
 
 This series covers the bottom half: from RPC down to the wire. That half has a reputation for being a pile of unrelated protocols. The point of the series is that it isn't.
 
@@ -109,7 +109,7 @@ Each box has protocols and systems that live in it. Some appear in more than one
 | RPC and messaging | how does a request find its reply? | Sun RPC, CORBA's IIOP, Java RMI, gRPC, Thrift, JSON-RPC, Cap'n Proto RPC, CDAP. Publish/subscribe: Kafka, MQTT |
 | IPC service semantics | what does a flow promise? | reliable byte stream (TCP, a QUIC stream), reliable messages (SCTP, `SOCK_SEQPACKET`), unreliable datagrams (UDP, QUIC datagrams), multicast (IP multicast, Ouroboros broadcast layers) |
 | IPC mechanisms and policies | how does a layer keep that promise? | sequencing, acknowledgement, retransmission, windows and congestion control, as TCP, QUIC, RINA's EFCP and Ouroboros's FRCP each combine them |
-| recursive IPC | over what scope? | the layers in [Part 3](/programming/internet-as-difs.html)'s rank table, from an HTTP service down to an Ethernet link; PCIe and the shared-memory rings of Parts 6 and 7 |
+| recursive IPC | over what scope? | the layers in {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %}'s rank table, from an HTTP service down to an Ethernet link; PCIe and the shared-memory rings of Parts 6 and 7 |
 | physical link | over what medium? | Ethernet PHYs, PCIe lanes, fiber, radio |
 
 ### Where virtual synchrony sits
@@ -145,7 +145,7 @@ The two halves of the map line up with those two:
 
 So the map recurses twice. The bottom half recurses by scope, one DIF on another. The top half recurs inside every layer, as that layer's management.
 
-Ouroboros, the RINA descendant in [Part 3](/programming/internet-as-difs.html#ouroboros-a-descendant), draws the bottom of the map differently. Its layers deliver packets with no promise of reliability or order. A library at each end adds those, so the ends fill the "IPC service semantics" box, not the layer. It has no CDAP, so layer management has no single object protocol. And its broadcast layers supply the named group that atomic broadcast and virtual synchrony start from, without their ordering or agreement. Those would be a protocol on top, as Isis was on top of IP multicast.
+Ouroboros, the RINA descendant in {% include xref.html url="/programming/internet-as-difs.html#ouroboros-a-descendant" text="Part 3" %}, draws the bottom of the map differently. Its layers deliver packets with no promise of reliability or order. A library at each end adds those, so the ends fill the "IPC service semantics" box, not the layer. It has no CDAP, so layer management has no single object protocol. And its broadcast layers supply the named group that atomic broadcast and virtual synchrony start from, without their ordering or agreement. Those would be a protocol on top, as Isis was on top of IP multicast.
 
 ## Three lenses
 
@@ -157,15 +157,15 @@ Three ideas do most of the work:
 
 ## The articles
 
-1. **[Networking is IPC](/programming/networking-is-ipc.html)** — one table of every way two parties exchange messages, from a function call to a broker, grouped by the boundary each one crosses. Read down a column and the same functions repeat at every scope. Read the gaps and you see what each layer leaves to the one above.
-2. **[Naming and binding](/programming/naming-and-binding.html)** — Saltzer's four levels and his own examples, why IP:port does two jobs, how DNS, VIPs, anycast and Kubernetes bind one service to many nodes, six ways to carry out a binding, and what `bind()` actually restricts.
-3. **[The Internet as DIFs](/programming/internet-as-difs.html)** — Saltzer's levels inside one RINA layer, and why one rank's node is the next rank's attachment point. Then a web service read rank by rank, from HTTP down to the link, and why NAT outlives every overlay built above IP.
-4. **[Future internets](/programming/future-internets.html)** — NDN, SCION and RINA side by side. Each rewrites a different one of Saltzer's levels: NDN names the data instead of the host, SCION lets the sender choose and check the path, and RINA names nodes instead of interfaces and repeats the layer. What each one leaves alone, why the one in production is the one that changes the least, and why every future internet starts as an overlay on this one.
-5. **[Packets and circuits](/programming/packets-and-circuits.html)** — circuit switching bundled three choices: switch signals instead of packets, set up the path first, reserve capacity. Virtual circuits from X.25 and ATM to MPLS, RFC 3439's case that circuits are the simpler machine, why Google put optical circuits back under its packet fabric, and why Day reads setup and reservation as policies.
-6. **[Interconnects are networks](/programming/interconnects-are-networks.html)** — PCIe is a packet network wearing a 1992 bus costume. Where it puts reliability, why that doesn't violate the end-to-end argument, how enumeration is addressing and routing under another name, and why a PCIe address names the slot, not the card.
-7. **[Ring buffers](/programming/ring-buffers.html)** — the one data structure under every fast row of the table: shared memory plus a doorbell. NIC descriptor rings, NVMe, virtqueues, Xen, io_uring and AF_XDP compared on five axes, the last of which is trust.
+1. **{% include xref.html url="/programming/networking-is-ipc.html" text="Networking is IPC" %}** — one table of every way two parties exchange messages, from a function call to a broker, grouped by the boundary each one crosses. Read down a column and the same functions repeat at every scope. Read the gaps and you see what each layer leaves to the one above.
+2. **{% include xref.html url="/programming/naming-and-binding.html" text="Naming and binding" %}** — Saltzer's four levels and his own examples, why IP:port does two jobs, how DNS, VIPs, anycast and Kubernetes bind one service to many nodes, six ways to carry out a binding, and what `bind()` actually restricts.
+3. **{% include xref.html url="/programming/internet-as-difs.html" text="The Internet as DIFs" %}** — Saltzer's levels inside one RINA layer, and why one rank's node is the next rank's attachment point. Then a web service read rank by rank, from HTTP down to the link, and why NAT outlives every overlay built above IP.
+4. **{% include xref.html url="/programming/future-internets.html" text="Future internets" %}** — NDN, SCION and RINA side by side. Each rewrites a different one of Saltzer's levels: NDN names the data instead of the host, SCION lets the sender choose and check the path, and RINA names nodes instead of interfaces and repeats the layer. What each one leaves alone, why the one in production is the one that changes the least, and why every future internet starts as an overlay on this one.
+5. **{% include xref.html url="/programming/packets-and-circuits.html" text="Packets and circuits" %}** — circuit switching bundled three choices: switch signals instead of packets, set up the path first, reserve capacity. Virtual circuits from X.25 and ATM to MPLS, RFC 3439's case that circuits are the simpler machine, why Google put optical circuits back under its packet fabric, and why Day reads setup and reservation as policies.
+6. **{% include xref.html url="/programming/interconnects-are-networks.html" text="Interconnects are networks" %}** — PCIe is a packet network wearing a 1992 bus costume. Where it puts reliability, why that doesn't violate the end-to-end argument, how enumeration is addressing and routing under another name, and why a PCIe address names the slot, not the card.
+7. **{% include xref.html url="/programming/ring-buffers.html" text="Ring buffers" %}** — the one data structure under every fast row of the table: shared memory plus a doorbell. NIC descriptor rings, NVMe, virtqueues, Xen, io_uring and AF_XDP compared on five axes, the last of which is trust.
 8. **A packet's path through Linux** — from the NIC's DMA into a descriptor ring, through NAPI, `sk_buff` and the socket buffer, to `recv()`. Then the ways around it: DPDK, AF_XDP, RDMA. *(Not yet written.)*
-9. **[From IPC to RPC](/programming/ipc-to-rpc.html)** — what a request/reply protocol adds on top of a flow: message types, request IDs, cancellation, and failure semantics. Why every completion queue is an RPC protocol, and where RPC stops and distributed objects begin.
+9. **{% include xref.html url="/programming/ipc-to-rpc.html" text="From IPC to RPC" %}** — what a request/reply protocol adds on top of a flow: message types, request IDs, cancellation, and failure semantics. Why every completion queue is an RPC protocol, and where RPC stops and distributed objects begin.
 
 ## References
 

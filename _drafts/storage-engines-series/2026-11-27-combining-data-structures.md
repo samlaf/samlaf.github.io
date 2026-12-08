@@ -1,18 +1,9 @@
 ---
 title:  "Combining data structures"
-series: "Storage engines, Part 2"
-series_url: "/programming/storage-engines-series-intro.html"
+series: storage-engines
 category: programming
 date:   2026-11-27
 ---
-
-> This is Part 2 of a five-part [series on storage engines](/programming/storage-engines-series-intro.html).
->
-> 1. **[Stores as abstract types](/programming/stores-as-abstract-types.html)** — *the contract*: what a store promises, separate from how it is reached and how it is built, and why a log and a queue differ in one operation.
-> 2. **Combining data structures** — *the structures*: everything built from arrays and pointers, and why real systems pair two structures to answer two kinds of question.
-> 3. **[Pointers all the way down](/programming/pointers-all-the-way-down.html)** — *the layout*: what following a pointer costs in RAM and on disk, and how that cost sets the size of a node.
-> 4. **[When the database fits in memory](/programming/in-memory-engines.html)** — *the engine*: what is left of a database once the disk stops being the bottleneck, and how close that comes to transactional memory.
-> 5. **[Merkleized storage engines](/programming/merkleized-storage-engines.html)** — *a case study*: an engine that must produce a Merkle root of its state after every block, and how Ethereum clients went from hash keys to path keys to trie-native databases.
 
 <!-- STUB. Outline and notes only; prose to come. Notes come from the hackmd draft "Datastructures". -->
 
@@ -20,7 +11,7 @@ Working title.
 
 **Thesis:** every data structure is built from two things: arrays, which are contiguous memory, and pointers, which reach memory somewhere else. Each structure answers some questions fast and others slowly. Real systems pair two structures over the same data, so each question gets a structure that answers it fast.
 
-**Scope:** Part 1 owns abstract data types and contracts. Part 3 owns what a pointer costs and how that sets node size. Lock-free structures stay in [Progress conditions](/programming/progress-conditions.html) as examples. Single-engine concurrency control and recovery live in the Databases series.
+**Scope:** Part 1 owns abstract data types and contracts. Part 3 owns what a pointer costs and how that sets node size. Lock-free structures stay in {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %} as examples. Single-engine concurrency control and recovery live in the Databases series.
 
 ## 1. Arrays and pointers
 
@@ -102,7 +93,7 @@ func (c *LRUCache) Get(key Key) Value {
 
 - Old versions stay readable after an update, because an update copies only the path it changes.
 - HAMT: [ezyang, The case of the hash array mapped trie](https://blog.ezyang.com/2010/03/the-case-of-the-hash-array-mapped-trie/). Anything by Phil Bagwell.
-- Link [Progress conditions §6](/programming/progress-conditions.html#6-readers-that-never-wait): persistent structures are the technique that makes lock-free updates easy.
+- Link {% include xref.html url="/programming/progress-conditions.html#6-readers-that-never-wait" text="Progress conditions §6" %}: persistent structures are the technique that makes lock-free updates easy.
 
 ## 5. Durable structures (in the database sense)
 

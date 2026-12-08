@@ -1,1 +1,19 @@
-{% assign post = include.post %}<li><span style="color:#888; font-size:0.85em; display:inline-block; width:6.5em;">{{ post.date | date: "%Y-%m-%d" }}</span>{% if post.series %}{% assign parts = post.series | replace: ", Part ", ", " | split: ", " %}<span style="font-size:0.85em;">[{% if post.series_url %}<a href="{{ post.series_url }}">{{ parts[0] }}</a>{% else %}{{ parts[0] }}{% endif %}]</span> {% endif %}<a href="{{ post.url }}">{% if post.series and parts[1] %}{{ parts[1] }}. {% endif %}{{ post.title }}</a></li>
+{%- assign post = include.post -%}
+{%- comment -%}
+  The "[Series] N." prefix, from the _data/series file the post's `series`
+  key names. See AGENTS.md for when it shows.
+{%- endcomment -%}
+{%- assign series_label = nil -%}
+{%- assign series_part = nil -%}
+{%- assign series_intro = nil -%}
+{%- assign sd = nil -%}
+{%- if post.series -%}{%- assign sd = site.data.series[post.series] -%}{%- endif -%}
+{%- if sd -%}{%- if sd.show_series or site.show_drafts -%}
+  {%- assign series_label = sd.title -%}
+  {%- for part in sd.parts -%}
+    {%- if part.url == post.url -%}{%- assign series_part = forloop.index -%}{%- endif -%}
+  {%- endfor -%}
+  {%- if sd.intro -%}{%- assign series_intro = site.posts | where: "url", sd.intro | first -%}{%- endif -%}
+{%- endif -%}{%- endif -%}
+<li><span style="color:#888; font-size:0.85em; display:inline-block; width:6.5em;">{{ post.date | date: "%Y-%m-%d" }}</span>
+{%- if series_label %}<span style="font-size:0.85em;">[{% if series_intro %}<a href="{{ sd.intro }}">{{ series_label }}</a>{% else %}{{ series_label }}{% endif %}]</span> {% endif %}<a href="{{ post.url }}">{% if series_part %}{{ series_part }}. {% endif %}{{ post.title }}</a></li>

@@ -1,17 +1,9 @@
 ---
 title:  "Progress conditions"
-series: "Agreement, Part 1"
-series_url: "/programming/agreement-series-intro.html"
+series: agreement
 category: programming
 date:   2026-11-15
 ---
-
-> This is Part 1 of a four-part [series on agreement](/programming/agreement-series-intro.html).
->
-> 1. **Progress conditions** — *liveness*: how much an operation depends on the scheduler, why a crash is a thread that never runs again, and why Paxos is only obstruction-free.
-> 2. **[Isolation and consistency](/programming/isolation-and-consistency.html)** — *safety*: two separate axes, the anomalies each one rules out, one grid for both, and how isolation came to be defined by what clients see.
-> 3. **[Why isolation needs consensus](/programming/why-isolation-needs-consensus.html)** — *the price of safety*: how much liveness each rung gives up, why preventing a lost update forces consensus, and how state machine replication follows.
-> 4. **[Agreeing while machines fail](/programming/agreeing-while-machines-fail.html)** — *both*: Miller's spectrum as a two-by-two grid, quorum rules that keep each cell safe, and leaders, timeouts, and hybrids that keep it live.
 
 Working title.
 
@@ -100,8 +92,8 @@ Examples:
 - Where termination fits: Paxos and Raft terminate only under partial synchrony. In a fully asynchronous network, Paxos is merely obstruction-free (FLP).
 - CAP's availability is wait-freedom for every live node under any partition. FLP's termination allows only minority crashes. Both are liveness: neither sets a deadline. A deadline turns either into safety, and that is what operators mean by availability (Part 3). The theory post uses this distinction; define it here. See [Brooker, "Availability and availability"](https://brooker.co.za/blog/2018/02/25/availability-liveness.html).
 - **Timing models are scheduler powers.** In message passing, the scheduler delivers messages. Synchronous: every message arrives within a known bound Δ. Asynchronous: the scheduler may delay any message for any finite time. Partially synchronous ([Dwork, Lynch, and Stockmeyer, 1988](https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf)): the bound holds only after an unknown global stabilization time (GST). So asynchrony is section 1's adversarial scheduler, and partial synchrony is a scheduler that turns fair at a moment no one can see. Parts 2 and 3 use all three terms; define them here.
-- **Links.** All three models assume reliable links: a message between correct nodes arrives, exactly once. Cachin, Guerraoui, and Rodrigues build this from *fair-loss* links, which may drop, duplicate, or reorder. Retransmitting forever gives *stubborn* links, and dropping duplicates gives *perfect* links. TCP does both, while the connection lasts. A MAC on each message, as in TLS, makes them *authenticated* perfect links. [From IPC to RPC](/programming/ipc-to-rpc.html) covers why exactly-once processing still needs deduplication at the ends.
-- Perfect links still can't coordinate a simultaneous action. Two generals shows it for lossy links. [Halpern and Moses](https://arxiv.org/abs/cs/0006009) (1990) go further. Everyone reaches common knowledge at the same instant, so only a system that can make things happen simultaneously can create it. Unbounded delay rules that out, and so does any uncertainty in delivery time, even a bounded one. A known bound buys only *ε-common knowledge*: everyone knows within ε of each other. [Common knowledge](/programming/common-knowledge.html) covers the weaker kinds that real systems settle for.
+- **Links.** All three models assume reliable links: a message between correct nodes arrives, exactly once. Cachin, Guerraoui, and Rodrigues build this from *fair-loss* links, which may drop, duplicate, or reorder. Retransmitting forever gives *stubborn* links, and dropping duplicates gives *perfect* links. TCP does both, while the connection lasts. A MAC on each message, as in TLS, makes them *authenticated* perfect links. {% include xref.html url="/programming/ipc-to-rpc.html" text="From IPC to RPC" %} covers why exactly-once processing still needs deduplication at the ends.
+- Perfect links still can't coordinate a simultaneous action. Two generals shows it for lossy links. [Halpern and Moses](https://arxiv.org/abs/cs/0006009) (1990) go further. Everyone reaches common knowledge at the same instant, so only a system that can make things happen simultaneously can create it. Unbounded delay rules that out, and so does any uncertainty in delivery time, even a bounded one. A known bound buys only *ε-common knowledge*: everyone knows within ε of each other. {% include xref.html url="/programming/common-knowledge.html" text="Common knowledge" %} covers the weaker kinds that real systems settle for.
 
 ## 4. Wait-free for whom?
 
@@ -125,8 +117,8 @@ Examples:
 - FLP forbids a deterministic protocol that always terminates in an asynchronous network with one crash. There are four ways out, and each gives something up:
   - **A leader.** Chandra, Hadzilacos, and Toueg (1996): Ω, an eventual leader, is the weakest failure detector that solves consensus. Raft's timed elections implement Ω. Partial synchrony is how real systems build it: after GST, a timeout that keeps growing stops suspecting correct nodes. Guerraoui and Schiper ([Consensus: the Big Misunderstanding](https://doi.org/10.1109/FTDCS.1997.644722), 1997) read the failure detector the same way: not a device to build, but a specification for your timeouts, whose "forever" only has to last "until the problem (e.g., consensus) is solved." Obstruction-free code plus a contention manager is the shared-memory version of the same idea.
   - **Randomness.** Ben-Or (1983); QuePaxa terminates with probability 1 and uses the leader only as a hint.
-  - **A weaker object.** ABD builds a register, not consensus, so it is wait-free while a majority is alive. [Part 3](/programming/why-isolation-needs-consensus.html#what-each-rung-costs) covers why a register needs no agreement.
-  - **Weaker termination.** Bracha's reliable broadcast must terminate only if the sender is correct, or once any correct node delivers. [BFT Broadcast](/blockchain/bft-broadcast.html) covers this ladder.
+  - **A weaker object.** ABD builds a register, not consensus, so it is wait-free while a majority is alive. {% include xref.html url="/programming/why-isolation-needs-consensus.html#what-each-rung-costs" text="Part 3" %} covers why a register needs no agreement.
+  - **Weaker termination.** Bracha's reliable broadcast must terminate only if the sender is correct, or once any correct node delivers. {% include xref.html url="/blockchain/bft-broadcast.html" text="BFT Broadcast" %} covers this ladder.
 - The first two keep consensus and add power. The last two keep the model and solve less.
 - The first two exits are closer than they look. Song, van Renesse, Schneider, and Dolev ([The Building Blocks of Consensus](https://www.cs.cornell.edu/home/rvr/papers/icdcn08.pdf), ICDCN 2008) build Paxos, Chandra–Toueg, and Ben-Or from one skeleton. The protocols differ mainly in who picks each round's proposal: a leader, or every node, at random.
 - Hand off to the 2×2 post's leader axis.

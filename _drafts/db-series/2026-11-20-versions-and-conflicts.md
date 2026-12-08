@@ -1,20 +1,9 @@
 ---
 title:  "Versions and conflicts"
-series: "Databases, Part 2"
-series_url: "/programming/db-series-intro.html"
+series: db
 category: programming
 date:   2026-11-20
 ---
-
-> This is Part 2 of a seven-part [series on databases](/programming/db-series-intro.html).
->
-> 1. **[Carving a database at its joints](/programming/carving-a-database-at-its-joints.html)** — *where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits.
-> 2. **Versions and conflicts** — *copies in time*: what one engine keeps of the past, what it checks for conflicts, and how.
-> 3. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
-> 4. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
-> 5. **[Derived data](/programming/derived-data.html)** — *copies computed from changes*: keeping a view current by computing each change's effect, and knowing when its inputs are complete.
-> 6. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
-> 7. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
 
 Two transactions touch the same data at the same time. What stops them from stepping on each other? Every engine answers three questions:
 
@@ -34,7 +23,7 @@ The "version" in MVCC is one of three things the word means in databases:
 
 One field often plays two roles. Each Postgres row version is a kept copy, stamped with the ID of the transaction that wrote it, and a snapshot uses that ID to decide whether it can see the copy. Silo stamps each record with a transaction ID that serves as both counter and timestamp: validation checks it for changes, and conflicting transactions get IDs in their serial order. This post says "version" only for a kept copy. It calls the others counters and timestamps.
 
-The questions are old. Gray, Lorie, Putzolu, and Traiger ([1976][gray-granularity]) asked what unit to lock. Eswaran, Gray, Lorie, and Traiger ([1976][eswaran-predicate]) showed why a range needs a lock of its own. Bernstein and Goodman's [survey][bernstein-goodman-81] (1981) sorted the ways to check, for distributed databases, and their [textbook][bhg] with Hadzilacos (1987) collected the theory. [Wu et al.][wu-mvcc] (VLDB 2017) broke multiversion storage into its design choices. This post puts the answers side by side, for one engine on one machine. [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html) covers where they sit across machines. [Isolation and consistency](/programming/isolation-and-consistency.html) defines the isolation levels and anomalies used here.
+The questions are old. Gray, Lorie, Putzolu, and Traiger ([1976][gray-granularity]) asked what unit to lock. Eswaran, Gray, Lorie, and Traiger ([1976][eswaran-predicate]) showed why a range needs a lock of its own. Bernstein and Goodman's [survey][bernstein-goodman-81] (1981) sorted the ways to check, for distributed databases, and their [textbook][bhg] with Hadzilacos (1987) collected the theory. [Wu et al.][wu-mvcc] (VLDB 2017) broke multiversion storage into its design choices. This post puts the answers side by side, for one engine on one machine. {% include xref.html url="/programming/carving-a-database-at-its-joints.html" text="Carving a database at its joints" %} covers where they sit across machines. {% include xref.html url="/programming/isolation-and-consistency.html" text="Isolation and consistency" %} defines the isolation levels and anomalies used here.
 
 - [What does the engine keep?](#what-does-the-engine-keep)
   - [Where versions live](#where-versions-live)
@@ -90,7 +79,7 @@ Real systems mix the choices freely. From the paper's Table 1:
 | Hekaton | append-only, oldest to newest | tuple-level, cooperative | physical |
 | HyPer | delta | transaction-level | logical (tuple ID) |
 
-The paper's main finding goes against the field's habits: "the version storage scheme is one of the most important components to scaling an in-memory MVCC DBMS in a multicore environment." Research had mostly tuned the protocol. [What survives a crash](/programming/what-survives-a-crash.html#undo-log-or-old-versions-in-place) covers what the same storage choice means for recovery: a delta engine needs an undo log, and an append-only one leaves dead versions behind.
+The paper's main finding goes against the field's habits: "the version storage scheme is one of the most important components to scaling an in-memory MVCC DBMS in a multicore environment." Research had mostly tuned the protocol. {% include xref.html url="/programming/what-survives-a-crash.html#undo-log-or-old-versions-in-place" text="What survives a crash" %} covers what the same storage choice means for recovery: a delta engine needs an undo log, and an append-only one leaves dead versions behind.
 
 ### What versions cost
 
@@ -144,9 +133,9 @@ Once the engine knows what to watch, it needs a way to catch a conflict. There a
 
 \* One writer at a time isn't a way to check for conflicts. It makes checking unnecessary: two writes can't conflict if they never overlap. H-Store and Redis run one transaction at a time. LMDB lets readers run beside its one writer, on the old pages.
 
-Whether waiting or aborting is cheaper depends on the hardware. [Agrawal, Carey, and Livny][agrawal-cc-perf] (1987) traced the contradictory results of earlier studies to their assumptions about resources. When the CPUs and disks are busy, locking wins: every restart redoes work on the resource that is already the bottleneck. Optimistic validation wins only when resources sit mostly idle, so wasted work costs nothing and the extra concurrency pays off. [Five models of performance](/programming/performance-models.html) covers the bottleneck reasoning.
+Whether waiting or aborting is cheaper depends on the hardware. [Agrawal, Carey, and Livny][agrawal-cc-perf] (1987) traced the contradictory results of earlier studies to their assumptions about resources. When the CPUs and disks are busy, locking wins: every restart redoes work on the resource that is already the bottleneck. Optimistic validation wins only when resources sit mostly idle, so wasted work costs nothing and the extra concurrency pays off. {% include xref.html url="/programming/performance-models.html" text="Five models of performance" %} covers the bottleneck reasoning.
 
-[Making reads go brrrr](/programming/making-reads-go-brr.html#serializable-yes) follows the same four, plus Calvin's deterministic order, through distributed systems, and asks what each one costs a read.
+{% include xref.html url="/programming/making-reads-go-brr.html#serializable-yes" text="Making reads go brrrr" %} follows the same four, plus Calvin's deterministic order, through distributed systems, and asks what each one costs a read.
 
 The mechanism is mostly independent of the other two answers. Every mechanism appears in both example columns, at least in textbooks. InnoDB and Silo both protect ranges, one with gap locks, the other with leaf counters, but one locks and the other validates. The independence has limits, though:
 
@@ -187,7 +176,7 @@ An isolation level is a promise about which anomalies can't happen. Locks and ve
 
 The names don't always match the table. InnoDB's `REPEATABLE READ` reads from one snapshot, but its updates and locking reads see the newest committed version instead, so it isn't quite snapshot isolation.
 
-Versions make the lower levels almost free: reads take no locks and never block. The level that versions give naturally is snapshot isolation, and it doesn't fit the standard's ladder. It prevents phantoms that lock-based `REPEATABLE READ` allows, because rows inserted later aren't in the snapshot. And it allows write skew, which lock-based `REPEATABLE READ` prevents: there, each transaction's read locks block the other's write, so the two deadlock and one aborts. The [doctors example](/programming/isolation-and-consistency.html#the-anomalies-each-axis-rules-out) shows the anomaly.
+Versions make the lower levels almost free: reads take no locks and never block. The level that versions give naturally is snapshot isolation, and it doesn't fit the standard's ladder. It prevents phantoms that lock-based `REPEATABLE READ` allows, because rows inserted later aren't in the snapshot. And it allows write skew, which lock-based `REPEATABLE READ` prevents: there, each transaction's read locks block the other's write, so the two deadlock and one aborts. The {% include xref.html url="/programming/isolation-and-consistency.html#the-anomalies-each-axis-rules-out" text="doctors example" %} shows the anomaly.
 
 So at `SERIALIZABLE`, the two big open-source engines part ways. Postgres keeps its snapshots and adds SSI, which catches the read-write edges that make write skew. InnoDB keeps snapshots for its lower levels, but under `SERIALIZABLE` it turns plain reads into locking reads. Its next-key locks then cover the ranges that the reads searched.
 

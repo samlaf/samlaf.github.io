@@ -1,0 +1,17 @@
+title: "BFT consensus"
+name: "series on BFT consensus"
+show_series: false
+intro: /blockchain/bft-series-intro.html
+parts:
+  - title: "Equivocation in space and time"
+    url: /blockchain/equivocation-in-space-and-time.html
+    summary: "*the fault*: why Byzantine thresholds sit at one third and four fifths, and how votes, disks, signatures, and trusted counters stop a node from telling two stories."
+  - title: "How a new leader takes over"
+    url: /blockchain/how-a-new-leader-takes-over.html
+    summary: "*the leader*: how a new leader learns what the old one may have decided, by finding the lock (PBFT, Tendermint) or by proving that nothing was decided (Simplex)."
+  - title: "Many proposers"
+    url: /blockchain/many-proposers.html
+    summary: "*the data*: letting every node propose at once, by covering slots (MCP, BigDipper) or by picking anchors in a DAG (Bullshark, Mysticeti)."
+  - title: "Ordering without executing"
+    url: /blockchain/ordering-without-executing.html
+    summary: "*the state*: whether replicas agree on the transactions or on the state they produce, and why blockchains sign a state root."

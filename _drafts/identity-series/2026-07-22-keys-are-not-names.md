@@ -1,21 +1,11 @@
 ---
 title:  "Keys are not names"
-series: "Identity, Part 2"
-series_url: "/programming/identity-series-intro.html"
+series: identity
 category: programming
 date: 2026-07-22
 ---
 
-> This is Part 2 of a six-part [series on identity](/programming/identity-series-intro.html).
->
-> 1. **[Names, keys and bindings](/programming/names-keys-and-bindings.html)** — names stay put, bindings move. Saltzer's lens on network destinations, turned on keys.
-> 2. **Keys are not names** — what cryptography can say about who, and why anyone bothers with names at all.
-> 3. **[Hosts](/programming/identity-of-hosts.html)** — DNS, X.509 and the Web PKI: forty years of binding names to keys, and the anchors it bottoms out in.
-> 4. **[Humans](/programming/identity-of-humans.html)** — accounts, the trusted third party from Kerberos to OIDC, and sessions.
-> 5. **[Workloads and hardware](/programming/identity-of-workloads.html)** — secret zero, SPIFFE, federated CI identity, and attestation.
-> 6. **[Binding without a CA](/programming/binding-without-a-ca.html)** — first use, webs of trust, transparency logs, and petnames.
-
-The [crypto series](/programming/crypto-series-intro.html) is careful to say that a secure channel tells you "I know who you are and nobody else is listening." The first half of that sentence is a lie, or at least a shorthand. This article is about what the channel actually tells you, why that is not a name, and why we build names on top of it anyway.
+The {% include xref.html url="/programming/crypto-series-intro.html" text="crypto series" %} is careful to say that a secure channel tells you "I know who you are and nobody else is listening." The first half of that sentence is a lie, or at least a shorthand. This article is about what the channel actually tells you, why that is not a name, and why we build names on top of it anyway.
 
 - [What cryptography can say](#what-cryptography-can-say)
 - [Three meanings of one word](#three-meanings-of-one-word)
@@ -40,17 +30,17 @@ PAKE succeeds             the peer knows the password
 
 Not one of those statements contains a name. A TLS handshake with `example.com` proves that the far end holds the private key matching the public key in a certificate. The certificate is what says `example.com`, and the certificate is not a cryptographic object. It is a signed *assertion*, made by a third party, that a particular key belongs to a particular name. Verifying the signature tells you the assertion was made by a holder of the CA's key. It tells you nothing about whether the assertion is true.
 
-This is Saltzer's [binding table](/programming/names-keys-and-bindings.html) again. The handshake resolves one binding — key → channel — and does it perfectly. The certificate is an entry in a different table, name → key, and cryptography's only role there is to make the entry tamper-evident. Who wrote the entry, whether they were entitled to, and whether it is still true, are not things a signature can tell you.
+This is Saltzer's {% include xref.html url="/programming/names-keys-and-bindings.html" text="binding table" %} again. The handshake resolves one binding — key → channel — and does it perfectly. The certificate is an entry in a different table, name → key, and cryptography's only role there is to make the entry tamper-evident. Who wrote the entry, whether they were entitled to, and whether it is still true, are not things a signature can tell you.
 
-The threat model prologue already said this in one line: [a key is not a name](/programming/threat-model.html). The rest of this series is what follows from taking it seriously.
+The threat model prologue already said this in one line: {% include xref.html url="/programming/threat-model.html" text="a key is not a name" %}. The rest of this series is what follows from taking it seriously.
 
 ## Three meanings of one word
 
 Part of why this gets blurred is that "authentication" is used for three things that live on three different layers.
 
-**Message authentication.** A MAC or AEAD tag: these bytes were produced by a holder of K and not modified. Key-relative. Lives in [Cryptographic Primitives](/programming/crypto-primitives.html), and is data protection, not identity.
+**Message authentication.** A MAC or AEAD tag: these bytes were produced by a holder of K and not modified. Key-relative. Lives in {% include xref.html url="/programming/crypto-primitives.html" text="Cryptographic Primitives" %}, and is data protection, not identity.
 
-**Proof of possession.** A live party demonstrates it currently holds a key or secret: a signature over a challenge, a PAKE, the handshake signature over a transcript. Still key-relative. This is what [Proving You Hold a Key](/programming/authentication.html) is about, and it is the whole of what "authentication" means in a protocol specification.
+**Proof of possession.** A live party demonstrates it currently holds a key or secret: a signature over a challenge, a PAKE, the handshake signature over a transcript. Still key-relative. This is what {% include xref.html url="/programming/authentication.html" text="Proving You Hold a Key" %} is about, and it is the whole of what "authentication" means in a protocol specification.
 
 **Binding.** This key belongs to that party. A certificate, a passkey registration, a `known_hosts` line, an attestation report. Not key-relative — it is the step that *introduces* a name — and it is the only one of the three that deserves the word "identity."
 
@@ -58,7 +48,7 @@ Karp's four steps put it the same way. **Identification** is "knowing whom to ho
 
 ## Why names at all
 
-If cryptography only ever deals in keys, and the [authorization series](/programming/capabilities.html) argues at length that authority can be attached directly to keys and references, why does anyone bother with names?
+If cryptography only ever deals in keys, and the {% include xref.html url="/programming/capabilities.html" text="authorization series" %} argues at length that authority can be attached directly to keys and references, why does anyone bother with names?
 
 Three reasons, none of them cryptographic.
 
@@ -81,11 +71,11 @@ name certificate           issuer says:  name N  ↔  key K
 authorization certificate  issuer says:  key K  may do  A,  delegable or not,  until T
 ```
 
-The first kind is what this series is about. The second kind is what the [authorization series](/programming/authorization-models.html) is about — it is a capability with a signature on it, and macaroons, biscuits, and OAuth access tokens are its descendants.
+The first kind is what this series is about. The second kind is what the {% include xref.html url="/programming/authorization-models.html" text="authorization series" %} is about — it is a capability with a signature on it, and macaroons, biscuits, and OAuth access tokens are its descendants.
 
 SPKI's thesis, stated bluntly in the RFC, is that most systems only need the second kind. The key *is* the principal. If a resource wants to know whether K may do A, the most direct answer is a chain of authorization certificates ending in K, and routing that question through a name — K is Alice, Alice is in Finance, Finance may do A — adds two bindings that can be wrong and a global naming authority nobody agreed on.
 
-The name certificates it did keep came from SDSI, Rivest and Lampson's [Simple Distributed Security Infrastructure][sdsi], and they are deliberately *local*. There is no global `alice`. There is `K_bob's alice` — Bob's name for a key — and `K_bob's alice's bank`, a name resolved by following Bob's binding to Alice's key and then Alice's binding for "bank." Names are relative to a key, every principal runs its own name server, and there is no root. It is the petname idea from the [last article](/programming/binding-without-a-ca.html) in certificate form, thirty years early.
+The name certificates it did keep came from SDSI, Rivest and Lampson's [Simple Distributed Security Infrastructure][sdsi], and they are deliberately *local*. There is no global `alice`. There is `K_bob's alice` — Bob's name for a key — and `K_bob's alice's bank`, a name resolved by following Bob's binding to Alice's key and then Alice's binding for "bank." Names are relative to a key, every principal runs its own name server, and there is no root. It is the petname idea from the {% include xref.html url="/programming/binding-without-a-ca.html" text="last article" %} in certificate form, thirty years early.
 
 Why this matters here: SPKI is the fault line between this series and the next. Every time the authorization series says "identity is not authority," it is standing on SPKI's authorization certificates. Every time this series says "you need a name anyway," it is standing on SDSI's observation that names are fine as long as you know whose namespace you are in.
 
@@ -117,17 +107,17 @@ decentralized        no single authority controls the namespace
 
 Read the systems above against it. DNS is meaningful and secure (given the root and its delegates) but centralized. Onion addresses and Bitcoin addresses are secure and decentralized but not meaningful. Petnames and SDSI local names are meaningful and decentralized but not globally secure — my `alice` and your `alice` may be different keys.
 
-The triangle is a statement about *bindings*, not about names. A meaningful, secure, decentralized name would need a binding from human words to keys that everyone agrees on and nobody controls. The [last article](/programming/binding-without-a-ca.html) looks at the systems that claimed to square it, and at what they actually traded away. For now the point is simpler: every identity system in this series chose a corner, and the choice is visible in what it does badly.
+The triangle is a statement about *bindings*, not about names. A meaningful, secure, decentralized name would need a binding from human words to keys that everyone agrees on and nobody controls. The {% include xref.html url="/programming/binding-without-a-ca.html" text="last article" %} looks at the systems that claimed to square it, and at what they actually traded away. For now the point is simpler: every identity system in this series chose a corner, and the choice is visible in what it does badly.
 
 ## Three kinds of principal
 
 The internet binds keys to three kinds of thing, and the machinery differs enough that each gets its own article.
 
-**Hosts.** The name is a DNS name. The binding service is the Web PKI: a certificate authority checks that you control the name (by DNS, in practice) and signs a certificate. The anchor is a root store shipped with the browser or OS. Forty years of history, in the [next article](/programming/identity-of-hosts.html).
+**Hosts.** The name is a DNS name. The binding service is the Web PKI: a certificate authority checks that you control the name (by DNS, in practice) and signs a certificate. The anchor is a root store shipped with the browser or OS. Forty years of history, in the {% include xref.html url="/programming/identity-of-hosts.html" text="next article" %}.
 
-**Humans.** The name is an account — a username at a service, an email address, a phone number. The binding service is a trusted third party the relying party has agreed to believe: a Kerberos KDC, a SAML IdP, an OpenID Connect issuer. The anchor is the issuer's key, fetched over a TLS connection, which means human identity at internet scale is built on top of host identity. The [humans article](/programming/identity-of-humans.html).
+**Humans.** The name is an account — a username at a service, an email address, a phone number. The binding service is a trusted third party the relying party has agreed to believe: a Kerberos KDC, a SAML IdP, an OpenID Connect issuer. The anchor is the issuer's key, fetched over a TLS connection, which means human identity at internet scale is built on top of host identity. The {% include xref.html url="/programming/identity-of-humans.html" text="humans article" %}.
 
-**Workloads.** The name is something like `spiffe://prod/payments` or `repo:org/app:ref:refs/heads/main`. The binding service is the platform that launched the workload, because only it knows what it launched. That regresses one layer at a time — the orchestrator vouches for the pod, the cloud vouches for the VM, the silicon vouches for the cloud — until it bottoms out in a hardware vendor's root and an attestation report. The [workloads article](/programming/identity-of-workloads.html).
+**Workloads.** The name is something like `spiffe://prod/payments` or `repo:org/app:ref:refs/heads/main`. The binding service is the platform that launched the workload, because only it knows what it launched. That regresses one layer at a time — the orchestrator vouches for the pod, the cloud vouches for the VM, the silicon vouches for the cloud — until it bottoms out in a hardware vendor's root and an attestation report. The {% include xref.html url="/programming/identity-of-workloads.html" text="workloads article" %}.
 
 Three principals, three binding services, three different anchors. And one shared shape.
 
@@ -137,13 +127,13 @@ Across all of them, a name→key binding only ever gets established in four ways
 
 **Configured.** Somebody typed it in. The root store in your browser, the peer list in a WireGuard config, the IdP's issuer URL in your app's settings. There is no chain to follow; this *is* the anchor. Every other method eventually reduces to one of these.
 
-**Certified.** A third party you have a configured binding for signs the assertion. CAs, identity providers, attestation services, SSH certificate authorities. This is the internet's default, because it scales: one configured binding to the issuer covers every binding the issuer ever makes. It is also where the adversary goes, because compromising the issuer forges every binding at once. OpenID Federation, in the [humans article](/programming/identity-of-humans.html#a-chain-instead-of-a-configured-issuer), applies the same method to identity providers and the relying parties that trust them.
+**Certified.** A third party you have a configured binding for signs the assertion. CAs, identity providers, attestation services, SSH certificate authorities. This is the internet's default, because it scales: one configured binding to the issuer covers every binding the issuer ever makes. It is also where the adversary goes, because compromising the issuer forges every binding at once. OpenID Federation, in the {% include xref.html url="/programming/identity-of-humans.html#a-chain-instead-of-a-configured-issuer" text="humans article" %}, applies the same method to identity providers and the relying parties that trust them.
 
 **First use.** Bind whatever key shows up the first time, and alarm if it changes. SSH `known_hosts`, Signal safety numbers, passkey registration. It works when the first contact is unlikely to be attacked and the attacker cannot be present every time. It fails silently on exactly the connection you cannot verify.
 
 **Audited.** Do not try to prevent bad bindings; make every binding public and let anyone check. Certificate Transparency, key transparency in WhatsApp and iMessage, the Go checksum database. Wrong bindings still happen. They cannot happen *quietly*.
 
-The [last article](/programming/binding-without-a-ca.html) is about the second half of that list. The next three are mostly about the first half, and about what it cost to learn that certified bindings need auditing.
+The {% include xref.html url="/programming/binding-without-a-ca.html" text="last article" %} is about the second half of that list. The next three are mostly about the first half, and about what it cost to learn that certified bindings need auditing.
 
 ## A binding is a signed statement
 
@@ -159,7 +149,7 @@ validity        from when, until when
 purpose         what the binding may be used for
 ```
 
-An X.509 certificate, a Kerberos ticket, a SAML assertion, an OIDC `id_token`, an SSH certificate, a SPIFFE SVID, a DNSSEC signature, a TPM quote — all of them are that table, serialized differently and signed by the issuer. The [Keys](/programming/keys.html) post in the crypto series calls this the grammar of a proof: who, when, what, what-for, bound-to-what. Reading a new identity system means asking which of those five it fills in and who gets to sign.
+An X.509 certificate, a Kerberos ticket, a SAML assertion, an OIDC `id_token`, an SSH certificate, a SPIFFE SVID, a DNSSEC signature, a TPM quote — all of them are that table, serialized differently and signed by the issuer. The {% include xref.html url="/programming/keys.html" text="Keys" %} post in the crypto series calls this the grammar of a proof: who, when, what, what-for, bound-to-what. Reading a new identity system means asking which of those five it fills in and who gets to sign.
 
 And every one of them is recursive. The issuer's key needs its own binding, which needs its own issuer, until the chain hits something *configured*. Where those chains terminate — the roots of trust — is where the next article ends, because that is where host identity really lives.
 

@@ -1,17 +1,9 @@
 ---
 title:  "Many proposers"
-series: "BFT consensus, Part 3"
-series_url: "/blockchain/bft-series-intro.html"
+series: bft
 category: blockchain
 date:   2026-11-20
 ---
-
-> This is Part 3 of a four-part [series on BFT consensus](/blockchain/bft-series-intro.html).
->
-> 1. **[Equivocation in space and time](/blockchain/equivocation-in-space-and-time.html)** — *the fault*: why Byzantine thresholds sit at one third and four fifths, and how votes, disks, signatures, and trusted counters stop a node from telling two stories.
-> 2. **[How a new leader takes over](/blockchain/how-a-new-leader-takes-over.html)** — *the leader*: how a new leader learns what the old one may have decided, by finding the lock (PBFT, Tendermint) or by proving that nothing was decided (Simplex).
-> 3. **Many proposers** — *the data*: letting every node propose at once, by covering slots (MCP, BigDipper) or by picking anchors in a DAG (Bullshark, Mysticeti).
-> 4. **[Ordering without executing](/blockchain/ordering-without-executing.html)** — *the state*: whether replicas agree on the transactions or on the state they produce, and why blockchains sign a state root.
 
 <!-- STUB. Outline and notes only; prose to come. Notes come from the hackmd draft "Blockchain MCP vs DAGs". -->
 
@@ -19,7 +11,7 @@ Working title.
 
 **Thesis:** with one leader per slot, that leader carries all the data and decides what gets in, so it is both a bottleneck and a censor. Letting every node propose at once separates two jobs: spreading the transactions, and ordering them. A protocol with many proposers then needs a rule for what gets committed. There are two kinds of rule, and two shapes of proposal, so the protocols fall into a 2×2 grid.
 
-**Model:** to show the leader is the bottleneck, use the Pipes model ([Lewis-Pye, Nayak, and Shrestha](https://eprint.iacr.org/2025/1116), IEEE S&P 2026). Its inputs are each processor's bandwidth S, the transaction arrival rate D, and network delays. It derives each protocol's throughput bottleneck and good-case latency, including DispersedSimplex, Sailfish, Tendermint, and HotStuff, and checks DispersedSimplex and Sailfish against measurements. One paragraph here; the general models (bottleneck analysis, queueing, USL) live in [Five models of performance](/programming/performance-models.html).
+**Model:** to show the leader is the bottleneck, use the Pipes model ([Lewis-Pye, Nayak, and Shrestha](https://eprint.iacr.org/2025/1116), IEEE S&P 2026). Its inputs are each processor's bandwidth S, the transaction arrival rate D, and network delays. It derives each protocol's throughput bottleneck and good-case latency, including DispersedSimplex, Sailfish, Tendermint, and HotStuff, and checks DispersedSimplex and Sailfish against measurements. One paragraph here; the general models (bottleneck analysis, queueing, USL) live in {% include xref.html url="/programming/performance-models.html" text="Five models of performance" %}.
 
 **Scope:** Part 2 owns leader handover; this post assumes some consensus core runs underneath. Part 4 owns the next split, ordering from execution.
 

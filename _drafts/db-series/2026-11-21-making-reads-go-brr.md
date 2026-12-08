@@ -1,24 +1,13 @@
 ---
 title:  "Making reads go brrrr"
-series: "Databases, Part 3"
-series_url: "/programming/db-series-intro.html"
+series: db
 category: programming
 date:   2026-11-21
 ---
 
-> This is Part 3 of a seven-part [series on databases](/programming/db-series-intro.html).
->
-> 1. **[Carving a database at its joints](/programming/carving-a-database-at-its-joints.html)** — *where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits.
-> 2. **[Versions and conflicts](/programming/versions-and-conflicts.html)** — *copies in time*: what one engine keeps of the past, what it checks for conflicts, and how.
-> 3. **Making reads go brrrr** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
-> 4. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
-> 5. **[Derived data](/programming/derived-data.html)** — *copies computed from changes*: keeping a view current by computing each change's effect, and knowing when its inputs are complete.
-> 6. **[What survives a crash](/programming/what-survives-a-crash.html)** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
-> 7. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
-
 How fast can reads be? Every read pays for the answers to two questions. How fresh must it be? And does anyone need to know it happened?
 
-These are the two axes that [Abadi][abadi-iso-cons] pulls apart: consistency and isolation. Consistency says what an operation must see of the operations that finished before it began. Isolation says how concurrent transactions may interleave. Most named levels bundle one of each, so this post takes the axes one at a time and asks what each costs a read. Writes pay on both axes too, and [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html) covers who decides what commits.
+These are the two axes that [Abadi][abadi-iso-cons] pulls apart: consistency and isolation. Consistency says what an operation must see of the operations that finished before it began. Isolation says how concurrent transactions may interleave. Most named levels bundle one of each, so this post takes the axes one at a time and asks what each costs a read. Writes pay on both axes too, and {% include xref.html url="/programming/carving-a-database-at-its-joints.html" text="Carving a database at its joints" %} covers who decides what commits.
 
 Picture a replicated system as one log of writes. Each replica applies some prefix of the log, and a read on a replica returns the state after that prefix. The first question, consistency, asks how far along the log a read must land. The weaker the rule, the more replicas can serve the read, and the less they must talk to anyone first.
 
@@ -113,7 +102,7 @@ Each of the first two takes a trick from sequential consistency and widens "my o
 - Closed timestamps in the future: CockroachDB's [global tables][crdb-global]. The leaseholder promises that no write will land below a time slightly in the future. Writes take future timestamps and wait for those times to pass before they return. Followers then serve current reads.
 - Bounded clocks over multiversioned storage: DSQL. Each transaction picks a start time from EC2's precision clock, which [Brooker][dsql-reads] describes as "an accurate clock with strong error bounds." Every read asks storage for data as of that time, on any shard or replica, and sees every transaction that committed before it. No leader or lease is involved, only the clock bound.
 
-Which way fits depends on how writes replicate. A fresh read must overlap the replicas a write reached, or ask someone who knows which writes committed. [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html) sorts replica groups by two questions: does one leader order the writes, and does each write reach a quorum or every replica? Each way fits one kind of group:
+Which way fits depends on how writes replicate. A fresh read must overlap the replicas a write reached, or ask someone who knows which writes committed. {% include xref.html url="/programming/agreeing-while-machines-fail.html" text="Agreeing while machines fail" %} sorts replica groups by two questions: does one leader order the writes, and does each write reach a quorum or every replica? Each way fits one kind of group:
 
 | Way | Fits | Why it works |
 | --- | --- | --- |

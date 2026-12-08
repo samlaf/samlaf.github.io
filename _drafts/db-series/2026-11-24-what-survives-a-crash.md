@@ -1,20 +1,9 @@
 ---
 title:  "What survives a crash"
-series: "Databases, Part 6"
-series_url: "/programming/db-series-intro.html"
+series: db
 category: programming
 date:   2026-11-24
 ---
-
-> This is Part 6 of a seven-part [series on databases](/programming/db-series-intro.html).
->
-> 1. **[Carving a database at its joints](/programming/carving-a-database-at-its-joints.html)** — *where the copies go*: every distributed database as one engine, cut where it splits, where it replicates, and where it decides what commits.
-> 2. **[Versions and conflicts](/programming/versions-and-conflicts.html)** — *copies in time*: what one engine keeps of the past, what it checks for conflicts, and how.
-> 3. **[Making reads go brrrr](/programming/making-reads-go-brr.html)** — *which copy a read may use*: what each rung of consistency costs a read, and when a read must leave a trace for writers.
-> 4. **[Database caches](/programming/db-caches.html)** — *copies filled on demand*: what a cache does when an entry is missing, stale, or ahead of its source.
-> 5. **[Derived data](/programming/derived-data.html)** — *copies computed from changes*: keeping a view current by computing each change's effect, and knowing when its inputs are complete.
-> 6. **What survives a crash** — *one machine fails*: steal, force, and where a changed page goes decide what the log must hold.
-> 7. **[Who fails?](/programming/who-fails.html)** — *every copy fails at once*: replication masks faults that strike one copy at a time, and copies the rest.
 
 - [Steal and force](#steal-and-force)
 - [Write in place or write elsewhere](#write-in-place-or-write-elsewhere)
@@ -26,7 +15,7 @@ date:   2026-11-24
 - [Undo log or old versions in place](#undo-log-or-old-versions-in-place)
 - [Three answers for every write](#three-answers-for-every-write)
 
-A database's buffer pool is a write-back cache. A change lands in a page in RAM, and reaches the data files later. A cache like that must answer a question that read caches never face: what survives a crash? [Database caches](/programming/db-caches.html) covers the read side. This post covers the write side.
+A database's buffer pool is a write-back cache. A change lands in a page in RAM, and reaches the data files later. A cache like that must answer a question that read caches never face: what survives a crash? {% include xref.html url="/programming/db-caches.html" text="Database caches" %} covers the read side. This post covers the write side.
 
 One question runs through every design here: who decides when a changed page reaches disk, and what must the log hold so that recovery can repair whatever the crash left? Three choices answer it. Two are famous: steal and force. The third gets less attention: does a changed page go back to its own block, or somewhere new? That choice is what separates LMDB and CouchDB from Postgres and InnoDB.
 
@@ -127,7 +116,7 @@ The paper's verdict is still "don't". Crash safety is only the first of its four
 
 ## Undo log or old versions in place
 
-Steal needs an undo log only if a write overwrites the old value. The ARIES quadrant splits on this, and the split follows where each system's MVCC keeps old row versions. [Wu et al.][wu-mvcc] (VLDB 2017) call the two designs delta storage and append-only storage. [Versions and conflicts](/programming/versions-and-conflicts.html) covers the rest of their design space, and what versions cost.
+Steal needs an undo log only if a write overwrites the old value. The ARIES quadrant splits on this, and the split follows where each system's MVCC keeps old row versions. [Wu et al.][wu-mvcc] (VLDB 2017) call the two designs delta storage and append-only storage. {% include xref.html url="/programming/versions-and-conflicts.html" text="Versions and conflicts" %} covers the rest of their design space, and what versions cost.
 
 |  | Undo log | Old versions in place |
 | --- | --- | --- |

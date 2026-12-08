@@ -1,22 +1,9 @@
 ---
 title:  "Interconnects are networks"
-series: "Networking, Part 6"
-series_url: "/programming/networking-series-intro.html"
+series: networking
 category: programming
 date: 2026-10-07
 ---
-
-> This is Part 6 of a nine-part [series on networking](/programming/networking-series-intro.html).
->
-> 1. **[Networking is IPC](/programming/networking-is-ipc.html)** — one table of every way two parties exchange messages, and the same functions repeating at every boundary.
-> 2. **[Naming and binding](/programming/naming-and-binding.html)** — Saltzer's four levels, why IP:port does two jobs, and six ways to carry out a binding.
-> 3. **[The Internet as DIFs](/programming/internet-as-difs.html)** — Saltzer's levels inside a RINA layer, a web service read rank by rank, and what overlays like Tailscale are missing.
-> 4. **[Future internets](/programming/future-internets.html)** — NDN, SCION and RINA each rewrite a different one of Saltzer's levels.
-> 5. **[Packets and circuits](/programming/packets-and-circuits.html)** — what circuit switching bundled, virtual circuits from X.25 to MPLS, and why Google put circuits back under its packet fabric.
-> 6. **Interconnects are networks** — PCIe is a packet network wearing a 1992 bus costume.
-> 7. **[Ring buffers](/programming/ring-buffers.html)** — shared memory plus a doorbell, compared on five axes.
-> 8. **A packet's path through Linux** *(not yet written)* — from the NIC's descriptor ring to `recv()`, and the ways around it.
-> 9. **[From IPC to RPC](/programming/ipc-to-rpc.html)** — what a request/reply protocol adds on top of a flow, and where RPC ends.
 
 Talking to a device is two problems on the same wires, and each one has its own machinery. Most writing about storage and interconnects covers only the first.
 
@@ -108,7 +95,7 @@ The most prescient part is the last section. Sonics' SiliconBackplane put a netw
 
 The decoupling argument is the thread running through this whole article. OCP's pitch (the core publishes requests, the interconnect figures out delivery) is the move PCIe made with config space, aimed at a different consumer. PCIe decoupled *software* from the interconnect: it kept the 1992 bus/bridge/tree fiction stable so drivers and enumeration code never noticed the fabric change from shared wires to a packet network. OCP and AXI decoupled *IP blocks* from the interconnect: keep the socket stable so the fabric can be a crossbar today and a mesh tomorrow. In both cases the winner wasn't just "switch beats bus" but "define a stable interface, then swap the transport freely behind it."
 
-The same design shows up at every scale: on-chip NoCs, die-to-die links (UCIe, which carries PCIe and CXL protocol over chiplet links), board-level PCIe, rack-level NVLink and CXL fabrics, datacenter Ethernet and InfiniBand. Shared buses are extinct at every layer; everything is packets over two-party links. The links themselves can be circuits, as Google's optical switches show in [Part 5](/programming/packets-and-circuits.html#circuits-under-packets). The one thing that *didn't* converge is the software model, which is why "bus 4" still shows up in `lspci` a quarter century later. That software model is the control plane, below.
+The same design shows up at every scale: on-chip NoCs, die-to-die links (UCIe, which carries PCIe and CXL protocol over chiplet links), board-level PCIe, rack-level NVLink and CXL fabrics, datacenter Ethernet and InfiniBand. Shared buses are extinct at every layer; everything is packets over two-party links. The links themselves can be circuits, as Google's optical switches show in {% include xref.html url="/programming/packets-and-circuits.html#circuits-under-packets" text="Part 5" %}. The one thing that *didn't* converge is the software model, which is why "bus 4" still shows up in `lspci` a quarter century later. That software model is the control plane, below.
 
 ### PCIe layering
 
@@ -178,7 +165,7 @@ PCIe doesn't violate the argument. It takes the performance-enhancement clause, 
 - **NVMe command timeouts** and the block layer's retries catch commands that never complete.
 - **File system checksums** (ZFS, btrfs) are the careful file transfer, verbatim. They catch what every hop below missed, including the drive's own firmware.
 
-RINA reads the same facts differently. In RINA every layer runs the same error and flow control protocol (EFCP, based on Richard Watson's delta-t work), and turns retransmission and flow control on or off by policy, as [Part 1](/programming/networking-is-ipc.html#mechanism-is-fixed-policy-varies) describes. PCIe's data link layer and TCP are then one function at two scopes. A link-scope layer uses aggressive local retry because loss is rare and retry is cheap. An internet-scope layer retransmits from the ends because the middle is large and varies. The end-to-end argument still holds inside each layer, where "end" means the ends of that layer. What RINA drops is the Internet's fixed placement, where only TCP may retransmit and every layer below must not.
+RINA reads the same facts differently. In RINA every layer runs the same error and flow control protocol (EFCP, based on Richard Watson's delta-t work), and turns retransmission and flow control on or off by policy, as {% include xref.html url="/programming/networking-is-ipc.html#mechanism-is-fixed-policy-varies" text="Part 1" %} describes. PCIe's data link layer and TCP are then one function at two scopes. A link-scope layer uses aggressive local retry because loss is rare and retry is cheap. An internet-scope layer retransmits from the ends because the middle is large and varies. The end-to-end argument still holds inside each layer, where "end" means the ends of that layer. What RINA drops is the Internet's fixed placement, where only TCP may retransmit and every layer below must not.
 
 ### Virtio
 
@@ -214,11 +201,11 @@ Virtio is a transport, not a command set. It belongs on Layer 2 alongside PCIe, 
 
 The three surfacings differ mostly in the control plane, not the data plane: the virtqueues are the same, but how the guest *finds* the device is completely different. Only virtio-pci is found in-band; the others are the platform firmware's problem.
 
-virtio-net shows what happens when the transport is dressed up as the wrong thing. It presents a full Ethernet NIC to the guest, with a MAC address, an MTU, TSO and checksum offload, although nothing between guest and host is Ethernet. The IRATI project built the alternative, which [Part 1](/programming/networking-is-ipc.html#pick-the-lowest-layer-that-reaches) describes: a shim DIF that exposes the shared-memory channel directly as a RINA layer. Host-to-VM, it beat both an emulated e1000 and virtio-net. VM-to-VM, through a normal layer stacked on two shims, virtio-net came out slightly ahead. vsock is Linux's own answer to the same mismatch: sockets addressed by context ID and port, with no Ethernet in between.
+virtio-net shows what happens when the transport is dressed up as the wrong thing. It presents a full Ethernet NIC to the guest, with a MAC address, an MTU, TSO and checksum offload, although nothing between guest and host is Ethernet. The IRATI project built the alternative, which {% include xref.html url="/programming/networking-is-ipc.html#pick-the-lowest-layer-that-reaches" text="Part 1" %} describes: a shim DIF that exposes the shared-memory channel directly as a RINA layer. Host-to-VM, it beat both an emulated e1000 and virtio-net. VM-to-VM, through a normal layer stacked on two shims, virtio-net came out slightly ahead. vsock is Linux's own answer to the same mismatch: sockets addressed by context ID and port, with no Ethernet in between.
 
 ### The same functions at every scope
 
-The PCIe vs Ethernet diagram lines up layers, and the layers don't match: PCIe has no network layer, and Ethernet has no retry. Lining up functions works better. Here are PCIe and the Internet stack against the list of what every RINA IPC process does, from [Part 1](/programming/networking-is-ipc.html#one-facility-repeated):
+The PCIe vs Ethernet diagram lines up layers, and the layers don't match: PCIe has no network layer, and Ethernet has no retry. Lining up functions works better. Here are PCIe and the Internet stack against the list of what every RINA IPC process does, from {% include xref.html url="/programming/networking-is-ipc.html#one-facility-repeated" text="Part 1" %}:
 
 | Function | PCIe | Ethernet + IP + TCP |
 | --- | --- | --- |
@@ -236,7 +223,7 @@ The PCIe vs Ethernet diagram lines up layers, and the layers don't match: PCIe h
 
 Every row is filled on both sides. What changes is the scope each function runs at and the policy it uses. That is the IRATI chapter's claim about layers: they aren't units of modularity but "distributed resource allocators", performing the same functions over different ranges of bandwidth, QoS and scale.
 
-[Part 1](/programming/networking-is-ipc.html) does the same exercise for every boundary a message can cross, from a function call to a broker. Its table has no group for the host ↔ device boundary. From this article, that group would read:
+{% include xref.html url="/programming/networking-is-ipc.html" text="Part 1" %} does the same exercise for every boundary a message can cross, from a function call to a broker. Its table has no group for the host ↔ device boundary. From this article, that group would read:
 
 | | Reliable ordered | Framing | Msg types | Req/resp IDs | Mux + flow ctl | Session resume | Crypto | Peer identity |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -310,7 +297,7 @@ The crisp summary: buses are gone from the hardware, and links are gone from the
 
 ### What enumeration names
 
-Enumeration hands out names. Saltzer's four levels, from [Part 2](/programming/naming-and-binding.html), say what each one names:
+Enumeration hands out names. Saltzer's four levels, from {% include xref.html url="/programming/naming-and-binding.html" text="Part 2" %}, say what each one names:
 
 | Saltzer level | PCIe | Bound by |
 | --- | --- | --- |

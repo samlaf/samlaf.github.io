@@ -1,21 +1,13 @@
 ---
 title:  "Why isolation needs consensus"
-series: "Agreement, Part 3"
-series_url: "/programming/agreement-series-intro.html"
+series: agreement
 category: programming
 date:   2026-11-16
 ---
 
-> This is Part 3 of a four-part [series on agreement](/programming/agreement-series-intro.html).
->
-> 1. **[Progress conditions](/programming/progress-conditions.html)** — *liveness*: how much an operation depends on the scheduler, why a crash is a thread that never runs again, and why Paxos is only obstruction-free.
-> 2. **[Isolation and consistency](/programming/isolation-and-consistency.html)** — *safety*: two separate axes, the anomalies each one rules out, one grid for both, and how isolation came to be defined by what clients see.
-> 3. **Why isolation needs consensus** — *the price of safety*: how much liveness each rung gives up, why preventing a lost update forces consensus, and how state machine replication follows.
-> 4. **[Agreeing while machines fail](/programming/agreeing-while-machines-fail.html)** — *both*: Miller's spectrum as a two-by-two grid, quorum rules that keep each cell safe, and leaders, timeouts, and hybrids that keep it live.
-
 Two slogans sum up this post. Consistency needs overlap. Isolation needs agreement.
 
-[Isolation and consistency](/programming/isolation-and-consistency.html) defined both axes by what a client can observe. This post crosses to the server's side and asks what each rung costs. Safety alone is free: a system that never answers never answers wrongly. So the price of a rung is the liveness it gives up, measured on the ladder from [Progress conditions](/programming/progress-conditions.html).
+{% include xref.html url="/programming/isolation-and-consistency.html" text="Isolation and consistency" %} defined both axes by what a client can observe. This post crosses to the server's side and asks what each rung costs. Safety alone is free: a system that never answers never answers wrongly. So the price of a rung is the liveness it gives up, measured on the ladder from {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %}.
 
 Coordination comes in three amounts: none, overlap, and agreement. *Overlap* means every read quorum meets every write quorum. A read that overlaps every write quorum sees the latest write, so even a linearizable register needs only a quorum. *Agreement* is overlap plus a promise. The overlap, every leader-change quorum meeting every write quorum, lets a new leader learn every past decision. The promise, to ignore older leaders, stops two leaders from deciding at once. A register needs only the overlap, because two concurrent writes don't have to exclude each other. A read-modify-write needs the promise too. That holds on one object, which is compare-and-swap, and on many, which is any isolation level that prevents lost update. Reading, then writing based on what you read, is what forces agreement. Real-time order is a separate cost, paid with a quorum round or a clock bound.
 
@@ -43,25 +35,25 @@ Every level falls into one of three tiers. Each tier keeps less liveness than th
 
 [^cursor]: Cursor stability prevents a lost update only for writes made through a cursor, which [Berenson et al.][berenson-critique] call P4C. A general lost update is still sometimes possible. That is enough to put it in this tier: a write through a cursor is a compare-and-swap on the cursor's row.
 
-The [series intro](/programming/agreement-series-intro.html#the-map) draws the levels on the left of its map, colored by Jepsen's availability classes:
+The {% include xref.html url="/programming/agreement-series-intro.html#the-map" text="series intro" %} draws the levels on the left of its map, colored by Jepsen's availability classes:
 
 ![Left: isolation and consistency levels, colored by availability. Right: when consensus is possible, by failure model and network timing](/assets/agreement-series/data-systems-vs-consensus.png)
 
 Blue is totally available. Orange is sticky available: a client must keep talking to the same server. Pink is unavailable. The tiers split pink in two. Linearizable and sequential registers need only a quorum. Every pink isolation level prevents lost update, so it needs consensus.
 
-**No coordination.** Every node answers on its own. This tier has a ceiling. Mahajan, Alvisi, and Dahlin ([Consistency, Availability, and Convergence][cac], 2011) proved that no model stronger than *real-time causal* can be provided when every read and write must complete "regardless of which messages are lost," and replicas must converge whenever they can hear from each other. Their model runs each client's operations at one node, one at a time, so its sessions are sticky by construction. So causal tops this tier, for clients that stay with one server. This tier is also where CALM and invariant confluence live ([below](#when-the-application-needs-less)), and where [carving's](/programming/carving-a-database-at-its-joints.html) no-decider designs sit.
+**No coordination.** Every node answers on its own. This tier has a ceiling. Mahajan, Alvisi, and Dahlin ([Consistency, Availability, and Convergence][cac], 2011) proved that no model stronger than *real-time causal* can be provided when every read and write must complete "regardless of which messages are lost," and replicas must converge whenever they can hear from each other. Their model runs each client's operations at one node, one at a time, so its sessions are sticky by construction. So causal tops this tier, for clients that stay with one server. This tier is also where CALM and invariant confluence live ([below](#when-the-application-needs-less)), and where {% include xref.html url="/programming/carving-a-database-at-its-joints.html" text="carving's" %} no-decider designs sit.
 
-**Why read your writes needs a sticky session.** Three of the four [session guarantees](/programming/isolation-and-consistency.html#session-guarantees) need no stickiness. [Bailis et al.][hat] give them one mechanism: a server holds back each new write "until each write's respective dependencies are visible on all replicas." Every server then shows at least what any client has already seen, so a client that switches servers never sees time go backwards. A server can always answer with what it has, so no client waits. That trick fails for a client's own writes. During a partition, a write may never reach every replica, so it would stay hidden from its own writer. If the client then reaches a server on the other side, that server must stall or answer without the write. Staying with the server that took the write avoids the problem. The client can also be that server. Bailis et al. note that a client "may choose to become sticky available by acting as a server itself," for example by caching its own reads and writes. The session tokens in [Database caches](/programming/db-caches.html#fresh-enough-for-this-client) go halfway. The client carries a log position, not the data, so any server can tell whether it has the client's writes. A server that doesn't must still wait, or send the client elsewhere. PRAM and causal include read your writes, so they need stickiness too.
+**Why read your writes needs a sticky session.** Three of the four {% include xref.html url="/programming/isolation-and-consistency.html#session-guarantees" text="session guarantees" %} need no stickiness. [Bailis et al.][hat] give them one mechanism: a server holds back each new write "until each write's respective dependencies are visible on all replicas." Every server then shows at least what any client has already seen, so a client that switches servers never sees time go backwards. A server can always answer with what it has, so no client waits. That trick fails for a client's own writes. During a partition, a write may never reach every replica, so it would stay hidden from its own writer. If the client then reaches a server on the other side, that server must stall or answer without the write. Staying with the server that took the write avoids the problem. The client can also be that server. Bailis et al. note that a client "may choose to become sticky available by acting as a server itself," for example by caching its own reads and writes. The session tokens in {% include xref.html url="/programming/db-caches.html#fresh-enough-for-this-client" text="Database caches" %} go halfway. The client carries a log position, not the data, so any server can tell whether it has the client's writes. A server that doesn't must still wait, or send the client elsewhere. PRAM and causal include read your writes, so they need stickiness too.
 
 **Quorum, no consensus.** [ABD][abd] (Attiya, Bar-Noy, and Dolev) builds a linearizable register from messages, as long as a majority of nodes is alive. Each operation talks to a majority, and any two majorities overlap. The reverse holds too: registers can carry messages. So message passing with a majority alive has exactly the power of [shared registers][shared-register]. Sequential consistency needs no consensus either, but under a partition it still needs a quorum.
 
-**Consensus.** The [FLP result][flp] says no deterministic protocol can always reach consensus in an asynchronous network if even one node may crash. So this tier can't be wait-free. To terminate, it needs a leader with partial synchrony, or randomness. Without either, the best it can promise is obstruction-freedom: an operation that runs alone for long enough finishes. Single-decree Paxos is exactly that, as [Progress conditions](/programming/progress-conditions.html#5-consensus-is-obstruction-free-a-leader-buys-the-rest) explains.
+**Consensus.** The [FLP result][flp] says no deterministic protocol can always reach consensus in an asynchronous network if even one node may crash. So this tier can't be wait-free. To terminate, it needs a leader with partial synchrony, or randomness. Without either, the best it can promise is obstruction-freedom: an operation that runs alone for long enough finishes. Single-decree Paxos is exactly that, as {% include xref.html url="/programming/progress-conditions.html#5-consensus-is-obstruction-free-a-leader-buys-the-rest" text="Progress conditions" %} explains.
 
 CAP and FLP split these tiers by failure model. CAP allows a partition of any size, so every live node must answer on its own. FLP allows a minority of crashes. ABD sits between them: impossible under CAP's model, fine under FLP's. Both ask for liveness, just different amounts of it. [Brooker][brooker-availability] makes the same distinction between availability and liveness.
 
 ### Cost doesn't follow the grid
 
-Color [the grid](/programming/isolation-and-consistency.html#one-grid-instead-of-the-jepsen-chart) by tier, and the colors cut across its rows and columns:
+Color {% include xref.html url="/programming/isolation-and-consistency.html#one-grid-instead-of-the-jepsen-chart" text="the grid" %} by tier, and the colors cut across its rows and columns:
 
 - A linearizable register and a linearizable compare-and-swap share a cell. The register needs a quorum, and the compare-and-swap needs consensus.
 - Cursor stability and read committed sit one column apart. Only cursor stability prevents a lost update, so only it needs consensus.
@@ -77,7 +69,7 @@ A shared object is a data structure that concurrent processes use to communicate
 
 Shared memory is itself a spectrum. At one end is one machine with coherent caches. Next comes NUMA, where locks still work but cost more across nodes. Then come domains without coherence, where locks stop working and you need messages. At the far end is distributed memory, with no shared address space at all.
 
-A hardware compare-and-swap (CAS) feels like magic from the far end. It is wait-free for threads, because the cache-coherence protocol underneath is synchronous: it never waits on a thread that might crash. [Progress conditions](/programming/progress-conditions.html#4-wait-free-for-whom) makes the same point about ZooKeeper. Message passing has no such layer, so it has to build one. ABD and consensus are how.
+A hardware compare-and-swap (CAS) feels like magic from the far end. It is wait-free for threads, because the cache-coherence protocol underneath is synchronous: it never waits on a thread that might crash. {% include xref.html url="/programming/progress-conditions.html#4-wait-free-for-whom" text="Progress conditions" %} makes the same point about ZooKeeper. Message passing has no such layer, so it has to build one. ABD and consensus are how.
 
 ![image](/assets/agreement-series/consensus-number.png)
 
@@ -87,7 +79,7 @@ The count is of *wait-free* solutions, and that matters. A mutex solves consensu
 
 FLP is the message-passing face of a shared-memory result. Loui and Abu-Amara (1987) proved that registers can't solve consensus, even if only one process may crash. Message passing with a majority alive is as strong as registers, as the [quorum tier](#what-each-rung-costs) showed. So the two results are one theorem in two models.
 
-Does message passing have a consensus number? Effectively 1, with a majority alive. To go higher, you add power: a failure detector, such as Ω, which eventually names a leader that stays up, or timing assumptions. [Progress conditions](/programming/progress-conditions.html#5-consensus-is-obstruction-free-a-leader-buys-the-rest) covers Ω. When people say "consensus" loosely, they mean consensus number ∞.
+Does message passing have a consensus number? Effectively 1, with a majority alive. To go higher, you add power: a failure detector, such as Ω, which eventually names a leader that stays up, or timing assumptions. {% include xref.html url="/programming/progress-conditions.html#5-consensus-is-obstruction-free-a-leader-buys-the-rest" text="Progress conditions" %} covers Ω. When people say "consensus" loosely, they mean consensus number ∞.
 
 ## Linearizable is not consensus
 
@@ -102,7 +94,7 @@ Linearizability is a correctness condition, not an object. It says each operatio
 
 Atomic writes to many objects need no consensus. RAMP makes a write to many partitions visible all at once, without coordination. What forces consensus is reading, then writing based on what you read. So serializability is CAS generalized to many objects. A transaction is a read-modify-write on the whole database, and a CAS is a transaction on one object.
 
-The two rows can share one object. [Gryff][gryff] runs reads and writes as an ABD register, and read-modify-writes through consensus. [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html#operation-axis-pay-for-order-only-when-needed) covers how.
+The two rows can share one object. [Gryff][gryff] runs reads and writes as an ABD register, and read-modify-writes through consensus. {% include xref.html url="/programming/agreeing-while-machines-fail.html#operation-axis-pay-for-order-only-when-needed" text="Agreeing while machines fail" %} covers how.
 
 Some designs seem to dodge consensus, but only move it. [Chain replication][chain] sends every update through the head, which orders them. That is SMR, so it can do CAS. The consensus sits in the master that decides who is in the chain. The paper's prototype replicates that master with Paxos. Murat Demirbas asks the same question of several designs in ["Is this consensus?"][murat-consensus].
 
@@ -127,7 +119,7 @@ People still ask for strict serializability without consensus. Each candidate hi
 - **Quorum replication** gives only registers, as ABD shows.
 - **Timestamp ordering** gives each item one owner that checks every conflict on it. Replicating that owner needs consensus.
 
-Strictness, real-time order on top of serializability, is a separate cost. A system pays for it with clocks and a commit wait, as Spanner does, with a timestamp oracle, or with a leader. [Making reads go brrrr](/programming/making-reads-go-brr.html#both-axes-at-once) covers how real systems pay. [Abadi][abadi-newsql] (2018) covers clock-based systems that fall short of strict.
+Strictness, real-time order on top of serializability, is a separate cost. A system pays for it with clocks and a commit wait, as Spanner does, with a timestamp oracle, or with a leader. {% include xref.html url="/programming/making-reads-go-brr.html#both-axes-at-once" text="Making reads go brrrr" %} covers how real systems pay. [Abadi][abadi-newsql] (2018) covers clock-based systems that fall short of strict.
 
 ## Conflicts are pairs that don't commute
 
@@ -142,17 +134,17 @@ The size of "the same object" is a choice. A database locks a row, a page, a tab
 
 [^rust]: Rust's borrow checker enforces the same table at compile time, for each *place*. A function can mutably borrow two fields of one struct at once, or split a slice with `split_at_mut`, because those are separate places. An `RwLock<T>` makes the whole `T` one object, checked at run time.
 
-Versions avoid the read-write conflict. They don't break the rule. MVCC hands a reader an older version, so the reader and the writer no longer touch the same object. RCU and LMDB do the same, as [Progress conditions](/programming/progress-conditions.html#6-readers-that-never-wait) shows. Two writes to one key still exclude each other. Two-phase locking makes the second writer wait, and snapshot isolation's first-committer-wins aborts it. They differ only in when they enforce the rule.
+Versions avoid the read-write conflict. They don't break the rule. MVCC hands a reader an older version, so the reader and the writer no longer touch the same object. RCU and LMDB do the same, as {% include xref.html url="/programming/progress-conditions.html#6-readers-that-never-wait" text="Progress conditions" %} shows. Two writes to one key still exclude each other. Two-phase locking makes the second writer wait, and snapshot isolation's first-committer-wins aborts it. They differ only in when they enforce the rule.
 
 Weihl ([Commutativity-Based Concurrency Control for Abstract Data Types][weihl-commute], 1988) widens the table to any data type. Two operations may run concurrently if they commute:
 
 - Increments commute with each other, but not with reads. So an increment lock is compatible with other increment locks.
 - Inserts into a set commute.
-- Commutativity can depend on the result. Two withdrawals commute if both succeed with money to spare. They don't if one might be refused for lack of funds. A lock table that sees only "write versus write" misses this. Escrow puts the idea to work, as [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html#operation-axis-pay-for-order-only-when-needed) shows.
+- Commutativity can depend on the result. Two withdrawals commute if both succeed with money to spare. They don't if one might be refused for lack of funds. A lock table that sees only "write versus write" misses this. Escrow puts the idea to work, as {% include xref.html url="/programming/agreeing-while-machines-fail.html#operation-axis-pay-for-order-only-when-needed" text="Agreeing while machines fail" %} shows.
 
-Weihl also showed that recovery limits the table. A conflict relation that is correct when updates are deferred to commit, with intentions lists, may be wrong when updates happen in place, with undo logs. The reverse holds too, and neither set of constraints contains the other. So how a system undoes an abort changes how much concurrency it may allow. [What survives a crash](/programming/what-survives-a-crash.html#undo-log-or-old-versions-in-place) covers the two ways to undo.
+Weihl also showed that recovery limits the table. A conflict relation that is correct when updates are deferred to commit, with intentions lists, may be wrong when updates happen in place, with undo logs. The reverse holds too, and neither set of constraints contains the other. So how a system undoes an abort changes how much concurrency it may allow. {% include xref.html url="/programming/what-survives-a-crash.html#undo-log-or-old-versions-in-place" text="What survives a crash" %} covers the two ways to undo.
 
-Adya's dependency graph makes each isolation level a choice of which non-commuting pairs may race. Its edges are write-write, write-read, and read-write (anti-dependencies). Serializable forbids every cycle. Snapshot isolation checks write-write conflicts and lets some cycles of read-write edges through. Write skew is a cycle of two read-write edges: each doctor read the row the other wrote. Read committed forbids only cycles of write-write and write-read edges, and reads of data that is uncommitted or later aborted. [Isolation and consistency](/programming/isolation-and-consistency.html#three-families-of-definitions) lists the cycles each level forbids.
+Adya's dependency graph makes each isolation level a choice of which non-commuting pairs may race. Its edges are write-write, write-read, and read-write (anti-dependencies). Serializable forbids every cycle. Snapshot isolation checks write-write conflicts and lets some cycles of read-write edges through. Write skew is a cycle of two read-write edges: each doctor read the row the other wrote. Read committed forbids only cycles of write-write and write-read edges, and reads of data that is uncommitted or later aborted. {% include xref.html url="/programming/isolation-and-consistency.html#three-families-of-definitions" text="Isolation and consistency" %} lists the cycles each level forbids.
 
 So the third parameter, the kind of operation, is a conflict relation. The table in [Linearizable is not consensus](#linearizable-is-not-consensus) asks the same question at a coarser grain: does an operation's answer depend on the order of concurrent operations? If every pair commutes, replicas can apply operations in any order and still converge. That is what CRDTs do, with no coordination. If some answer depends on the order, someone must fix that order.
 
@@ -178,7 +170,7 @@ Whether unique IDs need coordination depends on who picks them. "Give this user 
 
 [^brooker-skew]: Brooker uses "write skew" in that post for load that piles onto one shard, not for the anomaly.
 
-Escrow sits between needing coordination and not. "A balance stays at or above zero" isn't confluent in general: two concurrent debits can overdraw it. But it is while the balance is far from zero. Split the slack among the replicas, and each one debits its share alone. [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html#operation-axis-pay-for-order-only-when-needed) covers escrow and its relatives.
+Escrow sits between needing coordination and not. "A balance stays at or above zero" isn't confluent in general: two concurrent debits can overdraw it. But it is while the balance is far from zero. Split the slack among the replicas, and each one debits its share alone. {% include xref.html url="/programming/agreeing-while-machines-fail.html#operation-axis-pay-for-order-only-when-needed" text="Agreeing while machines fail" %} covers escrow and its relatives.
 
 So the slogan has a footnote of its own. Isolation needs agreement, but the application may need less than isolation. Coordination follows the invariants, not the isolation level.
 
@@ -186,7 +178,7 @@ So the slogan has a footnote of its own. Isolation needs agreement, but the appl
 
 Herlihy's *universal construction* shows that one CAS cell can host any object, including a whole transactional database. But then every transaction goes through that one cell.
 
-Real systems split the data, and then CAS stops composing. Cassandra 2.0's lightweight transactions give a CAS on each partition, through Paxos. FoundationDB's response was blunt: ["Those are not transactions"][fdb-not-transactions]. A CAS on one partition can't make a change to two partitions atomic. A transaction across partitions needs an atomic commit across many consensus groups. That is the owner-decider commit protocol in [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html).
+Real systems split the data, and then CAS stops composing. Cassandra 2.0's lightweight transactions give a CAS on each partition, through Paxos. FoundationDB's response was blunt: ["Those are not transactions"][fdb-not-transactions]. A CAS on one partition can't make a change to two partitions atomic. A transaction across partitions needs an atomic commit across many consensus groups. That is the owner-decider commit protocol in {% include xref.html url="/programming/carving-a-database-at-its-joints.html" text="Carving a database at its joints" %}.
 
 The contrast with linearizability is sharp. Linearizability is *local*: if each object is linearizable, so is the whole system (Herlihy and Wing). Atomicity across objects is not local. Two linearizable CAS cells don't make a two-cell CAS.
 
@@ -196,7 +188,7 @@ Start from the universal construction. To apply an operation, a process reads th
 
 One consensus instance decides one value, once. An object needs a sequence of decisions. So use a sequence of instances, a log of *slots*, where slot i decides the i-th operation. Agree on operations, not on states. Every replica starts in the same state and applies the decided operations in slot order. If each operation is deterministic, every replica passes through the same states. That is state machine replication. [Lamport][lamport-clocks] sketched it in 1978, and [Schneider][schneider-smr] (1990) wrote the standard tutorial.
 
-Three problems in this neighborhood often get mixed up. [BFT Broadcast](/blockchain/bft-broadcast.html) covers the first two, and why they are equivalent when fewer than half the nodes fail:
+Three problems in this neighborhood often get mixed up. {% include xref.html url="/blockchain/bft-broadcast.html" text="BFT Broadcast" %} covers the first two, and why they are equivalent when fewer than half the nodes fail:
 
 | Problem | Safety | Liveness | Who takes part |
 | --- | --- | --- | --- |
@@ -212,7 +204,7 @@ Clients add one problem of their own. A client that times out sends its operatio
 
 Consensus is the building block for the other agreement problems too. Guerraoui and Schiper's [Generic Consensus Service][generic-consensus] (FTCS 1996; IEEE TSE 2001) builds atomic commitment, group membership, view synchrony, and total order as clients of one consensus service.
 
-A full round of consensus for every slot is slow. A stable leader makes most slots one round, and that, plus what happens when the leader fails, is where [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html) picks up. Murat Demirbas surveys how far SMR scales in ["Scalable state machine replication"][murat-scalable].
+A full round of consensus for every slot is slow. A stable leader makes most slots one round, and that, plus what happens when the leader fails, is where {% include xref.html url="/programming/agreeing-while-machines-fail.html" text="Agreeing while machines fail" %} picks up. Murat Demirbas surveys how far SMR scales in ["Scalable state machine replication"][murat-scalable].
 
 ## References <!-- omit in toc -->
 

@@ -1,23 +1,15 @@
 ---
 title:  "Equivocation in space and time"
-series: "BFT consensus, Part 1"
-series_url: "/blockchain/bft-series-intro.html"
+series: bft
 category: blockchain
 date:   2026-11-18
 ---
-
-> This is Part 1 of a four-part [series on BFT consensus](/blockchain/bft-series-intro.html).
->
-> 1. **Equivocation in space and time** — *the fault*: why Byzantine thresholds sit at one third and four fifths, and how votes, disks, signatures, and trusted counters stop a node from telling two stories.
-> 2. **[How a new leader takes over](/blockchain/how-a-new-leader-takes-over.html)** — *the leader*: how a new leader learns what the old one may have decided, by finding the lock (PBFT, Tendermint) or by proving that nothing was decided (Simplex).
-> 3. **[Many proposers](/blockchain/many-proposers.html)** — *the data*: letting every node propose at once, by covering slots (MCP, BigDipper) or by picking anchors in a DAG (Bullshark, Mysticeti).
-> 4. **[Ordering without executing](/blockchain/ordering-without-executing.html)** — *the state*: whether replicas agree on the transactions or on the state they produce, and why blockchains sign a state root.
 
 Crash-tolerant consensus needs a majority of correct nodes. Byzantine consensus needs more than two thirds. Fast Byzantine protocols that finish in one round need more than four fifths. Textbooks give each threshold its own proof. This post argues they share one cause.
 
 A Byzantine node can do anything, but only one of its powers matters for agreement: it can *equivocate*, telling different nodes different things. Every Byzantine protocol is built to stop that. There are two places to stop it. A vote round stops equivocation *across space*: a node can't tell two peers two different things without being caught. A disk stops it *across time*: a node can't say one thing today and forget it tomorrow. Crash-tolerant protocols need only the disk. Byzantine protocols need both, and the thresholds above say how much each costs.
 
-This is a sequel to [BFT Broadcast](/blockchain/bft-broadcast.html), which covered the broadcast side of the picture. [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html) covers the crash-tolerant side, and the one-round bounds this post explains.
+This is a sequel to {% include xref.html url="/blockchain/bft-broadcast.html" text="BFT Broadcast" %}, which covered the broadcast side of the picture. {% include xref.html url="/programming/agreeing-while-machines-fail.html" text="Agreeing while machines fail" %} covers the crash-tolerant side, and the one-round bounds this post explains.
 
 - [The one power that matters](#the-one-power-that-matters)
 - [Space: a vote before the commit](#space-a-vote-before-the-commit)
@@ -83,7 +75,7 @@ So at least 2f + 1 reports say X. Can another value Y look just as strong? At le
 | Byzantine, f < n/3 | two rounds | more than 67% (a certificate) | more than 67% locked, in a second round |
 | Byzantine, f < n/5 | one round | more than 40% | more than 80%, in the same round |
 
-This is the quorum axis of [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html#quorum-axis-a-bigger-quorum-for-fewer-rounds). Martin and Alvisi's [FaB Paxos][fab] proved that one round costs n ≥ 5f + 1 when all f faulty nodes may also be silent.[^5f-1] Solana's [Alpenglow][alpenglow] runs both paths at once: one round at 80% of stake, or two rounds at 60%. Because a blockchain can't add stake, it pays by lowering f instead. Its fallback reuses the 40% from the counting above. A node that voted for something else may still vote for block b once 40% of stake has voted for b, because then no other block can finalize in one round. Alpenglow calls this event SafeToNotar; a second branch fires when b has 20% and the votes for b plus the votes to skip the slot reach 60%.
+This is the quorum axis of {% include xref.html url="/programming/agreeing-while-machines-fail.html#quorum-axis-a-bigger-quorum-for-fewer-rounds" text="Agreeing while machines fail" %}. Martin and Alvisi's [FaB Paxos][fab] proved that one round costs n ≥ 5f + 1 when all f faulty nodes may also be silent.[^5f-1] Solana's [Alpenglow][alpenglow] runs both paths at once: one round at 80% of stake, or two rounds at 60%. Because a blockchain can't add stake, it pays by lowering f instead. Its fallback reuses the 40% from the counting above. A node that voted for something else may still vote for block b once 40% of stake has voted for b, because then no other block can finalize in one round. Alpenglow calls this event SafeToNotar; a second branch fires when b has 20% and the votes for b plus the votes to skip the slot reach 60%.
 
 Crash-tolerant protocols pay the same kind of price when they drop the leader. In [Fast Paxos][fast-paxos], clients send values straight to the replicas, so two clients can propose different values in the same round. Concurrent clients act like one equivocating leader. That is why a fast quorum needs about three quarters of the replicas, not a majority.
 
@@ -99,7 +91,7 @@ The impossibility results in the Byzantine column of the cheat sheet are about e
 
 **Synchrony with signatures: f < n for broadcast.** Dolev and Strong ([1983][dolev-strong]) broke the FLM argument with signatures. Their broadcast runs for f + 1 rounds. In each round, a node passes on every value it has seen, with the chain of signatures that vouch for it. If a node ends up with two values signed by the sender, it has proof that the sender equivocated, and outputs a default value. The f + 1 rounds guarantee that at least one round has a correct node passing values on, so every correct node sees the proof in time. This works for any f < n.
 
-**Synchrony with signatures: f < n/2 for agreement.** Signatures don't rescue agreement past one half. [BFT Broadcast](/blockchain/bft-broadcast.html) showed that broadcast and agreement differ only in validity. Agreement's validity says: if every correct node starts with v, decide v. With f ≥ n/2, the faulty half can act exactly like a correct half that started with w. Signatures prove who said what, but not who is correct. So the two problems are equivalent below one half, and only broadcast survives above it:
+**Synchrony with signatures: f < n/2 for agreement.** Signatures don't rescue agreement past one half. {% include xref.html url="/blockchain/bft-broadcast.html" text="BFT Broadcast" %} showed that broadcast and agreement differ only in validity. Agreement's validity says: if every correct node starts with v, decide v. With f ≥ n/2, the faulty half can act exactly like a correct half that started with w. Signatures prove who said what, but not who is correct. So the two problems are equivalent below one half, and only broadcast survives above it:
 
 | | f < n/2 | n/2 ≤ f < n |
 | --- | --- | --- |

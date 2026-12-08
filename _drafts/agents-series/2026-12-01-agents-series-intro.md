@@ -16,7 +16,7 @@ This series reads the harness one way: **an agent is a program whose effects som
 - What authority may an effect use, when the agent finds out what it needs only while it runs?
 - How do you undo an effect, so you can try again?
 
-The [Authorization](/programming/authorization-series-intro.html) series is the background for Parts 3 and 4. It supplies the reference monitor, the PEP/PDP split, and capabilities.
+The {% include xref.html url="/programming/authorization-series-intro.html" text="Authorization" %} series is the background for Parts 3 and 4. It supplies the reference monitor, the PEP/PDP split, and capabilities.
 
 ## The map
 
@@ -35,8 +35,8 @@ loop       who writes the control flow?                  Part 1
 
 ## The articles
 
-1. **[The harness landscape](/programming/the-harness-landscape.html)** — *the loop*: what a harness is, how it grew from ReAct to Claude Code, and why the field split over who writes the control flow: the model (RLM, Prime Agent) or the harness author (Cordis, DeepSeek Harness).
-2. **[Harnesses as effect handlers](/programming/harnesses-as-effect-handlers.html)** — *the effects*: algebraic effects as the theory under harness plugins, why a one-shot handler is a coroutine, and the three ways to fork an agent.
-3. **[LLM sandboxing](/programming/llm-sandbox.html)** — *the boundary*: a compute sandbox joined to a capability gateway, so that the gateway is both correct and unavoidable.
-4. **[What agents change](/programming/what-agents-change.html)** — *the authority*: four assumptions of ordinary sandboxing that agents break, and how to decide and delegate authority that changes while the agent runs.
-5. **[Forking a checkpointable world](/programming/forking-a-checkpointable-world.html)** — *the undo*: agent effects can't be undone, so forking needs world snapshots, a trace, and continuations you can save.
+1. **{% include xref.html url="/programming/the-harness-landscape.html" text="The harness landscape" %}** — *the loop*: what a harness is, how it grew from ReAct to Claude Code, and why the field split over who writes the control flow: the model (RLM, Prime Agent) or the harness author (Cordis, DeepSeek Harness).
+2. **{% include xref.html url="/programming/harnesses-as-effect-handlers.html" text="Harnesses as effect handlers" %}** — *the effects*: algebraic effects as the theory under harness plugins, why a one-shot handler is a coroutine, and the three ways to fork an agent.
+3. **{% include xref.html url="/programming/llm-sandbox.html" text="LLM sandboxing" %}** — *the boundary*: a compute sandbox joined to a capability gateway, so that the gateway is both correct and unavoidable.
+4. **{% include xref.html url="/programming/what-agents-change.html" text="What agents change" %}** — *the authority*: four assumptions of ordinary sandboxing that agents break, and how to decide and delegate authority that changes while the agent runs.
+5. **{% include xref.html url="/programming/forking-a-checkpointable-world.html" text="Forking a checkpointable world" %}** — *the undo*: agent effects can't be undone, so forking needs world snapshots, a trace, and continuations you can save.

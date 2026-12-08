@@ -52,6 +52,7 @@ exclude:
   # reference and permalinking, never served from the site.
   - code
   - Makefile
+  - AGENTS.md
   - requirements.txt
 
 # These are front matter defaults. These make it so that we don't need to add the "layout" front matter to projects and posts.

@@ -1,24 +1,11 @@
 ---
 title:  "The Internet as DIFs"
-series: "Networking, Part 3"
-series_url: "/programming/networking-series-intro.html"
+series: networking
 category: programming
 date: 2026-10-04
 ---
 
-> This is Part 3 of a nine-part [series on networking](/programming/networking-series-intro.html).
->
-> 1. **[Networking is IPC](/programming/networking-is-ipc.html)** — one table of every way two parties exchange messages, and the same functions repeating at every boundary.
-> 2. **[Naming and binding](/programming/naming-and-binding.html)** — Saltzer's four levels, why IP:port does two jobs, and six ways to carry out a binding.
-> 3. **The Internet as DIFs** — Saltzer's levels inside a RINA layer, a web service read rank by rank, and what overlays like Tailscale are missing.
-> 4. **[Future internets](/programming/future-internets.html)** — NDN, SCION and RINA each rewrite a different one of Saltzer's levels.
-> 5. **[Packets and circuits](/programming/packets-and-circuits.html)** — what circuit switching bundled, virtual circuits from X.25 to MPLS, and why Google put circuits back under its packet fabric.
-> 6. **[Interconnects are networks](/programming/interconnects-are-networks.html)** — PCIe is a packet network wearing a 1992 bus costume.
-> 7. **[Ring buffers](/programming/ring-buffers.html)** — shared memory plus a doorbell, compared on five axes.
-> 8. **A packet's path through Linux** *(not yet written)* — from the NIC's descriptor ring to `recv()`, and the ways around it.
-> 9. **[From IPC to RPC](/programming/ipc-to-rpc.html)** — what a request/reply protocol adds on top of a flow, and where RPC ends.
-
-[Part 2](/programming/naming-and-binding.html) ended on a pattern. Almost every many-to-many binding on the Internet comes from inserting a new layer or a translator: a bond, a proxy, a NAT table, a connection ID. John Day reads that pattern as evidence that the layers were drawn wrong. This article applies Saltzer's four levels inside one layer of Day's architecture, RINA. Then it reads today's Internet rank by rank, as a stack of layers that each rebuild some of the same machinery. Last, it asks why NAT survives when overlays already exist above IP.
+{% include xref.html url="/programming/naming-and-binding.html" text="Part 2" %} ended on a pattern. Almost every many-to-many binding on the Internet comes from inserting a new layer or a translator: a bond, a proxy, a NAT table, a connection ID. John Day reads that pattern as evidence that the layers were drawn wrong. This article applies Saltzer's four levels inside one layer of Day's architecture, RINA. Then it reads today's Internet rank by rank, as a stack of layers that each rebuild some of the same machinery. Last, it asks why NAT survives when overlays already exist above IP.
 
 - [A layer is a DIF](#a-layer-is-a-dif)
   - [Ouroboros, a descendant](#ouroboros-a-descendant)
@@ -39,7 +26,7 @@ date: 2026-10-04
 
 ## A layer is a DIF
 
-In RINA a layer is a **DIF** (distributed IPC facility): a set of cooperating **IPC processes**, one per member system, that together give flows to the applications above. [Part 1](/programming/networking-is-ipc.html) covers what every DIF does. Two points matter here:
+In RINA a layer is a **DIF** (distributed IPC facility): a set of cooperating **IPC processes**, one per member system, that together give flows to the applications above. {% include xref.html url="/programming/networking-is-ipc.html" text="Part 1" %} covers what every DIF does. Two points matter here:
 
 - **A DIF has a scope**: one link, a datacenter, a provider, the whole Internet. Every DIF runs the same mechanisms, with policies chosen for its scope. DIFs stack, and Day calls a DIF's position in the stack its **rank**.
 - **There is no separate transport layer.** Every DIF does its own data transfer, error control and flow control. In Day's view, IP and TCP together are one layer.
@@ -131,7 +118,7 @@ The number of layers isn't fixed: you add a DIF wherever a new scope or policy i
 - **Enrollment.** To join a DIF, an IPC process must authenticate under the DIF's enrollment policy. Non-members can't address members at all, because addresses never leave the DIF.
 - **Flow allocation.** An application asks for a flow by destination application name. The DIF looks the name up in its directory and applies access control before any flow exists. The destination can refuse.
 
-The [authorization series](/programming/authorization-series-intro.html#from-a-chain-to-a-grid) follows a request through four stages: designate, reach, authenticate and decide. A DIF has all four. Its directory designates, mapping an application name to an address. Enrollment authenticates: a new member proves who it is and is given an address. Routing reaches, hop by hop over those addresses. The destination decides, once, when a flow is set up. It hands back a port-id that works like a file descriptor, and packets on that flow are never judged again. The middle of the layer is protected by absence instead: addresses never leave the DIF, so a non-member has nothing to send to. Each stage also leans on the layer below. Reaching the next hop means asking the lower DIF to designate it by name, and enrolling means first reaching a member through the lower DIF.
+The {% include xref.html url="/programming/authorization-series-intro.html#from-a-chain-to-a-grid" text="authorization series" %} follows a request through four stages: designate, reach, authenticate and decide. A DIF has all four. Its directory designates, mapping an application name to an address. Enrollment authenticates: a new member proves who it is and is given an address. Routing reaches, hop by hop over those addresses. The destination decides, once, when a flow is set up. It hands back a port-id that works like a file descriptor, and packets on that flow are never judged again. The middle of the layer is protected by absence instead: addresses never leave the DIF, so a non-member has nothing to send to. Each stage also leans on the layer below. Reaching the next hop means asking the lower DIF to designate it by name, and enrolling means first reaching a member through the lower DIF.
 
 Seen this way, the Internet's top layer fills only two stages. DNS designates and IP reaches, but anyone may join, and nothing checks a flow before it starts. That is why every service has to authenticate and decide for itself.
 
@@ -192,7 +179,7 @@ Bold marks where TCP/IP collapses two levels into one.
 
 Below the link sits the medium itself: fiber, copper or radio. Day doesn't count it as a DIF, since it names and routes nothing. IRATI wraps such media in "shim DIFs" so the layer above sees the usual API.
 
-The backbone and fabric rows follow published designs, not any one provider's documentation. Microsoft's [VL2](https://www.microsoft.com/en-us/research/publication/vl2-a-scalable-and-flexible-data-center-network/) gives each server an application address and a separate location address, with a directory system that maps one to the other. Google's [Andromeda](https://www.usenix.org/conference/nsdi18/presentation/dalton) describes the virtual network layer that runs over such a fabric. Backbones keep a router's identity apart from its interfaces for the same reason: a loopback address stays reachable when any one link fails. The backbone's MPLS paths are virtual circuits, and the fabric may itself run over optical circuits. [Part 5](/programming/packets-and-circuits.html) looks at both.
+The backbone and fabric rows follow published designs, not any one provider's documentation. Microsoft's [VL2](https://www.microsoft.com/en-us/research/publication/vl2-a-scalable-and-flexible-data-center-network/) gives each server an application address and a separate location address, with a directory system that maps one to the other. Google's [Andromeda](https://www.usenix.org/conference/nsdi18/presentation/dalton) describes the virtual network layer that runs over such a fabric. Backbones keep a router's identity apart from its interfaces for the same reason: a loopback address stays reachable when any one link fails. The backbone's MPLS paths are virtual circuits, and the fabric may itself run over optical circuits. {% include xref.html url="/programming/packets-and-circuits.html" text="Part 5" %} looks at both.
 
 Reading down the table:
 
@@ -203,7 +190,7 @@ The node-local row shows both models side by side. A TCP port on `127.0.0.1` is 
 
 ### A Kubernetes cluster, rank by rank
 
-[Part 2](/programming/naming-and-binding.html#three-ip-addresses-three-jobs) followed one request through a cluster and found three kinds of IP address: a ClusterIP, a pod IP and a worker IP. They share one syntax, but they don't sit in three IP layers. Read as DIFs, two of the joins are layering, and one isn't.
+{% include xref.html url="/programming/naming-and-binding.html#three-ip-addresses-three-jobs" text="Part 2" %} followed one request through a cluster and found three kinds of IP address: a ClusterIP, a pod IP and a worker IP. They share one syntax, but they don't sit in three IP layers. Read as DIFs, two of the joins are layering, and one isn't.
 
 - **The pod network is a DIF over the physical network.** Its addresses are pod IPs. When each worker owns a pod prefix, those addresses depend on location: `10.244.2.0/24` means worker 2. A worker reaches other workers through VXLAN tunnels, which are flows into the physical network. That is RINA's structure: an address in DIF N, and a point of attachment that is a flow into DIF N−1. Encapsulation keeps the two DIFs' names apart, as layering should.
 - **The ClusterIP is not a DIF.** It is an application name forced into the address syntax, because IP has nowhere else to put one. kube-proxy's DNAT is flow allocation in disguise. On a connection's first packet, it looks up the name, picks a member, and keeps state for the flow in conntrack. RINA does the same work when a flow is set up. But there the client asks for a name and gets a port-id, nobody rewrites packets, and both ends agree on who they're talking to.
@@ -232,7 +219,7 @@ Upper layers do exist on top of TCP/IP, and you can stack as many as you like. T
 
 ### The web service, component by component
 
-Take the HTTP service from the table above, with its client, front and backends, and check it against the components every DIF has, as [Part 1](/programming/networking-is-ipc.html) lists them. This is RINA's checklist. It measures how far a system is from a full DIF, not how well it does its own job. An SDU (service data unit) is RINA's word for a message a user hands to a DIF.
+Take the HTTP service from the table above, with its client, front and backends, and check it against the components every DIF has, as {% include xref.html url="/programming/networking-is-ipc.html" text="Part 1" %} lists them. This is RINA's checklist. It measures how far a system is from a full DIF, not how well it does its own job. An SDU (service data unit) is RINA's word for a message a user hands to a DIF.
 
 | RINA component | HTTP service today | Status |
 | --- | --- | --- |
@@ -292,7 +279,7 @@ Because NAT works for unmodified applications. An upper layer only helps the pro
 
 What RINA adds is not upper layers. It is the *same* layer, with the same mechanisms and the same API, repeated at every rank. Every application gets naming, registration, enrollment, flow allocation and routing from whatever DIF it uses. Today each overlay reinvents some of them, differently: HTTP a little, a mesh most of the management, Tailscale the node level, iroh its own way.
 
-RINA is one answer to that gap. [Part 4](/programming/future-internets.html) sets it beside two others, NDN and SCION, which find the Internet's problem elsewhere: in what a packet names, and in who picks the path.
+RINA is one answer to that gap. {% include xref.html url="/programming/future-internets.html" text="Part 4" %} sets it beside two others, NDN and SCION, which find the Internet's problem elsewhere: in what a packet names, and in who picks the path.
 
 ## References
 

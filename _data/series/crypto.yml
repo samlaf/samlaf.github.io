@@ -1,0 +1,20 @@
+title: "Applied Crypto"
+name: "series on applied cryptography"
+show_series: false
+intro: /programming/crypto-series-intro.html
+parts:
+  - title: "Cryptographic primitives"
+    url: /programming/crypto-primitives.html
+    summary: "the atoms: PRFs and PRPs, block and stream ciphers, AEAD, MACs and signatures."
+  - title: "Key exchange & secure channels"
+    url: /programming/secure-channels.html
+    summary: "establishing the shared secret, from a pre-shared key up to fully-negotiated TLS."
+  - title: "Proving you hold a key"
+    url: /programming/authentication.html
+    summary: "from plaintext passwords to passkeys: what the prover holds, what the verifier stores, and what crosses the wire."
+  - title: "Keys"
+    url: /programming/keys.html
+    summary: "the life of a key: the entropy that seeds it, where it lives, and how it's wrapped."
+  - title: "What a secure channel doesn't give you"
+    url: /programming/secure-channel-capstone.html
+    summary: "the capstone: the channel is the easy part, and thirteen things it leaves for you."

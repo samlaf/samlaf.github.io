@@ -1,0 +1,14 @@
+{%- comment -%}
+  Link to another post only if it is published, so a published post can
+  cite drafts: until the target ships, readers see its title as plain text.
+  `jekyll serve --drafts` counts drafts as published, so every link works
+  while writing.
+  Params: url (may carry a #fragment), text.
+{%- endcomment -%}
+{%- assign xref_path = include.url | split: "#" | first -%}
+{%- assign xref_post = site.posts | where: "url", xref_path | first -%}
+{%- if xref_post -%}
+[{{ include.text }}]({{ include.url }})
+{%- else -%}
+*{{ include.text }}* (coming soon)
+{%- endif -%}

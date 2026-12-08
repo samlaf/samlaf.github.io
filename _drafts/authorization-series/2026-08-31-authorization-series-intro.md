@@ -40,10 +40,10 @@ This is a great starting point, but it is ABAC-focused. To take a more holistic 
 
 Each article takes one part of the grid[^other-maps]:
 
-- **[Part 1: Authorization is a database problem](/programming/authorization-models.html)** reads the Decide column as a database. Facts and rules are written, and every check is a query against the view they define. ACL, RBAC, ReBAC and ABAC are different schemas for the same facts, and DAC and MAC are answers to a different question: who may change them.
-- **[Part 2: How authority is enforced](/programming/authority-enforcement.html)** takes the reference monitor row. A database answer binds nothing on its own: something in the path of the effect has to apply it, or the path must not exist. Each stage has its own enforcer, and sandboxes are built from both strategies.
-- **[Part 3: Carriers](/programming/carriers.html)** takes the Carried row. A token is a copy of a decision that travels with the request, so the check does not have to go back to the store. Every copy is a cache, and taking it back means reaching every copy.
-- **[Part 4: Capabilities](/programming/capabilities.html)** follows the artifacts that span several columns. When one reference names the object, routes to it and carries the permission, designate, reach and decide become one act. "May Alice do this?" turns into "can Alice reach this?"
+- **{% include xref.html url="/programming/authorization-models.html" text="Part 1: Authorization is a database problem" %}** reads the Decide column as a database. Facts and rules are written, and every check is a query against the view they define. ACL, RBAC, ReBAC and ABAC are different schemas for the same facts, and DAC and MAC are answers to a different question: who may change them.
+- **{% include xref.html url="/programming/authority-enforcement.html" text="Part 2: How authority is enforced" %}** takes the reference monitor row. A database answer binds nothing on its own: something in the path of the effect has to apply it, or the path must not exist. Each stage has its own enforcer, and sandboxes are built from both strategies.
+- **{% include xref.html url="/programming/carriers.html" text="Part 3: Carriers" %}** takes the Carried row. A token is a copy of a decision that travels with the request, so the check does not have to go back to the store. Every copy is a cache, and taking it back means reaching every copy.
+- **{% include xref.html url="/programming/capabilities.html" text="Part 4: Capabilities" %}** follows the artifacts that span several columns. When one reference names the object, routes to it and carries the permission, designate, reach and decide become one act. "May Alice do this?" turns into "can Alice reach this?"
 
 [authorization-terminology-mess]: https://idpro.org/authorization-terminology-is-a-mess-lets-fix-it/ "Authorization Terminology Is a Mess. Let's Fix It."
 [authzen-api]: https://openid.net/specs/authorization-api-1_0.html "Authorization API 1.0 - OpenID Foundation"
@@ -57,7 +57,7 @@ Each article takes one part of the grid[^other-maps]:
 
 [^other-maps]: This diagram is the most general model of security that I have ever come across. It is broader and we will leave certain topics such as authentication and cryptography to separate series. Nonetheless, keeping this diagram in head while thinking about any security related topic, including authorization, has been incredibly useful to me, which is why I am sharing it here. Every other map or taxonomy that I have ever come across fits inside it, often inside a single column. Working out where each of these lands is left as an insightful exercise:
 
-    - [XACML's four boxes](/programming/authority-enforcement.html#decide-vs-enforce): the PEP, PDP, PAP and PIP, as NIST draws them for ABAC.
+    - {% include xref.html url="/programming/authority-enforcement.html#decide-vs-enforce" text="XACML's four boxes" %}: the PEP, PDP, PAP and PIP, as NIST draws them for ABAC.
     - [IDPro's six axes][authorization-terminology-mess]: a shared vocabulary for comparing authorization systems.
     - [Karp's four steps][from-abac-zbac-evolution]: identification, authentication, authorization and access decision.
     - [RINA's DIF][networking-is-ipc-paper]: a network layer with its own directory, enrollment, routing and flow allocation.

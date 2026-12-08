@@ -98,7 +98,9 @@
 
   var NS = 'http://www.w3.org/2000/svg';
   var W = 680, M = 10, PAD = 11, TOP = 12, RH = 74, BH = 34;
-  var READS = '/programming/making-reads-go-brr.html';
+  // Null until that post is published: steps then show no links into it.
+  {% assign reads_post = site.posts | where: "url", "/programming/making-reads-go-brr.html" | first -%}
+  var READS = {% if reads_post %}'{{ reads_post.url }}'{% else %}null{% endif %};
 
   // Box: [id, label, col, row, span, sub, style]. Columns may be fractional.
   function stack(prefix, col, sub, rows){
@@ -446,7 +448,7 @@
     if (step === 0) return;
     var s = S[step - 1];
     desc.appendChild(document.createTextNode(s.d));
-    (s.links || []).forEach(function(l){
+    if (READS) (s.links || []).forEach(function(l){
       desc.appendChild(document.createTextNode(' '));
       var a = html('a', '', l[0] + ' →', desc);
       a.href = READS + l[1];

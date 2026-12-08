@@ -1,0 +1,20 @@
+title: "Storage engines"
+name: "series on storage engines"
+show_series: false
+intro: /programming/storage-engines-series-intro.html
+parts:
+  - title: "Stores as abstract types"
+    url: /programming/stores-as-abstract-types.html
+    summary: "*the contract*: what a store promises, separate from how it is reached and how it is built, and why a log and a queue differ in one operation."
+  - title: "Combining data structures"
+    url: /programming/combining-data-structures.html
+    summary: "*the structures*: everything built from arrays and pointers, and why real systems pair two structures to answer two kinds of question."
+  - title: "Pointers all the way down"
+    url: /programming/pointers-all-the-way-down.html
+    summary: "*the layout*: what following a pointer costs in RAM and on disk, and how that cost sets the size of a node."
+  - title: "When the database fits in memory"
+    url: /programming/in-memory-engines.html
+    summary: "*the engine*: what is left of a database once the disk stops being the bottleneck, and how close that comes to transactional memory."
+  - title: "Merkleized storage engines"
+    url: /programming/merkleized-storage-engines.html
+    summary: "*a case study*: an engine that must produce a Merkle root of its state after every block, and how Ethereum clients went from hash keys to path keys to trie-native databases."

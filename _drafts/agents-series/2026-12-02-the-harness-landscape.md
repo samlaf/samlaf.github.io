@@ -1,18 +1,9 @@
 ---
 title:  "The harness landscape"
-series: "LLM agents, Part 1"
-series_url: "/programming/agents-series-intro.html"
+series: agents
 category: programming
 date:   2026-12-02
 ---
-
-> This is Part 1 of a five-part [series on LLM agents](/programming/agents-series-intro.html).
->
-> 1. **The harness landscape** — *the loop*: what a harness is, how it grew from ReAct to Claude Code, and why the field split over who writes the control flow: the model (RLM, Prime Agent) or the harness author (Cordis, DeepSeek Harness).
-> 2. **[Harnesses as effect handlers](/programming/harnesses-as-effect-handlers.html)** — *the effects*: algebraic effects as the theory under harness plugins, why a one-shot handler is a coroutine, and the three ways to fork an agent.
-> 3. **[LLM sandboxing](/programming/llm-sandbox.html)** — *the boundary*: a compute sandbox joined to a capability gateway, so that the gateway is both correct and unavoidable.
-> 4. **[What agents change](/programming/what-agents-change.html)** — *the authority*: four assumptions of ordinary sandboxing that agents break, and how to decide and delegate authority that changes while the agent runs.
-> 5. **[Forking a checkpointable world](/programming/forking-a-checkpointable-world.html)** — *the undo*: agent effects can't be undone, so forking needs world snapshots, a trace, and continuations you can save.
 
 <!-- STUB. Outline and notes only; prose to come. Notes come from Part 1 and §2.1–2.2 of the hackmd draft "Agent harnesses, algebraic effects, and a POC". -->
 
@@ -69,7 +60,7 @@ The one-line version:
 
 Left: you own the loop and rent the intelligence. Right: you rent the loop and own only the kernel. Both are downstream of the same observation — that the harness is a program, and programs can be optimized — they just disagree about who writes it.
 
-**A third position: the model writes the plan as data.** The model writes the control flow, but as a plan the harness can read before anything runs: a graph of steps, or a short program. The harness then runs that plan and does not let it change. This answers the model-authored camp's failure mode, unreviewable trajectories, because the trajectory is written down before it starts. [CaMeL](/programming/what-agents-change.html) does this for security: its plan is fixed before any untrusted data arrives.[^plan-as-data]
+**A third position: the model writes the plan as data.** The model writes the control flow, but as a plan the harness can read before anything runs: a graph of steps, or a short program. The harness then runs that plan and does not let it change. This answers the model-authored camp's failure mode, unreviewable trajectories, because the trajectory is written down before it starts. {% include xref.html url="/programming/what-agents-change.html" text="CaMeL" %} does this for security: its plan is fixed before any untrusted data arrives.[^plan-as-data]
 
 Yue et al.'s survey of workflow optimization gives two axes that place all three positions. The first is *when* the graph of steps is decided: offline, before the run, or during the run. The second is *how much* it may change: not at all, by selecting a subgraph, by generating a new graph, or by editing one. In Cordis, the author fixes the workflow offline. In RLM, the model generates it during the run. Plan-as-data decides before the run, and the plan changes only through a new version.
 

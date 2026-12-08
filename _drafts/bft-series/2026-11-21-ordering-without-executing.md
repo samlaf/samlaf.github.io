@@ -1,17 +1,9 @@
 ---
 title:  "Ordering without executing"
-series: "BFT consensus, Part 4"
-series_url: "/blockchain/bft-series-intro.html"
+series: bft
 category: blockchain
 date:   2026-11-21
 ---
-
-> This is Part 4 of a four-part [series on BFT consensus](/blockchain/bft-series-intro.html).
->
-> 1. **[Equivocation in space and time](/blockchain/equivocation-in-space-and-time.html)** — *the fault*: why Byzantine thresholds sit at one third and four fifths, and how votes, disks, signatures, and trusted counters stop a node from telling two stories.
-> 2. **[How a new leader takes over](/blockchain/how-a-new-leader-takes-over.html)** — *the leader*: how a new leader learns what the old one may have decided, by finding the lock (PBFT, Tendermint) or by proving that nothing was decided (Simplex).
-> 3. **[Many proposers](/blockchain/many-proposers.html)** — *the data*: letting every node propose at once, by covering slots (MCP, BigDipper) or by picking anchors in a DAG (Bullshark, Mysticeti).
-> 4. **Ordering without executing** — *the state*: whether replicas agree on the transactions or on the state they produce, and why blockchains sign a state root.
 
 <!-- STUB. Outline and notes only; prose to come. Notes come from the first half of the hackmd draft "Merkleized Databases". -->
 
@@ -19,7 +11,7 @@ Working title.
 
 **Thesis:** a replicated database agrees only on the order of transactions; each replica executes them on its own. Most blockchains also agree on the result: every block carries the state root, signed by two thirds of validators. Deferred execution splits the two again: agree on the order first, and on the state later. The state root is still worth agreeing on, because people outside the network need it.
 
-**Scope:** Part 3 owns the first split, spreading data from ordering it. [Merkleized storage engines](/programming/merkleized-storage-engines.html) owns how a node stores the tree behind the root. SMR itself is defined in [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html).
+**Scope:** Part 3 owns the first split, spreading data from ordering it. {% include xref.html url="/programming/merkleized-storage-engines.html" text="Merkleized storage engines" %} owns how a node stores the tree behind the root. SMR itself is defined in {% include xref.html url="/programming/why-isolation-needs-consensus.html" text="Why isolation needs consensus" %}.
 
 ## 1. Separating ordering from state updates
 

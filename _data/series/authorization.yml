@@ -1,0 +1,17 @@
+title: "Authorization"
+name: "series on authorization"
+show_series: false
+intro: /programming/authorization-series-intro.html
+parts:
+  - title: "Authorization is a database problem"
+    url: /programming/authorization-models.html
+    summary: "what every system computes, and who may change it."
+  - title: "How authority is enforced"
+    url: /programming/authority-enforcement.html
+    summary: "what makes any of it binding."
+  - title: "Carriers"
+    url: /programming/carriers.html
+    summary: "decisions that travel with the request."
+  - title: "Capabilities"
+    url: /programming/capabilities.html
+    summary: "authority you hold, not authority you are."

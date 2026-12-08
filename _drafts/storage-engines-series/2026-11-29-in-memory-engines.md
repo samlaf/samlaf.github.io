@@ -1,18 +1,9 @@
 ---
 title:  "When the database fits in memory"
-series: "Storage engines, Part 4"
-series_url: "/programming/storage-engines-series-intro.html"
+series: storage-engines
 category: programming
 date:   2026-11-29
 ---
-
-> This is Part 4 of a five-part [series on storage engines](/programming/storage-engines-series-intro.html).
->
-> 1. **[Stores as abstract types](/programming/stores-as-abstract-types.html)** — *the contract*: what a store promises, separate from how it is reached and how it is built, and why a log and a queue differ in one operation.
-> 2. **[Combining data structures](/programming/combining-data-structures.html)** — *the structures*: everything built from arrays and pointers, and why real systems pair two structures to answer two kinds of question.
-> 3. **[Pointers all the way down](/programming/pointers-all-the-way-down.html)** — *the layout*: what following a pointer costs in RAM and on disk, and how that cost sets the size of a node.
-> 4. **When the database fits in memory** — *the engine*: what is left of a database once the disk stops being the bottleneck, and how close that comes to transactional memory.
-> 5. **[Merkleized storage engines](/programming/merkleized-storage-engines.html)** — *a case study*: an engine that must produce a Merkle root of its state after every block, and how Ethereum clients went from hash keys to path keys to trie-native databases.
 
 <!-- STUB. Outline and notes only; prose to come. -->
 
@@ -22,10 +13,10 @@ Working title.
 
 **Scope:** this post assembles; it doesn't re-explain. Each overhead links to the post that owns its on-disk version:
 
-- Concurrency control (Hekaton's and Silo's validation, H-Store's partitions) is owned by [Versions and conflicts](/programming/versions-and-conflicts.html).
-- Recovery (steal, force, undo and redo) is owned by [What survives a crash](/programming/what-survives-a-crash.html).
-- Lock-free and latch-free progress is owned by [Progress conditions](/programming/progress-conditions.html).
-- Consensus numbers and "serializability is CAS on many objects" are owned by [Why isolation needs consensus](/programming/why-isolation-needs-consensus.html).
+- Concurrency control (Hekaton's and Silo's validation, H-Store's partitions) is owned by {% include xref.html url="/programming/versions-and-conflicts.html" text="Versions and conflicts" %}.
+- Recovery (steal, force, undo and redo) is owned by {% include xref.html url="/programming/what-survives-a-crash.html" text="What survives a crash" %}.
+- Lock-free and latch-free progress is owned by {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %}.
+- Consensus numbers and "serializability is CAS on many objects" are owned by {% include xref.html url="/programming/why-isolation-needs-consensus.html" text="Why isolation needs consensus" %}.
 
 ## 1. Where the time goes
 

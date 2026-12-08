@@ -1,21 +1,11 @@
 ---
 title:  "Hosts: DNS, X.509 and the Web PKI"
-series: "Identity, Part 3"
-series_url: "/programming/identity-series-intro.html"
+series: identity
 category: programming
 date: 2026-07-23
 ---
 
-> This is Part 3 of a six-part [series on identity](/programming/identity-series-intro.html).
->
-> 1. **[Names, keys and bindings](/programming/names-keys-and-bindings.html)** — names stay put, bindings move. Saltzer's lens on network destinations, turned on keys.
-> 2. **[Keys are not names](/programming/keys-are-not-names.html)** — what cryptography can say about who, and why anyone bothers with names at all.
-> 3. **Hosts** — DNS, X.509 and the Web PKI: forty years of binding names to keys, and the anchors it bottoms out in.
-> 4. **[Humans](/programming/identity-of-humans.html)** — accounts, the trusted third party from Kerberos to OIDC, and sessions.
-> 5. **[Workloads and hardware](/programming/identity-of-workloads.html)** — secret zero, SPIFFE, federated CI identity, and attestation.
-> 6. **[Binding without a CA](/programming/binding-without-a-ca.html)** — first use, webs of trust, transparency logs, and petnames.
-
-A host's identity is a DNS name, and the internet's answer to "is this key really `example.com`'s" is the Web PKI. This article is the history of both, read as two [binding tables](/programming/names-keys-and-bindings.html) — name → address, and name → key — and of the forty years it took to notice that the second one was built on top of the first.
+A host's identity is a DNS name, and the internet's answer to "is this key really `example.com`'s" is the Web PKI. This article is the history of both, read as two {% include xref.html url="/programming/names-keys-and-bindings.html" text="binding tables" %} — name → address, and name → key — and of the forty years it took to notice that the second one was built on top of the first.
 
 - [Names before keys: HOSTS.TXT to DNS](#names-before-keys-hoststxt-to-dns)
   - [DNSSEC, and the fix that never shipped](#dnssec-and-the-fix-that-never-shipped)
@@ -44,7 +34,7 @@ This is also the name server Saltzer describes at the end of RFC 1498: it takes 
 
 DNSSEC signs the bindings. Each zone holds a key, signs its records, and publishes a hash of its key in the parent zone, so a resolver can walk from a configured root key down to any record and verify every step. [RFC 2065][rfc2065] came out in 1997; the redesign that is actually deployed ([RFC 4033–4035][rfc4033]) came out in 2005; the root zone was finally signed in July 2010, and the root key was [rolled for the first time][ksk-rollover] in 2018.
 
-That is a chain of certified bindings with a configured anchor — exactly the shape the [previous article](/programming/keys-are-not-names.html) set out — and it made an obvious next step available. If the DNS is authenticated, put the host's *key* in it. That is DANE ([RFC 6698][rfc6698], 2012): a `TLSA` record under `_443._tcp.example.com` naming the certificate or key the server will present. The CA becomes optional. The registrar, who already controls the name, controls the binding to the key directly.
+That is a chain of certified bindings with a configured anchor — exactly the shape the {% include xref.html url="/programming/keys-are-not-names.html" text="previous article" %} set out — and it made an obvious next step available. If the DNS is authenticated, put the host's *key* in it. That is DANE ([RFC 6698][rfc6698], 2012): a `TLSA` record under `_443._tcp.example.com` naming the certificate or key the server will present. The CA becomes optional. The registrar, who already controls the name, controls the binding to the key directly.
 
 Browsers never shipped it. Chrome experimented with DNSSEC-stapled certificates in 2011 and [removed the code][langley-dane] a year later. The reasons Langley gave are worth listing, because they recur every time a cleaner design meets deployment:
 
@@ -96,7 +86,7 @@ Note the pattern in the last group: the failures were *found in the logs*. That 
 
 ## The repairs
 
-The Web PKI could not be replaced, so it was patched, and the patches are a catalogue of the four ways a binding can be written from the [previous article](/programming/keys-are-not-names.html#four-ways-a-binding-gets-written).
+The Web PKI could not be replaced, so it was patched, and the patches are a catalogue of the four ways a binding can be written from the {% include xref.html url="/programming/keys-are-not-names.html#four-ways-a-binding-gets-written" text="previous article" %}.
 
 ### Pinning: early binding, and why it died
 
@@ -112,7 +102,7 @@ Certificate Transparency ([RFC 6962][rfc6962], 2013; [RFC 9162][rfc9162], 2021) 
 
 The effect is that `google.com` can watch the logs for certificates it did not request, and anyone can audit any CA's entire output. Misissuance still happens. It happens in public, and it gets a CA distrusted. Almost every root-store removal since 2016 started with someone reading a log.
 
-The trust model shifts in a way the [last article](/programming/binding-without-a-ca.html) returns to: the logs' own keys are now anchors, baked into the browser next to the CA roots, and a log that misbehaves needs its own detection (gossip, witnesses). Transparency does not remove the need for configured trust. It moves it to a party whose only job is to be boring.
+The trust model shifts in a way the {% include xref.html url="/programming/binding-without-a-ca.html" text="last article" %} returns to: the logs' own keys are now anchors, baked into the browser next to the CA roots, and a log that misbehaves needs its own detection (gossip, witnesses). Transparency does not remove the need for configured trust. It moves it to a party whose only job is to be boring.
 
 ### CAA and multi-perspective validation: hardening the DNS dependency
 
@@ -138,7 +128,7 @@ A certificate is an entry copied into every client that connects. When the key l
 
 Let's Encrypt shut its OCSP responders down in 2025 and moved to CRLs only. The industry's real answer was different: stop making bindings that last long enough to need revoking. Maximum certificate lifetimes went from five years to 39 months (2015), to 825 days (2018), to 398 days (2020, after Apple forced the issue), and under the CA/Browser Forum's [2025 ballot][cabf-br] they fall to 200 days in 2026, 100 in 2027, and **47 days** in 2029.
 
-That is Saltzer's binding-time trade made deliberately. A short binding is re-resolved constantly, so a stale copy ages out on its own and revocation matters less. The cost is the one the [first article](/programming/names-keys-and-bindings.html#turning-the-lens-on-keys) named: the binding service has to be available all the time, and issuance itself becomes the availability-critical path. A CA outage used to be an inconvenience for people renewing this month. At 47 days it is an outage for the internet.
+That is Saltzer's binding-time trade made deliberately. A short binding is re-resolved constantly, so a stale copy ages out on its own and revocation matters less. The cost is the one the {% include xref.html url="/programming/names-keys-and-bindings.html#turning-the-lens-on-keys" text="first article" %} named: the binding service has to be available all the time, and issuance itself becomes the availability-critical path. A CA outage used to be an inconvenience for people renewing this month. At 47 days it is an outage for the internet.
 
 ## What ultimately authenticates a key?
 
@@ -146,7 +136,7 @@ Step back to the handshake. A channel's session keys come out of an ephemeral Di
 
 ![image](/assets/crypto-series/roots-of-trust-and-attestation/session-key-authentication-chain.png)
 
-There are two chains to the same destination here. The left one is the Web PKI as this article has described it: the leaf certificate binds a domain to a key, signed by an intermediate, signed by a root CA baked into your browser. The right one is hardware attestation, the subject of the [workloads article](/programming/identity-of-workloads.html): an Intel root signs an attestation key, which signs a quote whose `REPORTDATA` commits to the session key's hash. Either way, the session key is only as trustworthy as the out-of-band anchor at the top of its chain.
+There are two chains to the same destination here. The left one is the Web PKI as this article has described it: the leaf certificate binds a domain to a key, signed by an intermediate, signed by a root CA baked into your browser. The right one is hardware attestation, the subject of the {% include xref.html url="/programming/identity-of-workloads.html" text="workloads article" %}: an Intel root signs an attestation key, which signs a quote whose `REPORTDATA` commits to the session key's hash. Either way, the session key is only as trustworthy as the out-of-band anchor at the top of its chain.
 
 ## Roots of trust
 
@@ -166,7 +156,7 @@ The CA root bundle is the one everyone knows, but a typical machine holds far mo
 
 **UEFI Secure Boot Platform Key.** The firmware-level root that authorized booting the OS that's running the browser. Burned in by the OEM at manufacture, with Microsoft's key enrolled as the de facto standard for x86. This is the deepest software-level trust anchor on a typical machine — everything else descends from it.
 
-**Hardware vendor roots.** Intel's SGX/TDX root, AMD's SEV-SNP root, Apple's Secure Enclave root, ARM's TrustZone roots, every TPM manufacturer's endorsement-key CA. Same pattern, different silicon, and the subject of the [workloads article](/programming/identity-of-workloads.html).
+**Hardware vendor roots.** Intel's SGX/TDX root, AMD's SEV-SNP root, Apple's Secure Enclave root, ARM's TrustZone roots, every TPM manufacturer's endorsement-key CA. Same pattern, different silicon, and the subject of the {% include xref.html url="/programming/identity-of-workloads.html" text="workloads article" %}.
 
 **Blockchain genesis hashes** are the same kind of object. Ethereum's chain is defined by a specific genesis block whose hash is hardcoded in clients; "which chain is the real chain" is answered by `apt-get install geth` shipping that constant. Self-certifying keys at the application layer, sure, but the *configuration* that picks one chain over a fork lives in the same out-of-band place as the root bundle.
 

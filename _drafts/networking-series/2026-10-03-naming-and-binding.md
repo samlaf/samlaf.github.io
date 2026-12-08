@@ -1,26 +1,13 @@
 ---
 title:  "Naming and binding"
-series: "Networking, Part 2"
-series_url: "/programming/networking-series-intro.html"
+series: networking
 category: programming
 date: 2026-10-03
 ---
 
-> This is Part 2 of a nine-part [series on networking](/programming/networking-series-intro.html).
->
-> 1. **[Networking is IPC](/programming/networking-is-ipc.html)** — one table of every way two parties exchange messages, and the same functions repeating at every boundary.
-> 2. **Naming and binding** — Saltzer's four levels, why IP:port does two jobs, and six ways to carry out a binding.
-> 3. **[The Internet as DIFs](/programming/internet-as-difs.html)** — Saltzer's levels inside a RINA layer, a web service read rank by rank, and what overlays like Tailscale are missing.
-> 4. **[Future internets](/programming/future-internets.html)** — NDN, SCION and RINA each rewrite a different one of Saltzer's levels.
-> 5. **[Packets and circuits](/programming/packets-and-circuits.html)** — what circuit switching bundled, virtual circuits from X.25 to MPLS, and why Google put circuits back under its packet fabric.
-> 6. **[Interconnects are networks](/programming/interconnects-are-networks.html)** — PCIe is a packet network wearing a 1992 bus costume.
-> 7. **[Ring buffers](/programming/ring-buffers.html)** — shared memory plus a doorbell, compared on five axes.
-> 8. **A packet's path through Linux** *(not yet written)* — from the NIC's descriptor ring to `recv()`, and the ways around it.
-> 9. **[From IPC to RPC](/programming/ipc-to-rpc.html)** — what a request/reply protocol adds on top of a flow, and where RPC ends.
-
 Every message needs a destination, and "destination" is ambiguous. It can mean the service you want, the machine that runs it, the place that machine plugs into the network, or the route that gets you there. Jerry Saltzer pulled those four apart in 1982, in a note later published as [RFC 1498, *On the Naming and Binding of Network Destinations*](https://www.rfc-editor.org/info/rfc1498/). This article reads the Internet through his four levels: where it keeps them apart, where it collapses them, and what the collapses cost. Then it asks how a binding is carried out, and finds six ways.
 
-The tables are my reading of the paper, not something Saltzer tabulates in this form. Where the fit is loose, the text says so. [Part 3](/programming/internet-as-difs.html) takes the same levels into RINA, where they repeat at every layer.
+The tables are my reading of the paper, not something Saltzer tabulates in this form. Where the fit is loose, the text says so. {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %} takes the same levels into RINA, where they repeat at every layer.
 
 - [Saltzer's four levels](#saltzers-four-levels)
 - [Saltzer's own examples](#saltzers-own-examples)
@@ -75,7 +62,7 @@ Each binding can in principle be many-to-many and change over time. That is his 
 
 **Why he stopped at four.** As I read the paper, its subject is one question, what a sender has to name to get data to a destination, analyzed within one network level. A connection isn't a destination, so it is out of scope, and he doesn't develop the idea that the same structure repeats in the layer below. Day does both: connections get their own identifiers, and the pattern recurses.
 
-**Where the levels come from.** Saltzer didn't invent this framework for networks. He brought it over from operating systems, where he had worked it out in his 1978 notes, *Naming and Binding of Objects*. The RFC says so: the concept of binding "provides a systematic way to think about naming", and the paper makes it "the central theme". Databases fought over the same idea at the same time. Codd's 1970 relational model let programs say what data they want without saying how to reach it. Bachman's navigational databases, where a program walks from record to record, were what it argued against. [Navigate or declare](/programming/navigate-or-declare.html) follows that split across networks, filesystems and databases.
+**Where the levels come from.** Saltzer didn't invent this framework for networks. He brought it over from operating systems, where he had worked it out in his 1978 notes, *Naming and Binding of Objects*. The RFC says so: the concept of binding "provides a systematic way to think about naming", and the paper makes it "the central theme". Databases fought over the same idea at the same time. Codd's 1970 relational model let programs say what data they want without saying how to reach it. Bachman's navigational databases, where a program walks from record to record, were what it argued against. {% include xref.html url="/programming/navigate-or-declare.html" text="Navigate or declare" %} follows that split across networks, filesystems and databases.
 
 ## Saltzer's own examples
 
@@ -123,7 +110,7 @@ Folding both into IP:port causes five problems:
 - **The name reveals the location.** Anyone who learns an address can try it, so hiding backends takes firewalls.
 - **Connections break when an address changes.** TCP builds a connection's identity from four values, `(src IP, src port, dst IP, dst port)`, fixed when it opens. A connection dies when an address changes, and it can't span two addresses.
 
-Later protocols patch the last one. QUIC names each connection with connection IDs that are separate from addresses, which is why a QUIC connection survives a phone's switch from Wi-Fi to cellular. MPTCP lets one TCP connection use several addresses. [Part 3](/programming/internet-as-difs.html) shows the general version of that fix: a layer that keeps service names, node addresses and connection identifiers apart.
+Later protocols patch the last one. QUIC names each connection with connection IDs that are separate from addresses, which is why a QUIC connection survives a phone's switch from Wi-Fi to cellular. MPTCP lets one TCP connection use several addresses. {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %} shows the general version of that fix: a layer that keeps service names, node addresses and connection identifiers apart.
 
 ### One service, many nodes: DNS, VIPs and anycast
 
@@ -213,7 +200,7 @@ The mechanism isn't fixed by the binding. The same ClusterIP → pod binding can
 
 The pod → worker binding varies too. With native routing, the physical network learns each worker's pod prefix, through BGP or cloud routes, and forwards pod IPs directly. Then there is no second header.
 
-Saltzer's model has room for one attachment point per node. This cluster has two: a pod's attachment to the pod network, and a worker's attachment to the physical one. The pod network is a whole network carried inside another. [Part 3](/programming/internet-as-difs.html#a-kubernetes-cluster-rank-by-rank) reads it as two DIFs.
+Saltzer's model has room for one attachment point per node. This cluster has two: a pod's attachment to the pod network, and a worker's attachment to the physical one. The pod network is a whole network carried inside another. {% include xref.html url="/programming/internet-as-difs.html#a-kubernetes-cluster-rank-by-rank" text="Part 3" %} reads it as two DIFs.
 
 ### What an IP address names: the host model
 
@@ -294,7 +281,7 @@ Almost every many-to-many case above is achieved by inserting a new layer or a t
 - **Load balancing** adds a proxy.
 - **QUIC and MPTCP** add a connection name that IP and TCP lack.
 
-That pattern is Day's argument for RINA, and [Part 3](/programming/internet-as-difs.html) takes it up.
+That pattern is Day's argument for RINA, and {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %} takes it up.
 
 ## References
 

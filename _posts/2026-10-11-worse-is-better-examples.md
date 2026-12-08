@@ -1,6 +1,6 @@
 ---
 title:  "Worse is Better and Narrow Waists"
-series: "Design Tradeoffs"
+series: design-tradeoffs
 category: programming
 ---
 

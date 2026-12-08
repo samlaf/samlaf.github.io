@@ -1,23 +1,13 @@
 ---
 title:  "Proving You Hold a Key"
-series: "Applied Crypto, Part 3"
-series_url: "/programming/crypto-series-intro.html"
+series: crypto
 category: programming
 date: 2026-06-08
 ---
 
-> This is Part 3 of a six-part [series on applied cryptography](/programming/crypto-series-intro.html).
->
-> - **[Prologue: Where the adversary lives](/programming/threat-model.html)** — shared by all three series: seven positions the attacker has occupied, from the wire to the data an agent reads.
-> - **[Part 1: Cryptographic primitives](/programming/crypto-primitives.html)** — the atoms: PRFs and PRPs, block and stream ciphers, AEAD, MACs and signatures.
-> - **[Part 2: Key exchange & secure channels](/programming/secure-channels.html)** — establishing the shared secret, from a pre-shared key up to fully-negotiated TLS.
-> - **Part 3: Proving you hold a key** — from plaintext passwords to passkeys: what the prover holds, what the verifier stores, and what crosses the wire.
-> - **[Part 4: Keys](/programming/keys.html)** — the life of a key: the entropy that seeds it, where it lives, and how it's wrapped.
-> - **[Part 5: What a secure channel doesn't give you](/programming/secure-channel-capstone.html)** — the capstone: the channel is the easy part, and thirteen things it leaves for you.
+This is the second half of the {% include xref.html url="/programming/crypto-series-intro.html" text="duality" %}: a live party proving it *holds a key or secret*, as opposed to protecting *what* it sends (that's {% include xref.html url="/programming/secure-channels.html" text="Key Exchange & Secure Channels" %}). The two are usually fused in a handshake, but they're separable — and proof of possession has its own 50-year story worth telling on its own.
 
-This is the second half of the [duality](/programming/crypto-series-intro.html): a live party proving it *holds a key or secret*, as opposed to protecting *what* it sends (that's [Key Exchange & Secure Channels](/programming/secure-channels.html)). The two are usually fused in a handshake, but they're separable — and proof of possession has its own 50-year story worth telling on its own.
-
-One thing this post deliberately does not do is say *who* the key belongs to. Everything below is key-relative: the server learns that the party on the wire holds the secret registered under an account, and nothing more. Turning that into a name — an identity — is a separate binding, and it is the subject of the [identity series](/programming/identity-series-intro.html). Read the arc below as a story about *custody*: what the prover holds, what the verifier stores, and what crosses the wire.
+One thing this post deliberately does not do is say *who* the key belongs to. Everything below is key-relative: the server learns that the party on the wire holds the secret registered under an account, and nothing more. Turning that into a name — an identity — is a separate binding, and it is the subject of the {% include xref.html url="/programming/identity-series-intro.html" text="identity series" %}. Read the arc below as a story about *custody*: what the prover holds, what the verifier stores, and what crosses the wire.
 
 - [The actors](#the-actors)
 - [History of User Authentication](#history-of-user-authentication)
@@ -36,7 +26,7 @@ Authentication is a conversation between a handful of parties — a client, the 
 
 ![image](/assets/crypto-series/authentication/meta-map-people.png)
 
-> The grammar of what any proof can claim — who (identity: aud, iss, sub, rpId), when (freshness: iat, exp, jti, nonces), what (content: the bytes the proof commits to), what-for (scope), and bound-to-what (chaining: cnf claims) — is laid out in the secret-material map in [Keys](/programming/keys.html). Read any auth scheme below by asking which of those five it covers and which it omits.
+> The grammar of what any proof can claim — who (identity: aud, iss, sub, rpId), when (freshness: iat, exp, jti, nonces), what (content: the bytes the proof commits to), what-for (scope), and bound-to-what (chaining: cnf claims) — is laid out in the secret-material map in {% include xref.html url="/programming/keys.html" text="Keys" %}. Read any auth scheme below by asking which of those five it covers and which it omits.
 
 ## History of User Authentication
 
@@ -61,7 +51,7 @@ TOTP apps, SMS codes, hardware tokens. Doesn't replace the password, augments it
 
 #### Phase 5: Federated identity (Kerberos 1980s, SAML/OAuth/OIDC 2000s–)
 
-Rather than every website holding credentials, delegate auth to an identity provider. Fewer places hold passwords, which reduces breach surface. But it still fundamentally relies on password auth somewhere, just centralized. This phase is the one that is not really about proof of possession at all: an identity provider issues a signed *assertion* that binds a name to a session, and that is identity, not custody. The lineage from Kerberos through SAML to OpenID Connect is the [humans post](/programming/identity-of-humans.html) of the identity series. The delegation protocol that rides alongside it — OAuth's arc from signed requests to bearer tokens and back toward key-bound ones — is [a story about handing over authority](/programming/capabilities.html), and lives in the authorization series.
+Rather than every website holding credentials, delegate auth to an identity provider. Fewer places hold passwords, which reduces breach surface. But it still fundamentally relies on password auth somewhere, just centralized. This phase is the one that is not really about proof of possession at all: an identity provider issues a signed *assertion* that binds a name to a session, and that is identity, not custody. The lineage from Kerberos through SAML to OpenID Connect is the {% include xref.html url="/programming/identity-of-humans.html" text="humans post" %} of the identity series. The delegation protocol that rides alongside it — OAuth's arc from signed requests to bearer tokens and back toward key-bound ones — is {% include xref.html url="/programming/capabilities.html" text="a story about handing over authority" %}, and lives in the authorization series.
 
 #### Phase 6: PAKE — password-authenticated key exchange
 
@@ -78,7 +68,7 @@ Consequences:
 - Phishing becomes near-impossible because the browser binds each credential to an origin — a fake gooogle.com simply cannot produce a valid google.com signature.
 - Password reuse disappears as a concept.
 
-One thing to notice about the registration step: the server trusts whatever public key shows up at sign-up. That is a name → key binding written on first use, and everything after it is proof of possession against that binding. The [identity series](/programming/binding-without-a-ca.html#trust-on-first-use) has more to say about what first-use bindings can and cannot promise.
+One thing to notice about the registration step: the server trusts whatever public key shows up at sign-up. That is a name → key binding written on first use, and everything after it is proof of possession against that binding. The {% include xref.html url="/programming/binding-without-a-ca.html#trust-on-first-use" text="identity series" %} has more to say about what first-use bindings can and cannot promise.
 
 Passkeys are the endpoint of a 50-year trajectory, and the industry is actively pushing there. Apple, Google, and Microsoft all now ship passkey support by default, and major sites (GitHub, Amazon, Google, PayPal) support passkey-only login.
 
@@ -92,7 +82,7 @@ For anything with real consequences (email, cloud storage, financial, health) �
 
 For administrative or high-privilege access (cloud root, code signing, DB admin, infrastructure) — hardware tokens with attestation (YubiKey, Titan, smartcard) become appropriate. The key property isn't just stronger crypto; it's that a lost-or-compromised laptop doesn't compromise the token. You want the possession factor to live on a separate device you can physically inventory.
 
-For server-held secrets (database encryption keys, service signing keys, pepper, OAuth client secrets) — KMS/HSM-backed envelope encryption becomes the appropriate architecture. The tradeoff is operational complexity: every service call that needs to read encrypted data has to make a KMS call, which costs latency and money, and you need to think about failure modes if KMS is unreachable. For data that isn't genuinely sensitive, plain AES with a key in config is still sometimes the right call. (The envelope-encryption mechanics are covered in [Keys](/programming/keys.html).)
+For server-held secrets (database encryption keys, service signing keys, pepper, OAuth client secrets) — KMS/HSM-backed envelope encryption becomes the appropriate architecture. The tradeoff is operational complexity: every service call that needs to read encrypted data has to make a KMS call, which costs latency and money, and you need to think about failure modes if KMS is unreachable. For data that isn't genuinely sensitive, plain AES with a key in config is still sometimes the right call. (The envelope-encryption mechanics are covered in {% include xref.html url="/programming/keys.html" text="Keys" %}.)
 
 For service-to-service authentication (backend APIs calling each other) — no human factors apply. You want mutual TLS with client certificates, or requests signed with a key the caller holds, so that no reusable secret crosses the wire. Again, possession is the anchor — a workload identity tied to hardware or to a short-lived credential from a workload identity service. Latacora's [survey of inter-service schemes][child-s-garden-inter-service] walks the whole ladder, from no authentication through bearer tokens and HMAC-signed timestamps to macaroons, mTLS and Kerberos. It is the best short guide to picking a rung, and it explains why JWT is a poor one.
 

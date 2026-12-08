@@ -1,0 +1,17 @@
+title: "Agreement"
+name: "series on agreement"
+show_series: false
+intro: /programming/agreement-series-intro.html
+parts:
+  - title: "Progress conditions"
+    url: /programming/progress-conditions.html
+    summary: "*liveness*: how much an operation depends on the scheduler, why a crash is a thread that never runs again, and why Paxos is only obstruction-free."
+  - title: "Isolation and consistency"
+    url: /programming/isolation-and-consistency.html
+    summary: "*safety*: two separate axes, the anomalies each one rules out, one grid for both, and how isolation came to be defined by what clients see."
+  - title: "Why isolation needs consensus"
+    url: /programming/why-isolation-needs-consensus.html
+    summary: "*the price of safety*: how much liveness each rung gives up, why preventing a lost update forces consensus, and how state machine replication follows."
+  - title: "Agreeing while machines fail"
+    url: /programming/agreeing-while-machines-fail.html
+    summary: "*both*: Miller's spectrum as a two-by-two grid, quorum rules that keep each cell safe, and leaders, timeouts, and hybrids that keep it live."

@@ -1,6 +1,6 @@
 ---
 title:  The Unbeknownst Pervasiveness of Immutability
-series: "Design Tradeoffs"
+series: design-tradeoffs
 category: programming
 ---
 

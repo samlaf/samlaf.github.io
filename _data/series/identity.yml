@@ -1,0 +1,23 @@
+title: "Identity"
+name: "series on identity"
+show_series: false
+intro: /programming/identity-series-intro.html
+parts:
+  - title: "Names, keys and bindings"
+    url: /programming/names-keys-and-bindings.html
+    summary: "names stay put, bindings move. Saltzer's lens on network destinations, turned on keys."
+  - title: "Keys are not names"
+    url: /programming/keys-are-not-names.html
+    summary: "what cryptography can say about who, and why anyone bothers with names at all."
+  - title: "Hosts"
+    url: /programming/identity-of-hosts.html
+    summary: "DNS, X.509 and the Web PKI: forty years of binding names to keys, and the anchors it bottoms out in."
+  - title: "Humans"
+    url: /programming/identity-of-humans.html
+    summary: "accounts, the trusted third party from Kerberos to OIDC, and sessions."
+  - title: "Workloads and hardware"
+    url: /programming/identity-of-workloads.html
+    summary: "secret zero, SPIFFE, federated CI identity, and attestation."
+  - title: "Binding without a CA"
+    url: /programming/binding-without-a-ca.html
+    summary: "first use, webs of trust, transparency logs, and petnames."

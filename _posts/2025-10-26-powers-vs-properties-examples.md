@@ -1,6 +1,6 @@
 ---
 title:  "Powers vs Properties"
-series: "Design Tradeoffs"
+series: design-tradeoffs
 category: programming
 ---
 

@@ -21,5 +21,6 @@ layout: default
 {%- endif %}</p>
 
 <div class="post-body">
+{%- if page.series %}{% capture series_box %}{% include series-box.html %}{% endcapture %}{{ series_box | markdownify }}{% endif %}
 {% include anchor_headings.html html=content anchorBody="#" anchorClass="heading-anchor" anchorAttrs='aria-label="Link to this section"' %}
 </div>

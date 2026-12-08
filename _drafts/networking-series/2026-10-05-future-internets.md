@@ -1,26 +1,13 @@
 ---
 title:  "Future internets"
-series: "Networking, Part 4"
-series_url: "/programming/networking-series-intro.html"
+series: networking
 category: programming
 date: 2026-10-05
 ---
 
-> This is Part 4 of a nine-part [series on networking](/programming/networking-series-intro.html).
->
-> 1. **[Networking is IPC](/programming/networking-is-ipc.html)** — one table of every way two parties exchange messages, and the same functions repeating at every boundary.
-> 2. **[Naming and binding](/programming/naming-and-binding.html)** — Saltzer's four levels, why IP:port does two jobs, and six ways to carry out a binding.
-> 3. **[The Internet as DIFs](/programming/internet-as-difs.html)** — Saltzer's levels inside a RINA layer, a web service read rank by rank, and what overlays like Tailscale are missing.
-> 4. **Future internets** — NDN, SCION and RINA each rewrite a different one of Saltzer's levels.
-> 5. **[Packets and circuits](/programming/packets-and-circuits.html)** — what circuit switching bundled, virtual circuits from X.25 to MPLS, and why Google put circuits back under its packet fabric.
-> 6. **[Interconnects are networks](/programming/interconnects-are-networks.html)** — PCIe is a packet network wearing a 1992 bus costume.
-> 7. **[Ring buffers](/programming/ring-buffers.html)** — shared memory plus a doorbell, compared on five axes.
-> 8. **A packet's path through Linux** *(not yet written)* — from the NIC's descriptor ring to `recv()`, and the ways around it.
-> 9. **[From IPC to RPC](/programming/ipc-to-rpc.html)** — what a request/reply protocol adds on top of a flow, and where RPC ends.
-
 An internet is any set of separately run networks joined into one. The Internet, with a capital I, is one of them. X.25 and CYCLADES came before it, and research groups have been building others since the mid-2000s. Three get most of the attention: NDN, SCION and RINA. The Dutch [2STiC](https://2stic.nl/enabling-trust-in-network-services-through-secure-stable-and-transparent-internets.html) programme studies all three side by side.
 
-They are usually listed together as "future Internet architectures", which makes them sound like rivals for one job. Read through [Part 2](/programming/naming-and-binding.html)'s lens, they mostly aren't. Each one rewrites a different one of Saltzer's levels, and leaves the others close to how the Internet has them. [Part 3](/programming/internet-as-difs.html) already covers RINA in depth, so this article spends most of its time on the other two. Then it turns them on the series itself: each one rejects an assumption that Parts 1 to 3 make.
+They are usually listed together as "future Internet architectures", which makes them sound like rivals for one job. Read through {% include xref.html url="/programming/naming-and-binding.html" text="Part 2" %}'s lens, they mostly aren't. Each one rewrites a different one of Saltzer's levels, and leaves the others close to how the Internet has them. {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %} already covers RINA in depth, so this article spends most of its time on the other two. Then it turns them on the series itself: each one rejects an assumption that Parts 1 to 3 make.
 
 - [One table](#one-table)
 - [NDN: name the data](#ndn-name-the-data)
@@ -57,7 +44,7 @@ The Internet row is Part 2's diagnosis. There is no node level: an IP address na
 - **RINA** works at the node level and on the layering. Addresses name nodes, and the same layer repeats at every scope.
 - **The identifier/locator split** also works at the node level, but keeps IP and adds a mapping beside it.
 
-NDN and SCION also pull in opposite directions on a second axis. [Navigate or declare](/programming/navigate-or-declare.html) asks whether a caller walks a system's structure or names what it wants and lets the system find the way. NDN is the most declarative network ever built: you say what you want, and any copy will do. SCION is navigational on purpose: the sender sees the structure because it wants control over it.
+NDN and SCION also pull in opposite directions on a second axis. {% include xref.html url="/programming/navigate-or-declare.html" text="Navigate or declare" %} asks whether a caller walks a system's structure or names what it wants and lets the system find the way. NDN is the most declarative network ever built: you say what you want, and any copy will do. SCION is navigational on purpose: the sender sees the structure because it wants control over it.
 
 ## NDN: name the data
 
@@ -110,7 +97,7 @@ Saltzer's DIALOG example asked what happens when a service moves to another node
 
 The Internet secures channels. TLS proves you are talking to `example.com`, and then trusts whatever that server sends. NDN can't work that way, because a cache answers as often as the producer does. So it secures each packet. Every Data packet must carry a signature, and the signature can carry a *KeyLocator*, usually the name of the key that made it. The consumer checks the signature, whoever delivered the bytes.
 
-That moves the hard question, not removes it. A signature proves a key signed the data. It doesn't prove that key may speak for `/ucla/videos`. NDN answers that with *trust schemas*: rules that say which key names may sign which data names. That is a name → key binding service, the subject of the whole [identity series](/programming/identity-series-intro.html).
+That moves the hard question, not removes it. A signature proves a key signed the data. It doesn't prove that key may speak for `/ucla/videos`. NDN answers that with *trust schemas*: rules that say which key names may sign which data names. That is a name → key binding service, the subject of the whole {% include xref.html url="/programming/identity-series-intro.html" text="identity series" %}.
 
 ### What it costs
 
@@ -129,7 +116,7 @@ The Internet's path level belongs to BGP. Each network picks its next hop by its
 
 SCION groups autonomous systems (ASes) into **isolation domains** (ISDs), for example one per jurisdiction. Each ISD agrees on a **Trust Root Configuration** (TRC): a signed document that lists the ISD's root keys and the rules for changing them. A few **core ASes** in each ISD manage the TRC and connect the ISD to other ISDs.
 
-There is no single global root of trust. Each ISD trusts its own TRC, and a compromised or careless ISD can't forge paths inside another one. This is the trust structure of the Web PKI turned inside out. In the Web PKI, every browser trusts every CA for every name, as the [hosts article](/programming/identity-of-hosts.html) explains. In SCION, trust is scoped by domain.
+There is no single global root of trust. Each ISD trusts its own TRC, and a compromised or careless ISD can't forge paths inside another one. This is the trust structure of the Web PKI turned inside out. In the Web PKI, every browser trusts every CA for every name, as the {% include xref.html url="/programming/identity-of-hosts.html" text="hosts article" %} explains. In SCION, trust is scoped by domain.
 
 ### Beacons, segments and paths
 
@@ -165,7 +152,7 @@ SCION rewrites exactly one level. The path, which IP leaves to routers and hides
 
 It leaves the other levels where the Internet has them. A host is still named by an AS and an address inside that AS: an attachment point, with no node level above it. Services are still found by DNS and port numbers. A host that moves to another AS still gets a new address. SCION repairs the path and the trust beneath it, and leaves Part 2's node and service problems alone.
 
-That is the navigational choice, made deliberately. [Navigate or declare](/programming/navigate-or-declare.html) argues that exposing structure buys speed, predictability and control, and costs flexibility. SCION wants the control. A bank that must prove its payments never crossed a given country needs to see and choose the path, and a declarative network can't offer that.
+That is the navigational choice, made deliberately. {% include xref.html url="/programming/navigate-or-declare.html" text="Navigate or declare" %} argues that exposing structure buys speed, predictability and control, and costs flexibility. SCION wants the control. A bank that must prove its payments never crossed a given country needs to see and choose the path, and a declarative network can't offer that.
 
 ### What it costs, and where it runs
 
@@ -173,16 +160,16 @@ That is the navigational choice, made deliberately. [Navigate or declare](/progr
 - **Smarter hosts.** Someone has to look up segments, combine them, and choose. Usually that's a daemon on the host, or a library.
 - **A new control plane.** Beaconing, path servers and a PKI per ISD replace BGP. Paths expire and must be refreshed.
 
-SCION is the only one of the three in production. The Secure Swiss Finance Network has carried the Swiss SIC and euroSIC payment systems over SCION since June 2022. Part of the reason is that it changes the least. Hosts still have IP addresses inside their AS, applications still use sockets, and only the routing between ASes is new. A network can join without anyone else changing. That is the same deployment advantage [Worse is Better](/programming/worse-is-better-examples.html#tcpip-vs-rina) credits to IP itself.
+SCION is the only one of the three in production. The Secure Swiss Finance Network has carried the Swiss SIC and euroSIC payment systems over SCION since June 2022. Part of the reason is that it changes the least. Hosts still have IP addresses inside their AS, applications still use sockets, and only the routing between ASes is new. A network can join without anyone else changing. That is the same deployment advantage {% include xref.html url="/programming/worse-is-better-examples.html#tcpip-vs-rina" text="Worse is Better" %} credits to IP itself.
 
 ## RINA and Ouroboros: name the node, repeat the layer
 
-[Part 3](/programming/internet-as-difs.html) covers both, so briefly: RINA repairs the node level, and then changes the layering.
+{% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %} covers both, so briefly: RINA repairs the node level, and then changes the layering.
 
 - **The node gets a name.** An address names an IPC process, which is a node in one layer, never an interface. It depends on location, but only inside its own layer. Applications are found by name through the layer's directory, and addresses never leave the layer.
 - **The layer repeats.** The same IPC layer, a DIF, repeats at every scope, from one link to the whole Internet, with policies chosen per scope.
 
-Ouroboros keeps that core and changes several details, which [Part 3 lists](/programming/internet-as-difs.html#ouroboros-a-descendant). Both remain prototypes.
+Ouroboros keeps that core and changes several details, which {% include xref.html url="/programming/internet-as-difs.html#ouroboros-a-descendant" text="Part 3 lists" %}. Both remain prototypes.
 
 Unlike NDN and SCION, RINA doesn't rewrite one level and leave the rest. It keeps all four of Saltzer's levels apart, and repeats them in every layer. That is its strength. It is also where its costs come from:
 
@@ -201,11 +188,11 @@ The best-known repairs to the node level keep IP and add a stable identifier bes
 - **[HIP](https://www.rfc-editor.org/info/rfc7401/)**, the Host Identity Protocol, names each host by a public key. Applications use a 128-bit hash of the key where they would use an IPv6 address (IPv4 applications get a 32-bit local stand-in), and IP addresses become locators that can change under a running connection.
 - **[ILNP](https://www.rfc-editor.org/info/rfc6740/)**, the Identifier-Locator Network Protocol, in its IPv6 form, splits the 128 bits of an IPv6 address into a 64-bit locator and a 64-bit node identifier.
 
-Part 3 shows the same split [in overlays](/programming/internet-as-difs.html#overlays-that-keep-the-levels-apart): devp2p, iroh and validator networks name a node by a key and locate it by IP:port.
+Part 3 shows the same split {% include xref.html url="/programming/internet-as-difs.html#overlays-that-keep-the-levels-apart" text="in overlays" %}: devp2p, iroh and validator networks name a node by a key and locate it by IP:port.
 
 Day considers the split a wrong turn. His book calls "the current infatuation with the 'loc/id split' problem" a dead end. The trouble, in his reading, isn't that IP addresses are locators. An address should depend on location; that is what lets routers aggregate. The trouble is that IP addresses name the wrong object. As he put it on the end2end list in 2006: "IP addresses by naming the interface are points of attachments." And: "We have no application names and no node addresses." A split adds a second namespace and a mapping system beside the broken one. RINA names nodes to begin with, so there is nothing to split.
 
-That is a fair criticism of IP, but it doesn't make the mapping go away. Something still has to map a stable name to a changing location. In RINA, that is each DIF's directory, which maps application names to addresses, and is updated when an application moves. The application name is the identifier, and the address is the locator. RINA scopes the split to one layer and repeats it at every rank, instead of adding it once beside IP. [Navigate or declare](/programming/navigate-or-declare.html) makes the general point: the indirection never disappears, you only choose who carries it. The overlays in Part 3 make the practical one. They carry the split themselves, over IP, and they work.
+That is a fair criticism of IP, but it doesn't make the mapping go away. Something still has to map a stable name to a changing location. In RINA, that is each DIF's directory, which maps application names to addresses, and is updated when an application moves. The application name is the identifier, and the address is the locator. RINA scopes the split to one layer and repeats it at every rank, instead of adding it once beside IP. {% include xref.html url="/programming/navigate-or-declare.html" text="Navigate or declare" %} makes the general point: the indirection never disappears, you only choose who carries it. The overlays in Part 3 make the practical one. They carry the split themselves, over IP, and they work.
 
 ## Side by side
 
@@ -239,7 +226,7 @@ So the lenses hold, with limits. "The same functions at every boundary" holds fo
 
 The 2STiC programme makes a case that changes the question. It is a Dutch research programme, started in 2019, that has involved AMS-IX, NLnet Labs, SIDN Labs, SURF, TU Delft, and the universities of Amsterdam and Twente. Its argument: the Internet isn't broken. The problem it solves has changed. So stop patching one internet to fit every new application, and run new internets beside it. Their example is a delivery drone. An urban air traffic control service steers it over SCION, because that traffic must not be hijacked. The people who send and receive the package reach the same service over the ordinary Internet. Applications pick the internet that fits.
 
-RINA reads the same idea from below. The Internet already is many internets, stacked: Part 3's [rank table](/programming/internet-as-difs.html#a-web-service-rank-by-rank) found seven layers between an HTTP service and a machine's own sockets, each with its own names. RINA's complaint is not that there are many. It is that each one is built differently.
+RINA reads the same idea from below. The Internet already is many internets, stacked: Part 3's {% include xref.html url="/programming/internet-as-difs.html#a-web-service-rank-by-rank" text="rank table" %} found seven layers between an HTTP service and a machine's own sockets, each with its own names. RINA's complaint is not that there are many. It is that each one is built differently.
 
 And the narrow waist keeps winning, now as the layer underneath. NDN runs over UDP tunnels. SCION runs over IP inside each AS. RINA reaches the world through shim layers over Ethernet and UDP. Every future internet is deployed first as an overlay on the present one. Whichever succeeds will, for a long time, be one more layer in Part 3's table.
 

@@ -1,19 +1,9 @@
 ---
 title:  "Workloads and hardware: secret zero and attestation"
-series: "Identity, Part 5"
-series_url: "/programming/identity-series-intro.html"
+series: identity
 category: programming
 date: 2026-07-25
 ---
-
-> This is Part 5 of a six-part [series on identity](/programming/identity-series-intro.html).
->
-> 1. **[Names, keys and bindings](/programming/names-keys-and-bindings.html)** — names stay put, bindings move. Saltzer's lens on network destinations, turned on keys.
-> 2. **[Keys are not names](/programming/keys-are-not-names.html)** — what cryptography can say about who, and why anyone bothers with names at all.
-> 3. **[Hosts](/programming/identity-of-hosts.html)** — DNS, X.509 and the Web PKI: forty years of binding names to keys, and the anchors it bottoms out in.
-> 4. **[Humans](/programming/identity-of-humans.html)** — accounts, the trusted third party from Kerberos to OIDC, and sessions.
-> 5. **Workloads and hardware** — secret zero, SPIFFE, federated CI identity, and attestation.
-> 6. **[Binding without a CA](/programming/binding-without-a-ca.html)** — first use, webs of trust, transparency logs, and petnames.
 
 A human can type a password. A host has a DNS name someone registered. A workload — a process, a container, a VM, a CI job — has neither. It comes into existence with nothing, and the first question it faces is how to prove who it is to anyone. This article is about the answer the industry converged on, which is that *the thing that launched you knows who you are*, and about what happens when you follow that answer down through the orchestrator, the cloud, and the hypervisor until it reaches silicon.
 
@@ -39,7 +29,7 @@ A human can type a password. A host has a DNS name someone registered. A workloa
 
 Every credential a workload holds was delivered to it somehow. A database password in an environment variable, a cloud key in a config file, a certificate mounted into a container. Each one was put there by something that decided this workload deserved it — and *that* decision needed to identify the workload. Push the question back one step at a time and you reach the credential that unlocks all the others, and you have to explain how it got there without a credential to authorize it.
 
-This is **secret zero**, and it has exactly one honest solution. Some party that already trusts itself has to observe the workload being created and vouch for it, using facts about the workload it can verify without asking the workload: what image it runs, which node it is on, which account launched it. Identity for workloads is not something the workload proves. It is something the platform *asserts*, in the same three-party shape the [humans article](/programming/identity-of-humans.html#the-trusted-third-party) found for people.
+This is **secret zero**, and it has exactly one honest solution. Some party that already trusts itself has to observe the workload being created and vouch for it, using facts about the workload it can verify without asking the workload: what image it runs, which node it is on, which account launched it. Identity for workloads is not something the workload proves. It is something the platform *asserts*, in the same three-party shape the {% include xref.html url="/programming/identity-of-humans.html#the-trusted-third-party" text="humans article" %} found for people.
 
 The whole history below is a sequence of platforms taking on that job, each one delegating to the one beneath it.
 
@@ -49,7 +39,7 @@ The whole history below is a sequence of platforms taking on that job, each one 
 
 AWS added IAM roles for EC2 in 2012: attach a role to an instance, and any process on it can fetch temporary credentials from the **instance metadata service** at `169.254.169.254` with an unauthenticated HTTP GET. The VM is the principal, the hypervisor's knowledge of which VM is asking is the binding, and the credentials rotate automatically. The other clouds shipped the same design.
 
-Notice what identifies the workload: the ability to reach an address. That is an attachment-point name doing a principal's job, the [first article's](/programming/names-keys-and-bindings.html#turning-the-lens-on-keys) recurring mistake, and it failed accordingly. Any code on the instance that could be made to issue an HTTP request to an attacker-chosen URL — server-side request forgery — could fetch the instance's credentials. The 2019 Capital One breach worked this way, and [IMDSv2][imdsv2] (November 2019) responded by requiring a `PUT` to obtain a session token first, with a default hop limit of one so that forwarded requests from containers or proxies fail. The identity still comes from *being the VM*; the change narrowed who on the VM could exercise it.
+Notice what identifies the workload: the ability to reach an address. That is an attachment-point name doing a principal's job, the {% include xref.html url="/programming/names-keys-and-bindings.html#turning-the-lens-on-keys" text="first article's" %} recurring mistake, and it failed accordingly. Any code on the instance that could be made to issue an HTTP request to an attacker-chosen URL — server-side request forgery — could fetch the instance's credentials. The 2019 Capital One breach worked this way, and [IMDSv2][imdsv2] (November 2019) responded by requiring a `PUT` to obtain a session token first, with a default hop limit of one so that forwarded requests from containers or proxies fail. The identity still comes from *being the VM*; the change narrowed who on the VM could exercise it.
 
 The metadata service also returns a signed **instance identity document** — instance ID, account, region, image — which is a certificate for the VM, signed by the cloud, verifiable by anyone with the cloud's public key. It is the first appearance in this article of the pattern that everything below refines: the launcher signs a statement about what it launched.
 
@@ -83,7 +73,7 @@ registration            an operator has stated which (node selectors, workload
                         selectors) map to which SPIFFE ID
 ```
 
-The workload connects to the agent over a Unix domain socket — reachable only from the node, which is the [enforcement article's](/programming/authority-enforcement.html) absence doing identity work — and receives an SVID for whichever ID its selectors match. It never presents a credential. Its identity is entirely a function of facts observed about it from outside.
+The workload connects to the agent over a Unix domain socket — reachable only from the node, which is the {% include xref.html url="/programming/authority-enforcement.html" text="enforcement article's" %} absence doing identity work — and receives an SVID for whichever ID its selectors match. It never presents a credential. Its identity is entirely a function of facts observed about it from outside.
 
 Service meshes are where most people meet SPIFFE without knowing it. Istio issues X.509 SVIDs to every sidecar and uses them for mutual TLS between services, so `payments` can be sure it is talking to `ledger` because the mesh's CA said so, having verified with the API server which pod the sidecar belongs to. The Web PKI's shape, inside one cluster, with the platform as CA.
 
@@ -95,7 +85,7 @@ The Kubernetes API server has been an [OpenID Connect issuer][k8s-sa-issuer] sin
 
 On the receiving side, the clouds added **workload identity federation**: configure AWS, GCP or Azure to trust GitHub's issuer, write a policy mapping claims to a role — `repo:acme/api` on `ref:refs/heads/main` may assume `deploy-prod` — and the job exchanges its OIDC token for cloud credentials that last minutes. No long-lived cloud key stored in the CI system. Nothing to leak.
 
-This is the [humans article's](/programming/identity-of-humans.html#openid-connect) diagram with the nouns changed. GitHub is the identity provider; the job is the user; AWS is the relying party; the configured binding is GitHub's issuer URL and the claim-mapping policy. The `sub` is local to the issuer, as OIDC always intended, and the relying party keeps a table translating it. The protocol built for people turned out to be the protocol for machines, because the shape was never about people.
+This is the {% include xref.html url="/programming/identity-of-humans.html#openid-connect" text="humans article's" %} diagram with the nouns changed. GitHub is the identity provider; the job is the user; AWS is the relying party; the configured binding is GitHub's issuer URL and the claim-mapping policy. The `sub` is local to the issuer, as OIDC always intended, and the relying party keeps a table translating it. The protocol built for people turned out to be the protocol for machines, because the shape was never about people.
 
 ### Sigstore: identity for code
 
@@ -107,7 +97,7 @@ Every piece of the last two articles is in that flow. A CA (Fulcio) issuing a sh
 
 Everything above trusts the platform. The kubelet vouches for the pod, the cloud vouches for the VM, the CI provider vouches for the job. That is fine when the platform is yours, or when your threat model stops at the cloud provider's front door.
 
-The [threat model prologue](/programming/threat-model.html) argues that the frontier has moved past that door. The live question is the *authenticated but hostile* counterparty — and for a workload, the most powerful counterparty is the infrastructure it runs on. A hypervisor can read a VM's memory. A cloud operator can snapshot a disk. If the platform's word is the only binding a workload has, the platform can forge it.
+The {% include xref.html url="/programming/threat-model.html" text="threat model prologue" %} argues that the frontier has moved past that door. The live question is the *authenticated but hostile* counterparty — and for a workload, the most powerful counterparty is the infrastructure it runs on. A hypervisor can read a VM's memory. A cloud operator can snapshot a disk. If the platform's word is the only binding a workload has, the platform can forge it.
 
 Attestation is the answer: get the vouching done by something *below* the platform, with a key the platform cannot access, that measures what actually booted. The vouching party becomes the silicon vendor, and the binding it signs is not "this is pod X" but "this key lives inside hardware that is running software with hash H."
 
@@ -181,9 +171,9 @@ Google's approach keeps the platform's identity completely independent from the 
 
 Attestation closes the regression that opened this article. Secret zero asked how a workload gets its first credential; the answer was that its launcher vouches for it; and the objection was that the launcher might lie. Attestation moves the vouching to a key the launcher cannot reach, held by silicon, certified by the vendor at manufacture.
 
-But it is still a binding, with all of Saltzer's properties. The subject is a measurement, which is the least human-meaningful name in this series — secure and decentralized in [Zooko's](/programming/keys-are-not-names.html#zookos-triangle) terms, and useless to a policy author until a verifier maps it to "our release build." The anchor is the vendor's root, configured out of band exactly like a CA root, and a compromised or coerced vendor forges every attestation at once. And the lifetime question is real: a measurement is bound at boot, and a workload that is compromised at runtime still produces the same quote, which is why attestation is a statement about what *started* and not about what is *happening*.
+But it is still a binding, with all of Saltzer's properties. The subject is a measurement, which is the least human-meaningful name in this series — secure and decentralized in {% include xref.html url="/programming/keys-are-not-names.html#zookos-triangle" text="Zooko's" %} terms, and useless to a policy author until a verifier maps it to "our release build." The anchor is the vendor's root, configured out of band exactly like a CA root, and a compromised or coerced vendor forges every attestation at once. And the lifetime question is real: a measurement is bound at boot, and a workload that is compromised at runtime still produces the same quote, which is why attestation is a statement about what *started* and not about what is *happening*.
 
-That is the whole series so far in one object. A signed statement, from an issuer you configured, binding a key to a name, for a while. Hosts get it from a CA, humans from an identity provider, workloads from their platform, and platforms from their silicon. The [last article](/programming/binding-without-a-ca.html) asks what happens when there is no issuer you are willing to configure.
+That is the whole series so far in one object. A signed statement, from an issuer you configured, binding a key to a name, for a while. Hosts get it from a CA, humans from an identity provider, workloads from their platform, and platforms from their silicon. The {% include xref.html url="/programming/binding-without-a-ca.html" text="last article" %} asks what happens when there is no issuer you are willing to configure.
 
 ## References <!-- omit in toc -->
 

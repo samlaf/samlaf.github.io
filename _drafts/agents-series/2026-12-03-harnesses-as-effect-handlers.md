@@ -1,18 +1,9 @@
 ---
 title:  "Harnesses as effect handlers"
-series: "LLM agents, Part 2"
-series_url: "/programming/agents-series-intro.html"
+series: agents
 category: programming
 date:   2026-12-03
 ---
-
-> This is Part 2 of a five-part [series on LLM agents](/programming/agents-series-intro.html).
->
-> 1. **[The harness landscape](/programming/the-harness-landscape.html)** — *the loop*: what a harness is, how it grew from ReAct to Claude Code, and why the field split over who writes the control flow: the model (RLM, Prime Agent) or the harness author (Cordis, DeepSeek Harness).
-> 2. **Harnesses as effect handlers** — *the effects*: algebraic effects as the theory under harness plugins, why a one-shot handler is a coroutine, and the three ways to fork an agent.
-> 3. **[LLM sandboxing](/programming/llm-sandbox.html)** — *the boundary*: a compute sandbox joined to a capability gateway, so that the gateway is both correct and unavoidable.
-> 4. **[What agents change](/programming/what-agents-change.html)** — *the authority*: four assumptions of ordinary sandboxing that agents break, and how to decide and delegate authority that changes while the agent runs.
-> 5. **[Forking a checkpointable world](/programming/forking-a-checkpointable-world.html)** — *the undo*: agent effects can't be undone, so forking needs world snapshots, a trace, and continuations you can save.
 
 <!-- STUB. Outline and notes only; prose to come. Notes come from §2.3–2.5 of the hackmd draft "Agent harnesses, algebraic effects, and a POC". -->
 

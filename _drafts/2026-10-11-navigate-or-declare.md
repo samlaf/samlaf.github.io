@@ -1,6 +1,6 @@
 ---
 title:  "Navigate or declare"
-series: "Design Tradeoffs"
+series: design-tradeoffs
 category: programming
 ---
 
@@ -22,7 +22,7 @@ The answer is a tradeoff, not progress. Exposing structure makes a system fast, 
 
 - **How does the caller reach the object?** Navigate: the caller follows the structure. Declare: the caller names the object, and the system finds the way.
 - **What is the name bound to?** A location, a thing whose content changes, or one exact value.
-- Frame both with Saltzer: an address is the name of whatever an object is bound to. Link to [Naming and binding](/programming/naming-and-binding.html).
+- Frame both with Saltzer: an address is the name of whatever an object is bound to. Link to {% include xref.html url="/programming/naming-and-binding.html" text="Naming and binding" %}.
 - Saltzer's network paper brought the binding concept over from operating systems, where he had worked it out in *Naming and Binding of Objects* (1978). This article follows the idea back out of networking.
 
 ## Bachman and Codd
@@ -53,15 +53,15 @@ One short subsection per domain, each with its strongest example:
 
 - A bang path is a route the sender spells out. `user@domain` names the destination, and DNS finds the way.
 - IP itself isn't navigational: routers pick the path. Source routing was the navigational option, and it was dropped.
-- Link to [Naming and binding](/programming/naming-and-binding.html#saltzers-own-examples): ARPANET's "the load balancer was a human" is the cost of naming the wrong level.
+- Link to {% include xref.html url="/programming/naming-and-binding.html#saltzers-own-examples" text="Naming and binding" %}: ARPANET's "the load balancer was a human" is the cost of naming the wrong level.
 
 ### Filesystems: pathnames and handles
 
-- A pathname is navigation: a sequence of lookups, one directory at a time. A file descriptor is the result, resolved once. Link to [Everything is a file, §2](/programming/everything-is-a-file.html#2-resolve-once-use-by-handle).
+- A pathname is navigation: a sequence of lookups, one directory at a time. A file descriptor is the result, resolved once. Link to {% include xref.html url="/programming/everything-is-a-file.html#2-resolve-once-use-by-handle" text="Everything is a file, §2" %}.
 - The declarative filesystem keeps being tried: BeOS BFS with indexed attributes and live queries, WinFS, Spotlight. Seltzer and Murphy, *Hierarchical File Systems are Dead* (HotOS 2009).
 - Search got bolted on beside the hierarchy instead of replacing it. Why? Humans browse; programs need stable paths.
 - Query is the better interface for discovery. A hierarchy answers "what is at this path?" It can't answer "all jobs owned by this user," "all files this workflow changed," or "all processes using more than X memory." A query over indexed state can.
-- But query is a poor authority boundary: see the footnote on decision granularity in [How authority is enforced](/programming/authority-enforcement.html#granularity-and-the-routes-down). Use query inside, or through scoped views, and expose narrower operations outside.
+- But query is a poor authority boundary: see the footnote on decision granularity in {% include xref.html url="/programming/authority-enforcement.html#granularity-and-the-routes-down" text="How authority is enforced" %}. Use query inside, or through scoped views, and expose narrower operations outside.
 
 ### Memory: pointers and handles
 
@@ -80,12 +80,12 @@ One short subsection per domain, each with its strongest example:
 The evidence that this is a tradeoff: each field moved toward declaration, then partly back.
 
 - **DynamoDB single-table design.** AWS's own advice: "you shouldn't start designing your schema for DynamoDB until you know the questions it will need to answer", and keep "as few tables as possible". Bachman's approach, back for scale.
-- **Segment routing (SRv6) and SCION.** The path is written into the packet. SCION does it on purpose, so the sender can choose and check its path. Link to [Future internets](/programming/future-internets.html).
+- **Segment routing (SRv6) and SCION.** The path is written into the packet. SCION does it on purpose, so the sender can choose and check its path. Link to {% include xref.html url="/programming/future-internets.html" text="Future internets" %}.
 - **SQL index hints.** An escape hatch back to navigation when the optimizer picks a bad plan.
 - **NDN's hierarchical names.** Routers keep tables small only because names group by prefix.
 - **DHTs.** Keys are flat hashes, but Kademlia puts a distance metric (XOR) on the key space so lookups can be routed.
 - **IP addresses themselves.** Prefixes encode topology so routers can aggregate. Ethernet's flat MACs can't be aggregated, which is why L2 networks flood and don't scale.
-- **Day's position, stated carefully.** RINA keeps addresses location-dependent inside each layer, where routing needs structure. It hides them above, where applications ask for names. Structure where it pays, independence where it doesn't. Link to [The Internet as DIFs](/programming/internet-as-difs.html#saltzers-levels-inside-one-dif).
+- **Day's position, stated carefully.** RINA keeps addresses location-dependent inside each layer, where routing needs structure. It hides them above, where applications ask for names. Structure where it pays, independence where it doesn't. Link to {% include xref.html url="/programming/internet-as-difs.html#saltzers-levels-inside-one-dif" text="The Internet as DIFs" %}.
 
 ## What the name binds to
 
@@ -110,10 +110,10 @@ lockfile         resolved: https://…/1.3.0.tgz  a location
 - Subresource Integrity puts the lockfile's last two lines into one reference: a location and a hash.
 - A mutable name over an immutable one, every time: Docker tag and digest, Git ref and commit, IPNS name and IPFS CID, magnet link and BitTorrent infohash.
 - **The costs.**
-  - Content can't change in place, so every system above adds a mutable name on top. Identity Part 6 says it: "Self-certification does not remove the binding problem. It moves it to the layer above." Link to [Binding without a CA](/programming/binding-without-a-ca.html#self-certifying-names).
+  - Content can't change in place, so every system above adds a mutable name on top. Identity Part 6 says it: "Self-certification does not remove the binding problem. It moves it to the layer above." Link to {% include xref.html url="/programming/binding-without-a-ca.html#self-certifying-names" text="Binding without a CA" %}.
   - Deletion is hard.
   - You're stuck with your hash function. Git has supported SHA-256 repositories since 2020, but interoperation with SHA-1 repositories is still unfinished. <!-- TODO: recheck Git 3.0 status before publishing -->
-- Link to [The Unbeknownst Pervasiveness of Immutability](/programming/unbeknownst-pervasiveness-of-immutability.html) rather than repeat its examples.
+- Link to {% include xref.html url="/programming/unbeknownst-pervasiveness-of-immutability.html" text="The Unbeknownst Pervasiveness of Immutability" %} rather than repeat its examples.
 - NDN sits on both axes: names are hierarchical (declare, with structure kept for routing), and the producer's signature binds name to content.
 
 ### What the hash covers
@@ -141,7 +141,7 @@ lockfile         resolved: https://…/1.3.0.tgz  a location
 | Content-addressed systems | location, entirely | the mutable name layered on top | content that never changes can't model things that do |
 
 - Close: the indirection never disappears. You choose who carries it: the caller, a resolver, or a layer above.
-- Tie to [Worse is Better](/programming/worse-is-better-examples.html): exposing structure is the simple-implementation choice. Codd took the other side and won at the query interface. IP took the simple side and won at the forwarding interface.
+- Tie to {% include xref.html url="/programming/worse-is-better-examples.html" text="Worse is Better" %}: exposing structure is the simple-implementation choice. Codd took the other side and won at the query interface. IP took the simple side and won at the forwarding interface.
 
 ## References
 

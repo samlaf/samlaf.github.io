@@ -1,20 +1,11 @@
 ---
 title:  "LLM sandboxing: making the gateway correct and unavoidable"
-series: "LLM agents, Part 3"
-series_url: "/programming/agents-series-intro.html"
+series: agents
 category: programming
 date:   2026-12-04
 ---
 
-> This is Part 3 of a five-part [series on LLM agents](/programming/agents-series-intro.html).
->
-> 1. **[The harness landscape](/programming/the-harness-landscape.html)** — *the loop*: what a harness is, how it grew from ReAct to Claude Code, and why the field split over who writes the control flow: the model (RLM, Prime Agent) or the harness author (Cordis, DeepSeek Harness).
-> 2. **[Harnesses as effect handlers](/programming/harnesses-as-effect-handlers.html)** — *the effects*: algebraic effects as the theory under harness plugins, why a one-shot handler is a coroutine, and the three ways to fork an agent.
-> 3. **LLM sandboxing** — *the boundary*: a compute sandbox joined to a capability gateway, so that the gateway is both correct and unavoidable.
-> 4. **[What agents change](/programming/what-agents-change.html)** — *the authority*: four assumptions of ordinary sandboxing that agents break, and how to decide and delegate authority that changes while the agent runs.
-> 5. **[Forking a checkpointable world](/programming/forking-a-checkpointable-world.html)** — *the undo*: agent effects can't be undone, so forking needs world snapshots, a trace, and continuations you can save.
-
-> This article applies the [series on authorization](/programming/authorization-series-intro.html) to AI agents. "Part 1" to "Part 4" below, and "the carriers article" and its siblings, point into that series.
+> This article applies the {% include xref.html url="/programming/authorization-series-intro.html" text="series on authorization" %} to AI agents. "Part 1" to "Part 4" below, and "the carriers article" and its siblings, point into that series.
 
 - [Two coupled subsystems](#two-coupled-subsystems)
   - [1. The compute sandbox](#1-the-compute-sandbox)
@@ -64,11 +55,11 @@ A complete design therefore consists of two coupled systems:
 
 The compute sandbox removes ambient access to the host. The capability gateway selectively reintroduces useful authority as narrow, adjudicated operations: read this workspace, call this API method, publish this artifact, connect using this database role. Raw credentials and host resources remain outside the guest.
 
-The word *coupled* is doing the work. A proxy is not enforcement if the workload can route around it. A VM does not contain authority if it directly mounts host state or receives durable credentials. These are not two systems cooperating: they are one reference monitor whose two required properties are supplied by different technologies. The gateway is the decision point and must be **correct** — right policy, right answer, real credential held outside the guest. The sandbox decides nothing and must make the gateway **unavoidable**, which is a claim about topology rather than about policy. That is the [enforcement article](/programming/authority-enforcement.html)'s PEP/PDP split, with the enforcement point's non-bypassability delegated to whatever substrate you chose. Drop either half and you do not have a weaker sandbox. You have no reference monitor at all.
+The word *coupled* is doing the work. A proxy is not enforcement if the workload can route around it. A VM does not contain authority if it directly mounts host state or receives durable credentials. These are not two systems cooperating: they are one reference monitor whose two required properties are supplied by different technologies. The gateway is the decision point and must be **correct** — right policy, right answer, real credential held outside the guest. The sandbox decides nothing and must make the gateway **unavoidable**, which is a claim about topology rather than about policy. That is the {% include xref.html url="/programming/authority-enforcement.html" text="enforcement article" %}'s PEP/PDP split, with the enforcement point's non-bypassability delegated to whatever substrate you chose. Drop either half and you do not have a weaker sandbox. You have no reference monitor at all.
 
-The condition to aim at is the one [Part 2](/programming/authority-enforcement.html#non-bypassability-is-a-property-of-reach) stated: for every effect the workload can attempt, either no path to the resource exists, or every path passes through a point that decides. Its two halves are absence and judgment. Every mechanism in this article is one of them, applied to one class of effect. The engineering claim is never that a decision point exists. It is that the union of them leaves no path uncovered.
+The condition to aim at is the one {% include xref.html url="/programming/authority-enforcement.html#non-bypassability-is-a-property-of-reach" text="Part 2" %} stated: for every effect the workload can attempt, either no path to the resource exists, or every path passes through a point that decides. Its two halves are absence and judgment. Every mechanism in this article is one of them, applied to one class of effect. The engineering claim is never that a decision point exists. It is that the union of them leaves no path uncovered.
 
-The authorization series supplies that vocabulary: how decisions are represented, what makes a limit real, how copies of decisions travel, and what the capability property actually is and where it can be bought. This article builds the boundary. Its mechanisms hold for any untrusted workload: a CI runner, a plugin host, a serverless function. The examples are agent sandboxes, because that is where the boundary is being built right now. Deciding what authority should exist and handing it over constrains nothing unless a program that declines to use the handle has no other way out, so the boundary comes first. [What agents change](/programming/what-agents-change.html) then points it at a program whose authority is not known until it runs: an agent.
+The authorization series supplies that vocabulary: how decisions are represented, what makes a limit real, how copies of decisions travel, and what the capability property actually is and where it can be bought. This article builds the boundary. Its mechanisms hold for any untrusted workload: a CI runner, a plugin host, a serverless function. The examples are agent sandboxes, because that is where the boundary is being built right now. Deciding what authority should exist and handing it over constrains nothing unless a program that declines to use the handle has no other way out, so the boundary comes first. {% include xref.html url="/programming/what-agents-change.html" text="What agents change" %} then points it at a program whose authority is not known until it runs: an agent.
 
 ![sandboxing-taxonomy](/assets/llm-sandbox/confinement-hierarchy.png)
 
@@ -124,7 +115,7 @@ The abstraction generalizes:
 
 Two rows of that table sit at different rungs, and the difference is worth naming because it is where the gateway's own confused deputy lives.
 
-The broker session is Model 4, in [Part 4](/programming/capabilities.html)'s terms. The guest holds a handle to a thing with operations on it, and there is no designator to supply.
+The broker session is Model 4, in {% include xref.html url="/programming/capabilities.html" text="Part 4" %}'s terms. The guest holds a handle to a thing with operations on it, and there is no designator to supply.
 
 The placeholder token is Model 3. The guest holds an opaque string, chooses a destination, and the gateway matches that destination against policy and substitutes real authority. Designator and authority arrive by separate paths and the gateway recombines them — which is the precise configuration Miller warns produces confused deputies. Any route by which an agent gets an attacker-chosen request to match an approved destination converts the gateway's authority into the agent's: an open redirect on an allowed host, a request-splitting bug, an allowed API that proxies a URL parameter.
 
@@ -268,7 +259,7 @@ The absence/judgment split from the enforcement article hides trust placement. I
 
 Making that precise means asking two questions instead of one: *which adversary* is a plane rated against, and *which harm* is it meant to prevent. Collapsing them into a single list is how sandboxes end up compared on a number nobody can define. The first axis is how much of the system the attacker controls. Three points on it are enough here: they write the input the agent reads, they run code in the guest, or they own the guest kernel.
 
-Rated against those three, the planes sort cleanly, and the sort is the entire argument for composing them. The first row exists only for agents, which expose a [tool call](/programming/what-agents-change.html#the-tool-call-is-a-semantic-chokepoint) above the syscall layer:
+Rated against those three, the planes sort cleanly, and the sort is the entire argument for composing them. The first row exists only for agents, which expose a {% include xref.html url="/programming/what-agents-change.html#the-tool-call-is-a-semantic-chokepoint" text="tool call" %} above the syscall layer:
 
 | Enforcement plane | Attacker controls the input | Attacker runs code | Attacker owns the guest kernel |
 | --- | --- | --- | --- |

@@ -1,12 +1,11 @@
 ---
 title:  "Hyperproperties"
-series: "Keys, names and authority, Epilogue"
-series_url: "/programming/keys-names-authority.html"
+series: keys-names-authority
 category: programming
 date: 2026-06-03 12:00:00
 ---
 
-> This is the epilogue to three series: [applied cryptography](/programming/crypto-series-intro.html), [identity](/programming/identity-series-intro.html) and [authorization](/programming/authorization-series-intro.html). The [prologue](/programming/threat-model.html) asked where the adversary lives. This one asks what kind of guarantee can stop them. The [map](/programming/keys-names-authority.html) shows how the series fit together.
+> This is the epilogue to three series: {% include xref.html url="/programming/crypto-series-intro.html" text="applied cryptography" %}, {% include xref.html url="/programming/identity-series-intro.html" text="identity" %} and {% include xref.html url="/programming/authorization-series-intro.html" text="authorization" %}. The {% include xref.html url="/programming/threat-model.html" text="prologue" %} asked where the adversary lives. This one asks what kind of guarantee can stop them. The {% include xref.html url="/programming/keys-names-authority.html" text="map" %} shows how the series fit together.
 
 - [Two doors](#two-doors)
 - [One run, or several](#one-run-or-several)
@@ -43,7 +42,7 @@ Swap "secret" for "untrusted" and the network for a tool call, and the same pict
 
 A *trace* is one run of a system: the sequence of states or events it goes through. A *trace property* is a rule that each run satisfies or breaks on its own. "Every file this process read was allowed by the ACL" is one. To check it, you look at one run.
 
-[Alpern and Schneider][defining-liveness] (1985) split trace properties in two. A *safety* property says a bad thing never happens. Any violation shows up in a finite part of the run, so a monitor can stop the run at that point. A *liveness* property says a good thing eventually happens. No finite part of a run can prove it broken, because the good thing may still come. They also showed that the split is complete: every trace property is the intersection of a safety property and a liveness property. [Schneider][enforceable-security-policies] later proved that a monitor watching one run can enforce only safety properties. [Part 1](/programming/authorization-models.html#stateful-checks) of the authorization series builds on that result.
+[Alpern and Schneider][defining-liveness] (1985) split trace properties in two. A *safety* property says a bad thing never happens. Any violation shows up in a finite part of the run, so a monitor can stop the run at that point. A *liveness* property says a good thing eventually happens. No finite part of a run can prove it broken, because the good thing may still come. They also showed that the split is complete: every trace property is the intersection of a safety property and a liveness property. [Schneider][enforceable-security-policies] later proved that a monitor watching one run can enforce only safety properties. {% include xref.html url="/programming/authorization-models.html#stateful-checks" text="Part 1" %} of the authorization series builds on that result.
 
 So "every request is eventually answered" cannot be enforced at run time. In practice you add a deadline. "Every request is answered within five seconds" is broken by a finite run, the one where the sixth second passes, so a bounded liveness property is a safety property again.
 
@@ -86,7 +85,7 @@ That gives three ways around the problem.
 
 **Make the flow visible inside one run.** Carry labels at runtime, and join them whenever values combine. The monitor at the tool call can then see, in this run, that `to` carries the email's label. Labels turn the hyperproperty back into a trace property, over a richer state. The price is precision. A runtime tracker sees the branch that ran, not the one that did not. In `if secret: send(x)`, the runs that do *not* send leak the secret too. Trackers handle this with a label on the program counter: anything done inside a branch on a secret carries the secret's label.
 
-Distributed databases face the same choice. [Part 1](/programming/authorization-models.html#stateful-checks) of the authorization series compares the two: linearizability assumes every later operation may depend on every earlier one, the way a high-water mark does, while causal tokens track only the real dependencies, the way fine labels do. Both fine-grained answers share a blind spot. They see only the dependencies that flow through the system.
+Distributed databases face the same choice. {% include xref.html url="/programming/authorization-models.html#stateful-checks" text="Part 1" %} of the authorization series compares the two: linearizability assumes every later operation may depend on every earlier one, the way a high-water mark does, while causal tokens track only the real dependencies, the way fine labels do. Both fine-grained answers share a blind spot. They see only the dependencies that flow through the system.
 
 ## The context window
 
@@ -96,7 +95,7 @@ A program keeps instructions and data apart. A parameterized query fixes the str
 
 An LLM merges the first two. The system prompt, the user's request and an attacker's email arrive as one stream of tokens, and the model decides which of them count as instructions. It is also the worst case for fine labels. Nothing tracks which input tokens shaped which output token, so the only honest label for an output is "everything in the context." That leaves the coarse options: Biba's low-water mark, or Willison's [lethal trifecta][lethal-trifecta] as a rule. Or it means moving the split outside the model. CaMeL's privileged model writes the plan from the user's request alone. A quarantined model with no tools turns untrusted text into values. An interpreter carries a label on each value, up to the tool call.
 
-Capabilities do a different job. They are access control: they bound what any call can reach, whoever asked for it. A task that holds only a handle to mail Bob cannot mail Carol. But within what the task allows, they cannot see a flow. An injection can still make the agent tell Bob the meeting moved. [Part 4](/programming/capabilities.html#prompt-injection-is-a-confused-deputy) of the authorization series argues that the stronger version, designator and authority as one object, is still open for agents, because a model designates with text.
+Capabilities do a different job. They are access control: they bound what any call can reach, whoever asked for it. A task that holds only a handle to mail Bob cannot mail Carol. But within what the task allows, they cannot see a flow. An injection can still make the agent tell Bob the meeting moved. {% include xref.html url="/programming/capabilities.html#prompt-injection-is-a-confused-deputy" text="Part 4" %} of the authorization series argues that the stronger version, designator and authority as one object, is still open for agents, because a model designates with text.
 
 The two compose. Capabilities bound what the agent can reach. Labels decide whose words chose each call. CaMeL uses both.
 
@@ -171,9 +170,9 @@ Last, some rules are not about runs at all. "The agent did what I meant" has no 
 
 Each series lands on the grid.
 
-- **Authorization** is almost entirely trace properties. A reference monitor judges one request, and Schneider's result says it can enforce only safety. Part 1's [stateful checks](/programming/authorization-models.html#stateful-checks) add history, but a history is still one run. Capabilities too: "no reference, no access" is judged run by run. Confinement reaches a hyperproperty only by absence, by leaving no way out.
+- **Authorization** is almost entirely trace properties. A reference monitor judges one request, and Schneider's result says it can enforce only safety. Part 1's {% include xref.html url="/programming/authorization-models.html#stateful-checks" text="stateful checks" %} add history, but a history is still one run. Capabilities too: "no reference, no access" is judged run by run. Confinement reaches a hyperproperty only by absence, by leaving no way out.
 - **Identity** is trace properties as well. A binding is a fact about one run: this key belonged to this name when the check ran.
-- **Applied cryptography** is the exception. Its definitions compare worlds. [IND-CPA](/programming/crypto-primitives.html) asks whether an attacker can tell an encryption of one message from an encryption of another. Clarkson and Schneider place perfect indistinguishability in hypersafety, the PI in their figure, and note that IND-CPA and IND-CCA can be written as hyperproperties the same way. Encryption is how you get a hyperproperty when the adversary sees every run. It makes the public output independent of the secret.
+- **Applied cryptography** is the exception. Its definitions compare worlds. {% include xref.html url="/programming/crypto-primitives.html" text="IND-CPA" %} asks whether an attacker can tell an encryption of one message from an encryption of another. Clarkson and Schneider place perfect indistinguishability in hypersafety, the PI in their figure, and note that IND-CPA and IND-CCA can be written as hyperproperties the same way. Encryption is how you get a hyperproperty when the adversary sees every run. It makes the public output independent of the secret.
 
 The prologue's positions line up the same way. The wire, the binding and the gate are stated in cryptographic or trace terms. A hostile insider is judged request by request. Positions five and seven are the ones that need hyperproperties.
 
@@ -243,4 +242,4 @@ The 1970s met this in position five. A Trojan horse running as a cleared user co
 
 ## Footnotes <!-- omit in toc -->
 
-[^gni]: "Every secret is still possible" is a statement about knowledge: the observer never knows which secret it is. [O'Neill and Halpern][secrecy-multiagent] (2002, full version 2008) define secrecy this way, in the logic of knowledge over sets of runs, and show that generalized noninterference is a special case. Distributed systems use the same logic for the opposite goal: to make every node know that every node knows. [Common knowledge](/programming/common-knowledge.html) follows that side.
+[^gni]: "Every secret is still possible" is a statement about knowledge: the observer never knows which secret it is. [O'Neill and Halpern][secrecy-multiagent] (2002, full version 2008) define secrecy this way, in the logic of knowledge over sets of runs, and show that generalized noninterference is a special case. Distributed systems use the same logic for the opposite goal: to make every node know that every node knows. {% include xref.html url="/programming/common-knowledge.html" text="Common knowledge" %} follows that side.

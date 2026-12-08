@@ -1,17 +1,9 @@
 ---
 title:  "How a new leader takes over"
-series: "BFT consensus, Part 2"
-series_url: "/blockchain/bft-series-intro.html"
+series: bft
 category: blockchain
 date:   2026-11-19
 ---
-
-> This is Part 2 of a four-part [series on BFT consensus](/blockchain/bft-series-intro.html).
->
-> 1. **[Equivocation in space and time](/blockchain/equivocation-in-space-and-time.html)** — *the fault*: why Byzantine thresholds sit at one third and four fifths, and how votes, disks, signatures, and trusted counters stop a node from telling two stories.
-> 2. **How a new leader takes over** — *the leader*: how a new leader learns what the old one may have decided, by finding the lock (PBFT, Tendermint) or by proving that nothing was decided (Simplex).
-> 3. **[Many proposers](/blockchain/many-proposers.html)** — *the data*: letting every node propose at once, by covering slots (MCP, BigDipper) or by picking anchors in a DAG (Bullshark, Mysticeti).
-> 4. **[Ordering without executing](/blockchain/ordering-without-executing.html)** — *the state*: whether replicas agree on the transactions or on the state they produce, and why blockchains sign a state root.
 
 <!-- STUB. Outline and notes only; prose to come. Notes come from the hackmd draft "Simplex". -->
 
@@ -24,7 +16,7 @@ Working title.
 
 The tradeoff is roughly "faster finalization, weaker signals along the way" against "slower recovery, stronger signals along the way."
 
-**Scope:** [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html) owns the crash-tolerant leader axis, Raft's election rule, and Flexible Paxos; link to it. Part 1 owns the quorum math (why n ≥ 3f + 1); this post uses it.
+**Scope:** {% include xref.html url="/programming/agreeing-while-machines-fail.html" text="Agreeing while machines fail" %} owns the crash-tolerant leader axis, Raft's election rule, and Flexible Paxos; link to it. Part 1 owns the quorum math (why n ≥ 3f + 1); this post uses it.
 
 ## 1. The question every protocol answers
 
@@ -200,4 +192,4 @@ Arguments against Raft, in case one is needed (Agreement Part 4 already cites Mi
   - Design Choice 3 (HotStuff): add a phase to the ordering stage, so the new leader already knows the system's state. That is the extra round that makes a single certificate a lock.
   - Design Choice 4 (Tendermint, Casper): add no phase, but have the new leader wait Δ to hear the highest lock. Bedrock calls this non-responsive.
 - **The Simplex answer is missing.** Every leader-based protocol in the table keeps strong locks. None lets timeout votes prove that nothing was decided, so Simplex would be a third rotation choice: no extra phase, no Δ wait, but weak certificates.
-- **Most of Bedrock's other columns are fast paths.** Optimistic vs pessimistic strategy, phase counts, and 5f + 1 nodes are the quorum axis of [Agreeing while machines fail](/programming/agreeing-while-machines-fail.html) and Part 1's "Paying in replicas". They change how fast the common case commits, not how a new leader takes over.
+- **Most of Bedrock's other columns are fast paths.** Optimistic vs pessimistic strategy, phase counts, and 5f + 1 nodes are the quorum axis of {% include xref.html url="/programming/agreeing-while-machines-fail.html" text="Agreeing while machines fail" %} and Part 1's "Paying in replicas". They change how fast the common case commits, not how a new leader takes over.

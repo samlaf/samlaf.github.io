@@ -4,7 +4,7 @@ category: programming
 date: 2026-06-03
 ---
 
-This page is the map for three series. Each one follows the same request, from a subject to an object, and each one stops at a different question. The [applied crypto series](/programming/crypto-series-intro.html) ends holding a key. The [identity series](/programming/identity-series-intro.html) asks whose key it is. The [authorization series](/programming/authorization-series-intro.html) asks what the holder may do.
+This page is the map for three series. Each one follows the same request, from a subject to an object, and each one stops at a different question. The {% include xref.html url="/programming/crypto-series-intro.html" text="applied crypto series" %} ends holding a key. The {% include xref.html url="/programming/identity-series-intro.html" text="identity series" %} asks whose key it is. The {% include xref.html url="/programming/authorization-series-intro.html" text="authorization series" %} asks what the holder may do.
 
 ## One request, four stages
 
@@ -22,7 +22,7 @@ Each stage has four rows, in time order:
 - **Reference monitors:** what the request meets first, and what makes the stage binding. A name that resolves to nothing, a packet with no route, a key nobody else holds, a check nobody can go around.
 - **Looked up:** what the reference monitor fetches when the request did not carry enough.
 
-The [authorization series intro](/programming/authorization-series-intro.html#from-a-chain-to-a-grid) derives the grid from NIST's trust chain, and explains why enforcement is a row rather than a stage.
+The {% include xref.html url="/programming/authorization-series-intro.html#from-a-chain-to-a-grid" text="authorization series intro" %} derives the grid from NIST's trust chain, and explains why enforcement is a row rather than a stage.
 
 ## Three regions
 
@@ -36,13 +36,13 @@ Only two cells are shared. Designate · Written is where names come from: identi
 
 ## The adversary
 
-Every cell on the grid exists to stop someone, so [the prologue](/programming/threat-model.html) asks where that someone lives. It names seven places, ordered by distance: the wire, the identity binding, the gate, a hostile party inside the boundary, code running as you, a delegate you authorized, and the data that delegate reads. Each one is where attacks go once the positions before it are closed. History ran the other way at first. The earliest work sat at the inside end of the list, networking pulled attention outward, and once the outer positions became infrastructure, the open problems came back inside.
+Every cell on the grid exists to stop someone, so {% include xref.html url="/programming/threat-model.html" text="the prologue" %} asks where that someone lives. It names seven places, ordered by distance: the wire, the identity binding, the gate, a hostile party inside the boundary, code running as you, a delegate you authorized, and the data that delegate reads. Each one is where attacks go once the positions before it are closed. History ran the other way at first. The earliest work sat at the inside end of the list, networking pulled attention outward, and once the outer positions became infrastructure, the open problems came back inside.
 
-The positions split across the series. Crypto covers the wire, identity covers the binding, and the two share the gate. Authorization covers the next three. The last position belongs to [What agents change](/programming/what-agents-change.html), which applies all three series to AI agents.
+The positions split across the series. Crypto covers the wire, identity covers the binding, and the two share the gate. Authorization covers the next three. The last position belongs to {% include xref.html url="/programming/what-agents-change.html" text="What agents change" %}, which applies all three series to AI agents.
 
 ## The guarantee
 
-[The epilogue](/programming/hyperproperties.html) asks what kind of guarantee each cell can give. Almost every check on the grid judges one run: this request, this signature, this token. The last adversary position needs something else. "No untrusted text chose this call" compares runs, which makes it a hyperproperty, and a monitor watching one run cannot check it.
+{% include xref.html url="/programming/hyperproperties.html" text="The epilogue" %} asks what kind of guarantee each cell can give. Almost every check on the grid judges one run: this request, this signature, this token. The last adversary position needs something else. "No untrusted text chose this call" compares runs, which makes it a hyperproperty, and a monitor watching one run cannot check it.
 
 ## Seams to resolve
 

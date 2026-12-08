@@ -1,17 +1,9 @@
 ---
 title:  "Capabilities: authority you hold, not authority you are"
-series: "Authorization, Part 4"
-series_url: "/programming/authorization-series-intro.html"
+series: authorization
 category: programming
 date:   2026-09-04
 ---
-
-> This is Part 4 of a four-part [series on authorization](/programming/authorization-series-intro.html).
->
-> - **[Part 1: Authorization is a database problem](/programming/authorization-models.html)** — what every system computes, and who may change it.
-> - **[Part 2: How authority is enforced](/programming/authority-enforcement.html)** — what makes any of it binding.
-> - **[Part 3: Carriers](/programming/carriers.html)** — decisions that travel with the request.
-> - **Part 4: Capabilities** — authority you hold, not authority you are.
 
 - [Squaring the matrix](#squaring-the-matrix)
 - [Keys and object capabilities](#keys-and-object-capabilities)
@@ -30,13 +22,13 @@ date:   2026-09-04
 - [Conclusion: one argument in four parts](#conclusion-one-argument-in-four-parts)
 - [References](#references)
 
-The [series intro](/programming/authorization-series-intro.html#from-a-chain-to-a-grid) follows a request through four stages: designate, reach, authenticate and decide. The industry has spent twenty years on the last two, and they are genuinely good now. [Part 2](/programming/authority-enforcement.html#which-stage-do-you-cut) treated designate and reach as stages an enforcer can cut. [Part 3](/programming/carriers.html#from-one-stage-to-several) ended on a line from bearer tokens to object capabilities. This article is about its last two steps: artifacts that carry several stages at once. That is where the only structural difference between capabilities and everything else lives.
+The {% include xref.html url="/programming/authorization-series-intro.html#from-a-chain-to-a-grid" text="series intro" %} follows a request through four stages: designate, reach, authenticate and decide. The industry has spent twenty years on the last two, and they are genuinely good now. {% include xref.html url="/programming/authority-enforcement.html#which-stage-do-you-cut" text="Part 2" %} treated designate and reach as stages an enforcer can cut. {% include xref.html url="/programming/carriers.html#from-one-stage-to-several" text="Part 3" %} ended on a line from bearer tokens to object capabilities. This article is about its last two steps: artifacts that carry several stages at once. That is where the only structural difference between capabilities and everything else lives.
 
 It is also about a word that has been ruined by overuse. "Capability" names several distinct things. The arguments people have about capabilities are usually arguments about different ones, and most of the famous objections are true of one and false of another.
 
 ## Squaring the matrix
 
-[Part 1](/programming/authorization-models.html#one-function-one-relation)'s access matrix assumes something it never argues for: that the world divides cleanly into subjects who act and resources that are acted upon. Alice is a row. File A is a column. Nothing is both.
+{% include xref.html url="/programming/authorization-models.html#one-function-one-relation" text="Part 1" %}'s access matrix assumes something it never argues for: that the world divides cleanly into subjects who act and resources that are acted upon. Alice is a row. File A is a column. Nothing is both.
 
 That assumption is what makes mediation inexpressible. If Alice holds a reference to Bob, and Bob holds a reference to X, the matrix wants to record `Alice: rw X`. That is wrong. Bob is in the middle, and Bob can refuse, revoke, log, or forward only a subset. To write it down you would need Bob to be a row *and* a column at once, and in a rectangular matrix he cannot be.
 
@@ -88,7 +80,7 @@ E and F are the [square matrix](#squaring-the-matrix), arriving as tests. **E is
 
 Two things fall out immediately. Confinement fails for keys because F fails: if you can hand a key to anyone you can talk to, and you can talk to anyone, authority leaks wherever it likes. Revocation fails for keys because E fails: no composability, no forwarder to sever. So the two most famous objections to capabilities are *true statements about the key model*, and the key model is the one everyone has in their head.
 
-[Part 3](/programming/carriers.html#policy-and-mechanism) drew it. The third panel of its door picture, the capability token, is a key ring. A key ring gets D right, because you must select a key, and gets A, E and F wrong. So the key metaphor teaches the correct lesson about ambient authority and the wrong lesson about confinement and revocation. It is a good picture of why capabilities are fast and offline, and a bad picture of what makes them safe.
+{% include xref.html url="/programming/carriers.html#policy-and-mechanism" text="Part 3" %} drew it. The third panel of its door picture, the capability token, is a key ring. A key ring gets D right, because you must select a key, and gets A, E and F wrong. So the key metaphor teaches the correct lesson about ambient authority and the wrong lesson about confinement and revocation. It is a good picture of why capabilities are fast and offline, and a bad picture of what makes them safe.
 
 Read on the grid, a capability is not a kind of token. It is what you get when one artifact designates, reaches and decides, and can be acquired only through another. Object capabilities are the only model that insists on all of it.
 
@@ -107,11 +99,11 @@ ACLs and keys share the top left, and object capabilities sit bottom right. The 
 
 The column decides acquire. A global name can be guessed, listed or leaked, so it can arrive from anywhere. A local name can arrive only through a channel already held, provided no channel is global. Property F needs the right-hand column, and it needs the column clean. A mutable static is a channel every object can reach. In [Duffy][objects-as-secure-capabilities]'s words, "mutable statics are really just a form of ambient authority." Midori banned them, and they are the second thing Joe-E removes from Java.
 
-[Part 2](/programming/authority-enforcement.html#one-enforcer-several-stages) draws the same split from the enforcer's side, as separate enforcers against one enforcer that spans the stages. The two views agree because a local name is one that a single enforcer resolves, routes and checks.
+{% include xref.html url="/programming/authority-enforcement.html#one-enforcer-several-stages" text="Part 2" %} draws the same split from the enforcer's side, as separate enforcers against one enforcer that spans the stages. The two views agree because a local name is one that a single enforcer resolves, routes and checks.
 
 ### Where the authority lives
 
-The two columns also answer where the authority lives. A global name with the authority inside it is a carrier from [Part 3](/programming/carriers.html): the Carried row of the grid, and the key model. A local name is an index into a per-subject table that one monitor owns: the Written row, and the object-capability model.
+The two columns also answer where the authority lives. A global name with the authority inside it is a carrier from {% include xref.html url="/programming/carriers.html" text="Part 3" %}: the Carried row of the grid, and the key model. A local name is an index into a per-subject table that one monitor owns: the Written row, and the object-capability model.
 
 ![Two panels. Keys: Alice copies a token to Bob, who copies it on to a contractor and a paste site; passing is copying bytes over any channel, revoking means reaching every copy, and Property F fails. Object capabilities: Alice and Bob each hold only an index, and passing fd 3 to Bob makes the enforcer write a new entry in Bob's table; it can refuse the pass, revoking deletes the entry, and Property F holds.](/assets/authorization/where-authority-lives.svg)
 
@@ -133,7 +125,7 @@ Property A has a second name, from a completely different tradition. Alan Karp, 
 
 > The root cause of the problem is that the authentication presented with the request is necessarily independent of the request, which means the authentication necessarily represents all the permissions assigned to me.
 
-That is Property A read from the wire rather than from the object graph. A credential that arrives alongside a request, rather than inside it, cannot be specific to the request. It therefore carries everything its holder has. This is why Karp puts identity, roles and attributes in one family, NBAC, from [Part 3](/programming/carriers.html#where-and-when). All three answer "who is asking," and the answer is independent of what is being asked. ZBAC presents an authorization with the request instead.
+That is Property A read from the wire rather than from the object graph. A credential that arrives alongside a request, rather than inside it, cannot be specific to the request. It therefore carries everything its holder has. This is why Karp puts identity, roles and attributes in one family, NBAC, from {% include xref.html url="/programming/carriers.html#where-and-when" text="Part 3" %}. All three answer "who is asking," and the answer is independent of what is being asked. ZBAC presents an authorization with the request instead.
 
 Miller describes an object graph; Karp describes a protocol. They are making the same claim, and this section uses both.
 
@@ -211,7 +203,7 @@ Each side can patch its weak spots. The ACL side's patch, caller context against
 
 ### Revocation needs composability
 
-The standard answer is Redell's indirection: interpose a forwarder you can sever. It is described in Saltzer and Schroeder's own paper, and it is the seed of what later became the [membrane pattern](/programming/authority-enforcement.html#membranes-subtraction-plus-mediation).
+The standard answer is Redell's indirection: interpose a forwarder you can sever. It is described in Saltzer and Schroeder's own paper, and it is the seed of what later became the {% include xref.html url="/programming/authority-enforcement.html#membranes-subtraction-plus-mediation" text="membrane pattern" %}.
 
 It works for object capabilities and not for keys because of Property E. A forwarder has to be a resource that is also a subject. Where resources and subjects are separate type categories, with doors on one side and keys on the other, there is nowhere to put one. In Midori the forwarder is an ordinary object: "I can give you my own subclass of a Clock that delegates to the real one," and the subclass can refuse calls later.
 
@@ -221,7 +213,7 @@ So a key system patches revocation differently. The token no longer grants acces
 
 Property F answers the second objection directly: you can pass a capability only to someone you can already reach. Propagation is not uncontrolled. It is controlled by connectivity, in the same mechanism that controls access.
 
-Within those channels, delegation is cheap. [Part 3](/programming/carriers.html#three-kinds-of-delegation) separated three kinds of delegation. Only the third, authority delegation, hands over one specific power and nothing else, and it is the kind capabilities are built for. Where the stages are separate, even that happens twice. Alice tells Bob a path, and then someone edits the ACL. She sends him a URL, and then an authorization server issues him a token. The name and the permission travel separately and something has to recombine them, which is Property A failing at delegation time.
+Within those channels, delegation is cheap. {% include xref.html url="/programming/carriers.html#three-kinds-of-delegation" text="Part 3" %} separated three kinds of delegation. Only the third, authority delegation, hands over one specific power and nothing else, and it is the kind capabilities are built for. Where the stages are separate, even that happens twice. Alice tells Bob a path, and then someone edits the ACL. She sends him a URL, and then an authorization server issues him a token. The name and the permission travel separately and something has to recombine them, which is Property A failing at delegation time.
 
 The mechanics differ sharply. Under central policy:
 
@@ -271,7 +263,7 @@ Under ZBAC the delegation chain carries responsibility. It is the record that sa
 
 > If Marc finds a new scratch on his car, he knows to ask me to pay for the repair. It's up to me to collect from my neighbor.
 
-So capabilities do not lose accountability. They lose *global* review, which is a different thing. The capability side's patch for global review is to track holders, and a list of principals and their permissions is an ACL. [Part 3](/programming/carriers.html#local-authority-versus-global-knowledge) weighs that trade from the administrator's side.
+So capabilities do not lose accountability. They lose *global* review, which is a different thing. The capability side's patch for global review is to track holders, and a list of principals and their permissions is an ACL. {% include xref.html url="/programming/carriers.html#local-authority-versus-global-knowledge" text="Part 3" %} weighs that trade from the administrator's side.
 
 The ACL's global review has a limit of its own. A relationship store like [Zanzibar][zanzibar-google-s-consistent] answers the review question directly, and its tuple graph is a complete picture of policy. But policy binds only where the code consults the decision point. The service still holds ambient credentials to the database. A code path that opens a connection directly, a deserialization bug or a compromised dependency appears nowhere in the graph, and the graph stops none of them. The audit is complete over the state you **intended**, not the state a compromised process can **reach**.
 
@@ -285,7 +277,7 @@ Everything above reduces to Property F, and Property F has a precondition that n
 
 > **To pass a capability only to someone you can already reach, something must be able to deny communication.**
 
-On the grid, that is the loop. The arrow from reach back to acquire constrains anything only if reach can be refused, and reach can be refused only where names are local, where the name is the route. Refusing reach is the enforcer's job from [Part 2](/programming/authority-enforcement.html#non-bypassability-is-a-property-of-reach). Capabilities do not replace that enforcer. They depend on it.
+On the grid, that is the loop. The arrow from reach back to acquire constrains anything only if reach can be refused, and reach can be refused only where names are local, where the name is the route. Refusing reach is the enforcer's job from {% include xref.html url="/programming/authority-enforcement.html#non-bypassability-is-a-property-of-reach" text="Part 2" %}. Capabilities do not replace that enforcer. They depend on it.
 
 That is not a design preference. It is an infrastructure requirement, and it explains every data point in this article at once:
 
@@ -320,7 +312,7 @@ The gap in between is a missing standard rather than a law of nature, and Karp h
 
 ## Conclusion: one argument in four parts
 
-The four articles were one argument. Authority has to be *represented* somewhere, and the choice between a list at the resource and a reference in the subject's hand decides which questions stay cheap. That is [Part 1](/programming/authorization-models.html). A representation of either kind is inert until something *enforces* it: a reference monitor on every stage, working by absence or by judgment. That is [Part 2](/programming/authority-enforcement.html). A decision can *travel* with the request, and every copy is a debt that someone must be able to call back. That is [Part 3](/programming/carriers.html).
+The four articles were one argument. Authority has to be *represented* somewhere, and the choice between a list at the resource and a reference in the subject's hand decides which questions stay cheap. That is {% include xref.html url="/programming/authorization-models.html" text="Part 1" %}. A representation of either kind is inert until something *enforces* it: a reference monitor on every stage, working by absence or by judgment. That is {% include xref.html url="/programming/authority-enforcement.html" text="Part 2" %}. A decision can *travel* with the request, and every copy is a debt that someone must be able to call back. That is {% include xref.html url="/programming/carriers.html" text="Part 3" %}.
 
 This article took the strong version of the third step, designation and authority as one thing, and found a precondition: a substrate that can deny communication. That brings the argument back to Part 2, because denying communication is a reference monitor's job on reach. Capabilities do not replace enforcement. They are what enforcement makes possible.
 

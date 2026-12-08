@@ -1,6 +1,6 @@
 ---
 title:  "Anti-Modularity in Software Systems"
-series: "Design Tradeoffs"
+series: design-tradeoffs
 category: programming
 ---
 
