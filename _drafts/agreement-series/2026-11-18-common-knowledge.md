@@ -11,6 +11,7 @@ date: 2026-11-18
 - [Knowing is a property of sets of runs](#knowing-is-a-property-of-sets-of-runs)
 - [Common knowledge needs simultaneity](#common-knowledge-needs-simultaneity)
 - [Weaker kinds](#weaker-kinds)
+- [Decided before anyone knows](#decided-before-anyone-knows)
 - [Where real systems sit](#where-real-systems-sit)
 
 Two generals camp on opposite hills, with the enemy in the valley between them. If they attack together, they win. If only one attacks, it loses. They can talk only through messengers, who must cross the valley and may be caught. [Gray][gray] (1978) posed the problem: can the generals agree to attack together? They can't. No number of messengers makes it safe.
@@ -88,6 +89,22 @@ Their own example of ε-common knowledge is early-stopping Byzantine agreement. 
 
 They close with *internal knowledge consistency*: when it is safe to act as if a weaker kind were the real thing. Their example is a database whose sites commit a transaction at slightly different times. In that "window of vulnerability" the sites disagree, but once they all commit, they behave as if the commit had been common knowledge all along.
 
+## Decided before anyone knows
+
+The ladder starts at distributed knowledge: a fact the group could work out by pooling what its members know, though no single member knows it yet. Many protocols decide things on that rung. A decision is *explicit* when some node writes it down. It is *implicit* when it becomes true the moment a condition holds across several nodes, before any one of them knows. Two-phase locking (2PL) is the classic case. A transaction serializes at its *lock point*, the moment it holds all its locks, and no node records that moment.
+
+Order is not the only thing protocols decide this way:
+
+| What gets decided | Explicit: a node writes it down | Implicit: true once a condition holds | How others learn it later |
+| --- | --- | --- | --- |
+| The order of transactions | [Calvin's][calvin] sequencer. Commit versions in DSQL and FoundationDB. Timestamps in CockroachDB and [Spanner][spanner]. | 2PL's lock point. On one node, the log records a commit order that agrees with it. Across shards with no shared clock, no node holds the global order at all. | Often never. It matters when a reader wants a snapshot across shards. Spanner's timestamps give it lock-free read-only transactions. |
+| The commit outcome across shards | Classic two-phase commit (2PC): the coordinator logs commit or abort. Spanner's coordinator leader "logs a commit record through Paxos (or an abort if it timed out while waiting on the other participants)." | [CockroachDB's parallel commits][crdb-parallel-commits]: committed once the staging record and all intents are durable. [Cornus][cornus]: committed once every participant has logged its yes vote in shared storage, with no decision log at the coordinator. In Calvin there is no vote: the outcome follows from the log. | A node that finds a staging record checks the intents. A Cornus node reads the logged votes. 2PC's [presumed abort][r-star] is a halfway case: if no record exists, the answer is abort. |
+| Durability of a replicated write | Asynchronous replication: the primary's own write to disk decides. | [Raft][raft]: an entry is committed once its leader has stored it on a majority. Paxos: a value is chosen once a majority accepts it, [below](#where-real-systems-sit). [Aurora][aurora]: a write is durable once 4 of its 6 copies acknowledge it. | Raft followers read `leaderCommit` in a later message, as in [What TCP solves](#what-tcp-solves). A new leader reads a majority to find what was chosen. |
+| Which conflicting write wins | Any design with a decider: a lock or a check turns one write down. | Last-writer-wins: the larger timestamp wins. A CRDT: its merge function fixes the result. | Each replica computes the same answer by itself when it merges. |
+| Who leads | An election, with the result written to a log. | [Leases][leases]: the old holder's term ends when the lease runs out, with no message. Spanner's Paxos leaders hold leases of 10 seconds by default. | Each node reads its own clock, with a margin for drift. |
+
+An implicit decision saves a write or a round trip on the normal path. The cost moves to whoever must learn the decision later. They must check the condition themselves: read a majority, check every intent, or trust a clock. In the ladder's terms, the protocol leaves the decision as distributed knowledge, and someone climbs to "someone knows" only when they need to. An explicit decision pays for that climb up front. One node knows, and anyone can ask it.
+
 ## Where real systems sit
 
 None of the protocols in the Agreement series reaches common knowledge. Each settles for a weaker kind, or needs less than any of them.
@@ -96,7 +113,7 @@ None of the protocols in the Agreement series reaches common knowledge. Each set
 - **Eventual agreement needs continual common knowledge.** [Halpern, Moses and Waarts][hmw] (2001) study eventual Byzantine agreement, where processes may decide at different times. They still assume synchronous rounds, with crash or omission failures. They define *continual common knowledge*, and show that it gives necessary and sufficient conditions for this kind of agreement. Ordinary common knowledge follows a chain of "looks the same to process *i*" steps, all at one moment. Continual common knowledge also lets each step jump to any other moment of the same run, earlier or later. They use it to turn any such protocol into an optimal one, which decides as early as possible. [Alpturer, Halpern and van der Meyden][alpturer] (2023) later found an optimal program for omission failures that uses only ordinary knowledge and common knowledge, and runs in polynomial time.
 - **Paxos and Raft fall outside these results.** Every characterization above assumes synchronous rounds. Paxos and Raft run under partial synchrony, and we found no knowledge-based characterization of consensus there. Our reading: a Paxos learner decides once it knows that a value is *chosen*, meaning a majority accepted it in one ballot. "Chosen" is stable: once true, it stays true. Agreement is judged on one run, so each learner needs only to know that no other value can be chosen. Plain knowledge of a stable fact is enough, with no climb up the ladder. FLP then says that in an asynchronous network with one crash, some run never lets any process decide.
 - **Leases need only knowledge, and time supplies it.** The server may allow a write once it knows that no client still holds a lease on the file. It learns this from time passing, not from a message. [Gray and Cheriton][leases] (1989) call this "the ability to draw conclusions after a passage of time, possibly in the absence of communication." So a crashed or partitioned holder can't block the server for long: "the server must delay writes to a file for which the failed client holds a lease until that lease expires." The clock assumption is small: leases need "only that clocks have a known bounded drift, in which case the lease term can be communicated as its duration." [Ben-Zvi and Moses][ben-zvi-moses] (2014) extend Lamport's happens-before to systems with time bounds, where the passage of time carries information, as messages do.
-- **2PC and consensus make a decision durable instead of common.** Neither tells everyone at once. Both write the decision down, so any process can learn it later. 2PC writes it at one coordinator, so a participant blocks while the coordinator is down. Consensus writes it at a quorum, so the decision survives a failure. [Who fails?](/programming/who-fails.html) treats this as detecting versus masking a failure.
+- **2PC and consensus make a decision durable instead of common.** Neither tells everyone at once. Both write the decision down, so any process can learn it later. 2PC writes it at one coordinator, so a participant blocks while the coordinator is down. Consensus writes it at a quorum, so the decision survives a failure. Some designs skip even the coordinator's write, as [Decided before anyone knows](#decided-before-anyone-knows) shows. [Who fails?](/programming/who-fails.html) treats this as detecting versus masking a failure.
 - **DAG-based BFT borrows concurrent common knowledge.** Fantom's Lachesis papers ([2018][fantom], [2021][lachesis]) borrow it for a DAG-based BFT protocol. They replace "everyone concurrently knows" with "more than 2n/3 concurrently know." But they state the link to their protocol without proof, saying only that one can use "similar proofs as described in the original CCK paper." [Many proposers](/blockchain/many-proposers.html) covers DAG-based protocols.
 
 Problems that seem to need common knowledge almost never do. Each one needs something weaker, and a familiar mechanism provides it:
@@ -139,6 +156,13 @@ Common knowledge marks the limit. Every real protocol lives in the gap below it,
 11. [Beyond Lamport's Happened-Before: On Time Bounds and the Ordering of Events in Distributed Systems - Ben-Zvi and Moses][ben-zvi-moses]
 12. [Fantom: A Scalable Framework for Asynchronous Distributed Systems - Choi, Park, Nguyen and Cronje][fantom]
 13. [Lachesis: Scalable Asynchronous BFT on DAG Streams - Nguyen, Cronje, Kong, Lysenko and Guzev][lachesis]
+14. [Calvin: Fast Distributed Transactions for Partitioned Database Systems - Thomson et al.][calvin]
+15. [Spanner: Google's Globally-Distributed Database - Corbett et al.][spanner]
+16. [Parallel Commits: An Atomic Commit Protocol for Globally Distributed Transactions - Cockroach Labs][crdb-parallel-commits]
+17. [Cornus: Atomic Commit for a Cloud DBMS with Storage Disaggregation - Guo et al.][cornus]
+18. [Transaction Management in the R\* Distributed Database Management System - Mohan, Lindsay and Obermarck][r-star]
+19. [In Search of an Understandable Consensus Algorithm - Ongaro and Ousterhout][raft]
+20. [Amazon Aurora: Design Considerations for High Throughput Cloud-Native Relational Databases - Verbitski et al.][aurora]
 
 [halpern-moses]: https://arxiv.org/abs/cs/0006009 "Knowledge and Common Knowledge in a Distributed Environment"
 [gray]: https://doi.org/10.1007/3-540-08755-9_9 "Notes on Data Base Operating Systems"
@@ -153,5 +177,12 @@ Common knowledge marks the limit. Every real protocol lives in the gap below it,
 [ben-zvi-moses]: https://doi.org/10.1145/2542181 "Beyond Lamport's Happened-Before: On Time Bounds and the Ordering of Events in Distributed Systems"
 [fantom]: https://arxiv.org/abs/1810.10360 "Fantom: A Scalable Framework for Asynchronous Distributed Systems"
 [lachesis]: https://arxiv.org/abs/2108.01900 "Lachesis: Scalable Asynchronous BFT on DAG Streams"
+[calvin]: https://dl.acm.org/doi/10.1145/2213836.2213838 "Calvin: Fast Distributed Transactions for Partitioned Database Systems"
+[spanner]: https://www.usenix.org/system/files/conference/osdi12/osdi12-final-16.pdf "Spanner: Google's Globally-Distributed Database"
+[crdb-parallel-commits]: https://www.cockroachlabs.com/blog/parallel-commits/ "Parallel Commits: An atomic commit protocol for globally distributed transactions"
+[cornus]: https://www.vldb.org/pvldb/vol16/p379-guo.pdf "Cornus: Atomic Commit for a Cloud DBMS with Storage Disaggregation"
+[r-star]: https://doi.org/10.1145/7239.7266 "Transaction Management in the R* Distributed Database Management System"
+[raft]: https://raft.github.io/raft.pdf "In Search of an Understandable Consensus Algorithm"
+[aurora]: https://www.allthingsdistributed.com/files/p1041-verbitski.pdf "Amazon Aurora: Design Considerations for High Throughput Cloud-Native Relational Databases"
 
 ## Footnotes <!-- omit in toc -->
