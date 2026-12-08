@@ -1,4 +1,4 @@
-"""Generate figures 01b, 02, 03, 04, 07, and 09 through 13 for the "Carving a database at its joints" post.
+"""Generate figures 01b, 02, 03, 04, 05b, 07, and 09 through 13 for the "Carving a database at its joints" post.
 
 Run `python3 assets/db-cuts/gen_figs.py`; it writes the SVGs next to itself.
 The other SVGs in this folder are drawn by hand or elsewhere.
@@ -259,6 +259,84 @@ def replication_paths():
                 f'stroke-width="1.5" marker-end="url(#ar-or)"/>')
         svg.text(164, ly - 6, label, 11, fill=ORANGE, anchor="start")
         footer(x, name, ex)
+    return svg.render()
+
+
+def split_families():
+    rows = ["SQL", "Access methods", "Buffer pool + log", "Disk"]
+    app_y, row_y = 104, {"SQL": 162, "Access methods": 220, "Buffer pool + log": 278, "Disk": 336}
+    x0, cw, gap, lw, bh = 20, 124, 25, 32, 26
+    lane_gap = (cw - 3 * lw) / 2
+    # (family, top layer of each slice, what crosses the split joint, owner-decider, separate-decider).
+    # None: no split, and shared memory's column holds the row labels instead.
+    families = [
+        ("Shared memory", None, "Postgres, MySQL", "Owner-decider", "Separate-decider"),
+        ("Shared nothing", "SQL", "SQL queries", "Vitess, Citus", "Calvin"),
+        ("Shared key-value store", "Access methods", "key-value reads, writes", "CockroachDB, Spanner", "DSQL, FoundationDB"),
+        ("Shared buffer pool", "Buffer pool + log", "remote memory reads", "FaRM", "NAM-DB"),
+        ("Shared disk", "Disk", "pages and log records", "Aurora Multi-Master", "Oracle RAC"),
+    ]
+    svg = Svg(760, 494, "Five columns, one per family, each a stack of SQL, access methods, buffer pool and log, "
+              "and disk under the application. Shared memory is one machine that runs the whole stack. In the "
+              "other four, a blue line marks the split joint. Above it, three nodes each run the upper layers over "
+              "the whole database; below it, the data is split into three slices, each with one owner that runs "
+              "the lower layers. Arrows from the nodes cross the line to slices they do not sit above. Shared nothing "
+              "splits above SQL, and SQL queries cross. Shared key-value store splits below SQL, and key-value reads "
+              "and writes cross. Shared buffer pool splits below the access methods, and remote memory reads cross. "
+              "Shared disk splits below the buffer pool and log, and pages and log records cross. The lower the "
+              "split joint, the more layers each node runs over the whole database. Two rows below name each family's "
+              "designs by who decides. Owner-decider: Vitess and Citus, CockroachDB and Spanner, FaRM, and Aurora "
+              "Multi-Master. Separate-decider: Calvin, DSQL and FoundationDB, NAM-DB, and Oracle RAC.")
+    svg.add(f'<defs><marker id="ar-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" '
+            f'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{BLUE}"/></marker></defs>')
+    svg.header("Where the data divides into slices",
+               ["Above the split joint, every node runs its layers over the whole database. Below it, each slice has one owner.",
+                "Shaded: the layers split into slices. The lower the split joint, the more of the stack each node runs over all the data.",
+                "Arrows: any node reaches any slice, through the interface named under each column."])
+
+    def lane(x, names):
+        prev = None
+        for n in names:
+            y = row_y[n]
+            svg.rect(x, y, lw, bh, STORE if n == "Disk" else WHITE)
+            if prev is not None:
+                seg(svg, x + lw / 2, prev + bh, x + lw / 2, y, LINE, 1.25)
+            prev = y
+
+    for y in (428, 458):
+        seg(svg, x0, y, x0 + 5 * cw + 4 * gap, y, STORE, 1)
+    for k, (fam, first, crosses, owner, separate) in enumerate(families):
+        x = x0 + k * (cw + gap)
+        svg.rect(x, app_y, cw, bh, WHITE)
+        svg.text(x + cw / 2, app_y + 17, "App + router" if first == "SQL" else "Application", 11, fill=DIM)
+        if first is None:
+            for n in rows:
+                svg.rect(x, row_y[n], cw, bh, STORE if n == "Disk" else WHITE)
+                svg.text(x + cw / 2, row_y[n] + 17, n, 11)
+        else:
+            cut = rows.index(first)
+            top = row_y[first]
+            above_bottom = (row_y[rows[cut - 1]] if cut else app_y) + bh
+            joint_y = (above_bottom + top) / 2
+            svg.rect(x - 4, top - 8, cw + 8, row_y["Disk"] + bh + 8 - (top - 8), BLUE, None, 6, ' fill-opacity="0.09"')
+            lanes = [x + i * (lw + lane_gap) for i in range(3)]
+            for lx in lanes:
+                if cut:
+                    lane(lx, rows[:cut])
+                lane(lx, rows[cut:])
+            svg.line(x - 6, joint_y, x + cw + 6, BLUE, False)
+            # Two crossings that skip the slice directly below show that every node reaches every slice.
+            for src, dst in [(0, 1), (2, 0)]:
+                svg.add(f'<line x1="{lanes[src] + lw / 2}" y1="{above_bottom}" x2="{lanes[dst] + lw / 2}" '
+                        f'y2="{top - 2}" stroke="{BLUE}" stroke-width="1.5" marker-end="url(#ar-blue)"/>')
+        svg.text(x + cw / 2, 398, fam, 12, 600)
+        svg.text(x + cw / 2, 414, crosses, 10.5, fill=BLUE if first else DIM)
+        if first is None:
+            svg.text(x, 447, owner, 11, 600, anchor="start")
+            svg.text(x, 477, separate, 11, 600, anchor="start")
+        else:
+            svg.text(x + cw / 2, 447, owner, 10.5, fill=DIM)
+            svg.text(x + cw / 2, 477, separate, 10.5, fill=DIM)
     return svg.render()
 
 
@@ -748,7 +826,7 @@ def calvin():
 
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
 for name, fig in [("01b-three-choices", three_choices), ("02-two-sequences", two_sequences), ("03-joints-map", joints_map),
-                  ("04-replication-paths", replication_paths),
+                  ("04-replication-paths", replication_paths), ("05b-split-families", split_families),
                   ("07-decision-tree", decision_tree),
                   ("09-aurora", aurora), ("10-cockroachdb", cockroachdb), ("11-dsql", dsql),
                   ("12-calvin", calvin), ("13-space-time", space_time)]:
