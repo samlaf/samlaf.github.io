@@ -6,6 +6,12 @@ date: 2026-06-03
 
 This page is the map for three series. Each one follows the same request, from a subject to an object, and each one stops at a different question. The {% include xref.html url="/programming/crypto-series-intro.html" text="applied crypto series" %} ends holding a key. The {% include xref.html url="/programming/identity-series-intro.html" text="identity series" %} asks whose key it is. The {% include xref.html url="/programming/authorization-series-intro.html" text="authorization series" %} asks what the holder may do.
 
+- [One request, four stages](#one-request-four-stages)
+- [Three regions](#three-regions)
+- [The adversary](#the-adversary)
+- [The guarantee](#the-guarantee)
+- [Seams to resolve](#seams-to-resolve)
+
 ## One request, four stages
 
 A request passes through four stages on its way to an effect:

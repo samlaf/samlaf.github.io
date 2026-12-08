@@ -5,6 +5,18 @@ category: programming
 
 Multiplexing means sharing one resource among many users. Time-division multiplexing (TDM) is still everywhere, in Wi-Fi, 5G, Bluetooth, and your OS scheduler, but rarely in its textbook "fixed slot per user" form. Modern systems combine several kinds of sharing at once. This article sorts all of them into a single picture.
 
+- [The big picture](#the-big-picture)
+- [Level 1: floors](#level-1-floors)
+- [Level 2: carving a floor](#level-2-carving-a-floor)
+- [Level 3: height (power)](#level-3-height-power)
+- [Who decides: allocation policy](#who-decides-allocation-policy)
+- [The full taxonomy](#the-full-taxonomy)
+- [In practice](#in-practice)
+  - [Real links, on one scale](#real-links-on-one-scale)
+  - [Bluetooth LE: below the first step](#bluetooth-le-below-the-first-step)
+  - [Jamming](#jamming)
+- [Takeaways](#takeaways)
+
 ## The big picture
 
 A communication channel offers three nested things to share:

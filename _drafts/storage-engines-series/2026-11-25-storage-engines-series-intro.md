@@ -12,6 +12,10 @@ Every engine makes the same promise in different ways. A hash table, a B+tree, a
 
 This series works from the top down. It starts with what a store promises, then the structures that keep the promise, then where those structures live, and ends with a whole engine. A last case study puts all of it under one extra duty: proving the state.
 
+- [The map](#the-map)
+- [The articles](#the-articles)
+- [How it fits with the other series](#how-it-fits-with-the-other-series)
+
 ## The map
 
 ```

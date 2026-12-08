@@ -18,6 +18,16 @@ As a newcomer, getting a mental model of how exactly each of these differ and wh
 
 My goal with this accompanying blog post is to describe my diagram, and present a **general**, visual framework for classifying and comparing the different ethereum scaling solutions, which to me has also proven useful in solidifying my understanding of blockchain [data structures](https://arxiv.org/pdf/2108.05513.pdf). We purposefully leave out many details, as there are other, more in depth [articles](https://mirror.xyz/dcbuilder.eth/QX_ELJBQBm1Iq45ktPsz8pWLZN1C52DmEtH09boZuo0) that compare the different implementations that have started to emerge for each solution, and the companies developing them. We also leave aside [sharding](https://vitalik.ca/general/2021/04/07/sharding.html) as it is much more involved, and harder to fit into this visual framework.
 
+- [On-chain vs Off-chain data](#on-chain-vs-off-chain-data)
+- [Block header/body and State](#block-headerbody-and-state)
+- [Sidechains](#sidechains)
+- [Off-chain](#off-chain)
+- [Layer 2 solutions](#layer-2-solutions)
+  - [State channels](#state-channels)
+  - [Plasma](#plasma)
+  - [Rollups](#rollups)
+- [Conclusion](#conclusion)
+
 ## On-chain vs Off-chain data
 
 Let's start with a macro overview of the different parts of the diagram and how they are related to the blockchain. First of all, we often hear people using the words "onchain" and "offchain" to describe whatever they are doing on the blockchain, and contrast it with centralized exchanges or AWS or whatever other "offchain" platform. This view is quite coarse, and leaves out the entire subtleties that this article aims to elucidate.

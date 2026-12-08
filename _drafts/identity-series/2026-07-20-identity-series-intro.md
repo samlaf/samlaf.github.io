@@ -6,6 +6,12 @@ date: 2026-07-20
 
 This is the intro to a short series on identity — not identity *management*, but the structure underneath it: what it means to say a key belongs to someone, who gets to write that fact down, how long it stays true, and what the internet actually does about it for hosts, humans, and workloads.
 
+- [The gap between two series](#the-gap-between-two-series)
+- [Everything here is a binding](#everything-here-is-a-binding)
+- [Three kinds of principal](#three-kinds-of-principal)
+- [Why names at all](#why-names-at-all)
+- [The articles](#the-articles)
+
 ## The gap between two series
 
 The {% include xref.html url="/programming/crypto-series-intro.html" text="applied crypto series" %} ends holding a key. It can make a channel with it, protect bytes under it, and prove to a counterparty that it holds it. What it cannot do is say *whose* key it is. Every cryptographic statement is relative to a key — "produced by the holder of K," "readable only by the holder of K" — and no amount of cryptography turns K into `example.com` or Alice.

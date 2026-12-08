@@ -15,6 +15,11 @@ Working title.
 
 **Scope:** Part 2 owns leader handover; this post assumes some consensus core runs underneath. Part 4 owns the next split, ordering from execution.
 
+- [1. The grid](#1-the-grid)
+- [2. MCP](#2-mcp)
+- [3. BigDipper](#3-bigdipper)
+- [4. DAGs](#4-dags)
+
 ## 1. The grid
 
 MCP here means multiple concurrent proposers.

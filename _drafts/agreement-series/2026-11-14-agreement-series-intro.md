@@ -8,6 +8,11 @@ Every replicated system makes two kinds of promise. One is to its clients: what 
 
 {% include xref.html url="/programming/carving-a-database-at-its-joints.html" text="Carving a database at its joints" %} treats each replica group as one node that decides what commits. This series opens that node up.
 
+- [Safety and liveness](#safety-and-liveness)
+- [The map](#the-map)
+- [Where each part sits](#where-each-part-sits)
+- [The articles](#the-articles)
+
 ## Safety and liveness
 
 [Lamport][lamport-proving] (1977) split the properties of a concurrent system in two. A *safety* property says nothing bad ever happens: a read never returns a value that was overwritten. A *liveness* property says something good eventually happens: every request gets an answer. [Alpern and Schneider][alpern-schneider] (1985) proved that every property is a safety property combined with a liveness property.[^properties] Consensus itself has this shape. Two of its properties are safety: *agreement*, no two processes decide differently, and *validity*, the decision is a value someone proposed. The third is liveness: *termination*, every correct process eventually decides. So the series is about when machines must agree, and safety and liveness are how it measures what agreeing costs. It takes them in that order:

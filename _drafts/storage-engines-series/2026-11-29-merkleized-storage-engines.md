@@ -13,6 +13,21 @@ Working title.
 
 **Scope:** this is a case study for the series. {% include xref.html url="/programming/pointers-all-the-way-down.html" text="Pointers all the way down" %} owns what a pointer is and what following one costs; hash keys vs path keys is that question again. {% include xref.html url="/programming/versions-and-conflicts.html" text="Versions and conflicts" %} owns versions; path-based storage with reverse diffs is undo-log versioning. Why the network agrees on the root at all belongs to {% include xref.html url="/blockchain/ordering-without-executing.html" text="Ordering without executing" %}, in the BFT consensus series.
 
+- [0. Hook (from the hackmd intro)](#0-hook-from-the-hackmd-intro)
+- [1. Geth](#1-geth)
+  - [1.1 Hash-key storage](#11-hash-key-storage)
+  - [1.2 Snapshot flat DB](#12-snapshot-flat-db)
+  - [1.3 Path-based storage](#13-path-based-storage)
+  - [1.4 How geth uses these databases](#14-how-geth-uses-these-databases)
+- [2. Two ways to do better](#2-two-ways-to-do-better)
+  - [2.1 The trie as the index](#21-the-trie-as-the-index)
+  - [2.2 Turbo-geth, Erigon, Reth](#22-turbo-geth-erigon-reth)
+- [3. Future](#3-future)
+  - [3.1 Binary trees](#31-binary-trees)
+  - [3.2 Sparse Merkle trees](#32-sparse-merkle-trees)
+  - [3.3 QMDB](#33-qmdb)
+- [References](#references)
+
 ## 0. Hook (from the hackmd intro)
 
 Vitalik is trying very hard to make state tree research [sexy again](https://x.com/VitalikButerin/status/1817391697254371344),

@@ -15,6 +15,16 @@ Working title.
 - The leader axis (QuePaxa, Raft elections) lives in Part 4. Section 5 hands off to it.
 - Wait-free linearizable reads (Gryff, Ellis Michael) live in the reads post.
 
+- [1. The scheduler as adversary](#1-the-scheduler-as-adversary)
+- [2. The table](#2-the-table)
+  - [From deadlock-free to starvation-free](#from-deadlock-free-to-starvation-free)
+- [3. A crash is a thread that never runs again](#3-a-crash-is-a-thread-that-never-runs-again)
+- [4. Wait-free for whom?](#4-wait-free-for-whom)
+- [5. Consensus is obstruction-free; a leader buys the rest](#5-consensus-is-obstruction-free-a-leader-buys-the-rest)
+- [6. Readers that never wait](#6-readers-that-never-wait)
+- [Open questions](#open-questions)
+- [References](#references)
+
 ## 1. The scheduler as adversary
 
 Context: multicore shared memory, so the usual requirements are strong. Safety is usually linearizability. Liveness is the interesting part.

@@ -10,6 +10,14 @@ database instead of negotiating, a protocol accreted over fifty years of
 vendor dialects. Strange designs usually get replaced. This one keeps burying
 its replacements. This post is about why — and the answer is not nostalgia.
 
+- [Two kinds of program on the stack](#two-kinds-of-program-on-the-stack)
+- [The thought experiment](#the-thought-experiment)
+- [The middle box is load-bearing](#the-middle-box-is-load-bearing)
+- [The catch that actually sinks it](#the-catch-that-actually-sinks-it)
+- [Three ways people try anyway](#three-ways-people-try-anyway)
+- [Where this leaves us](#where-this-leaves-us)
+- [Further reading](#further-reading)
+
 ## Two kinds of program on the stack
 
 First, be precise about what runs on this thing. The two posts before this

@@ -8,6 +8,22 @@ In May 2022, Victor Shoup analyzed the Solana whitepaper and wrote [Proof of His
 
 This blog post is an amateur attempt to follow in Shoup's footsteps, this time analyzing the DoubleZero protocol, based on their [whitepaper](https://doublezero.xyz/whitepaper.pdf), [articles](https://doublezero.xyz/journal) and public [docs](https://docs.malbeclabs.com/) (their [github](https://github.com/doublezerofoundation) is mostly empty). My conclusion after a week of research is not nearly as dire, and I am extremely excited by the project. That being said, I am unconvinced by their Proof of Utility economic primitive and feel that it needs a lot more research. Given that Shoup is a consensus expert, whereas I am neither a networking nor an economics expert, I will leave the followup article "Proof of Utility: what is it good for?" for someone else to write. With that out of the way, let's dive in.
 
+- [What is DoubleZero?](#what-is-doublezero)
+  - [Who?](#who)
+  - [What?](#what)
+  - [Where?](#where)
+  - [When?](#when)
+  - [Why?](#why)
+  - [How to join?](#how-to-join)
+- [Has this been attempted before?](#has-this-been-attempted-before)
+- [Bullish case for DoubleZero](#bullish-case-for-doublezero)
+- [Bearish case for DoubleZero](#bearish-case-for-doublezero)
+- [Whitepaper Quotes](#whitepaper-quotes)
+  - [Network Layer](#network-layer)
+  - [DoubleZero Architecture](#doublezero-architecture)
+  - [Other Usecases for the DoubleZero Network](#other-usecases-for-the-doublezero-network)
+  - [BFT and Governance](#bft-and-governance)
+
 ## What is DoubleZero?
 
 DoubleZero works across multiple planes, but the very succinct take is that it's a blockchain CDN, attempting to be a decentralized and marketplace driven Cloudflare alternative for blockchain content filtering and low-latency low-jitter delivery. It is developing its own IXP(s) to allow large validator and network connection providers to peer and communicate over faster multicast lanes. It's also developing its own FPGA implementation for edge filtering of transactions.

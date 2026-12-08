@@ -17,6 +17,18 @@ backspace, line editing, Ctrl-C — is the kernel's line discipline or the
 application. The emulator knows three things: cells, a cursor, and a byte
 protocol.
 
+- [It used to be hardware](#it-used-to-be-hardware)
+- [A bidirectional codec](#a-bidirectional-codec)
+- [The input half: an encoder](#the-input-half-an-encoder)
+- [The output half: a parser and a screen model](#the-output-half-a-parser-and-a-screen-model)
+- [The control plane is in-band](#the-control-plane-is-in-band)
+- [terminfo: the third question](#terminfo-the-third-question)
+- [Aside: ssh, or two of everything](#aside-ssh-or-two-of-everything)
+- [Aside: so where is the shell?](#aside-so-where-is-the-shell)
+- [The shape of the thing](#the-shape-of-the-thing)
+- [Try it](#try-it)
+- [Further reading](#further-reading)
+
 ## It used to be hardware
 
 The word *emulator* is literal. A VT100 was a physical object: a keyboard, a

@@ -15,6 +15,14 @@ Working title.
 
 **Scope:** descriptive. Part 2 owns the theory under the composition camp (algebraic effects, coroutines, forking). Parts 3 and 4 own permission gates and sandboxing.
 
+- [1. What a harness is](#1-what-a-harness-is)
+- [2. Compressed history](#2-compressed-history)
+- [3. The split](#3-the-split)
+- [4. Model-authored: RLM and Prime Agent](#4-model-authored-rlm-and-prime-agent)
+- [5. Composition-first: Cordis and DeepSeek Harness](#5-composition-first-cordis-and-deepseek-harness)
+- [6. Open questions for this part](#6-open-questions-for-this-part)
+- [References](#references)
+
 ## 1. What a harness is
 
 Lilian Weng's framing is the cleanest — early agent frameworks were "LLM + memory + tools + planning + action," whereas harness engineering adds workflow and loop design, evaluation, permission control, and persistent state management. It is closer to runtime and OS design than to prompt templating.

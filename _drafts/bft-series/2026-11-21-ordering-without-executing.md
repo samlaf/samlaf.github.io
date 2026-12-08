@@ -13,6 +13,10 @@ Working title.
 
 **Scope:** Part 3 owns the first split, spreading data from ordering it. {% include xref.html url="/programming/merkleized-storage-engines.html" text="Merkleized storage engines" %} owns how a node stores the tree behind the root. SMR itself is defined in {% include xref.html url="/programming/why-isolation-needs-consensus.html" text="Why isolation needs consensus" %}.
 
+- [1. Separating ordering from state updates](#1-separating-ordering-from-state-updates)
+- [2. Why agree on a Merkle root at all?](#2-why-agree-on-a-merkle-root-at-all)
+- [3. Solana: no state root](#3-solana-no-state-root)
+
 ## 1. Separating ordering from state updates
 
 Blockchains are best seen as [state machine replication](https://decentralizedthoughts.github.io/2019-10-15-consensus-for-state-machine-replication/).

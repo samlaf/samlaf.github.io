@@ -42,6 +42,23 @@ Additionally, the Financial Stability Oversight Council (FSOC) can designate cer
 | 8   | DTC (Depository Trust Company)            | CSD / SSS      | SEC               | DTCC                                 |
 
 
+- [1. Payment Systems (PS)](#1-payment-systems-ps)
+  - [Top-left: Fedwire (large + instant)](#top-left-fedwire-large--instant)
+  - [Top-right: NSS (large + batch)](#top-right-nss-large--batch)
+  - [Bottom-right: FedACH (small + batch)](#bottom-right-fedach-small--batch)
+  - [Bottom-left: FedNow (small + instant)](#bottom-left-fednow-small--instant)
+- [2. Central Securities Depositories (CSDs)](#2-central-securities-depositories-csds)
+- [3. Securities Settlement Systems (SSS)](#3-securities-settlement-systems-sss)
+- [4. Central Counterparties (CCPs)](#4-central-counterparties-ccps)
+- [5. Trade Repositories (TRs)](#5-trade-repositories-trs)
+- [Financial Asset Classes](#financial-asset-classes)
+- [What makes a SIFMU significantly important?](#what-makes-a-sifmu-significantly-important)
+  - [Why EPN isn't a SIFMU](#why-epn-isnt-a-sifmu)
+  - [Why card networks aren't SIFMUs](#why-card-networks-arent-sifmus)
+  - [Operational vs Financial Risk](#operational-vs-financial-risk)
+- [Questions to test your understanding](#questions-to-test-your-understanding)
+- [References](#references)
+
 ## 1. Payment Systems (PS)
 
 Infrastructure, along with procedures and rules for the transfer of funds between participants. In other words, the pipes (or "rails") for moving money between institutions. They execute the transfer of funds, not just record it.

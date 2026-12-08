@@ -10,6 +10,12 @@ His main critique, that "people don't want to run their own servers", isn't tech
 
 Vitalik stood up and defended our space as any great figurehead should, but in doing so he decided not to touch on the small, technical and less broad-reaching, not complete accurate critiques that Moxie makes. My goal here is just to point them out.
 
+- [1. NFTs are only a pointer to the data](#1-nfts-are-only-a-pointer-to-the-data)
+  - [1.1 Hash commitments](#11-hash-commitments)
+  - [1.2 Accepting decentralized dynamic NFTs](#12-accepting-decentralized-dynamic-nfts)
+- [2. ERC-721 and NFT royalties](#2-erc-721-and-nft-royalties)
+- [Conclusion](#conclusion)
+
 ## 1. NFTs are only a pointer to the data
 
 Let's take a look at some random [CryptoKitty NFT](https://opensea.io/assets/0x06012c8cf97bead5deae237070f9587f8e7a266d/229795) on opensea. Right clicking on the image leads to... [google photos](https://lh3.googleusercontent.com/sdy97_Rs91B8taHT3DbvR7ub1aGeoTzfJ_OdK91Bn-PiQdjJArRGE1baA40RIimwaz0thLCz1reUvvlp6rJSyu6l=w600)! An oft seen NFT architecture looks like

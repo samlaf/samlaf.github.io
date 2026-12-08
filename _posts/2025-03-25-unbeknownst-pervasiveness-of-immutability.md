@@ -18,6 +18,18 @@ But the practically minded programmer who wants to get shit done, fast, will hav
 This debate is certainly interesting, but is missing the forest for the trees. Immutability is a much broader concept, which has pervaded modern day computer systems. The goal of this article is not to advocate for the unreasonable effectiveness of immutable data structures, but rather to open peoples' eyes to the unbeknownst pervasiveness of immutability as a concept, and to its multiple shapes and forms.
 
 
+- [Memory + CPU](#memory--cpu)
+- [Single-Node Storage](#single-node-storage)
+- [Distributed Storage](#distributed-storage)
+- [Infra / DevOps](#infra--devops)
+- [Web Related](#web-related)
+- [Operating Systems](#operating-systems)
+- [Data Processing](#data-processing)
+- [Security Models](#security-models)
+- [Software Design Patterns](#software-design-patterns)
+- [VCS + Package Management + Build Systems](#vcs--package-management--build-systems)
+- [Conclusion](#conclusion)
+
 ## Memory + CPU
 
 | Category             | Mutable              | Immutable                             |

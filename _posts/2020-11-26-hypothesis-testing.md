@@ -6,6 +6,14 @@ Statistical hypothesis testing can be very [confusing](https://en.wikipedia.org/
 
 Perhaps if we had better statistical education our scientific journals wouldn't be filled with [false research findings](https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124). Life does have a tendency to get hectically busy, so no one can be blamed, but I am a firm believer that knowledge acquisition should remain driven by real-world demand and events. With the current COVID-19 global pandemic constantly in the news lately and companies like Pfizer and BioNTech recently announcing a vaccine with [90% efficacy in clinical trials](https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(20)32472-7/fulltext), there doesn't seem to be a better time than now to learn about hypothesis testing! Not only will this knowledge help you understand and critique the claims being made by researchers and journalists,  it will also very likely transfer to other areas of interest to you, whether they be [economics, electrical engineering, or particle physics](https://en.wikipedia.org/wiki/Neyman%E2%80%93Pearson_lemma#Application_in_economics), just to name a few.
 
+- [What are we testing?](#what-are-we-testing)
+- [A manufacturing example](#a-manufacturing-example)
+- [Formalizing the problem](#formalizing-the-problem)
+- [How powerful is our test?](#how-powerful-is-our-test)
+- [Most Powerful Test: Neyman-Pearson Lemma](#most-powerful-test-neyman-pearson-lemma)
+- [Bibliography](#bibliography)
+- [Footnotes](#footnotes)
+
 ## What are we testing?
 
 Anyone who has taken a course in statistics or tried learning from reading Wikipedia probably has nightmares filled with endless lists of terms such as

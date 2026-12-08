@@ -18,6 +18,16 @@ Working title.
 - Lock-free and latch-free progress is owned by {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %}.
 - Consensus numbers and "serializability is CAS on many objects" are owned by {% include xref.html url="/programming/why-isolation-needs-consensus.html" text="Why isolation needs consensus" %}.
 
+- [1. Where the time goes](#1-where-the-time-goes)
+- [2. The four overheads, and what in-memory engines do](#2-the-four-overheads-and-what-in-memory-engines-do)
+  - [Buffer pool](#buffer-pool)
+  - [Latches](#latches)
+  - [Locks](#locks)
+  - [Logging](#logging)
+- [3. Transactional memory asks the same three questions](#3-transactional-memory-asks-the-same-three-questions)
+- [Open questions](#open-questions)
+- [References](#references)
+
 ## 1. Where the time goes
 
 - Harizopoulos, Abadi, Madden, Stonebraker, ["OLTP Through the Looking Glass, and What We Found There"](https://dl.acm.org/doi/10.1145/1376616.1376713) (SIGMOD 2008). They stripped Shore down one component at a time.

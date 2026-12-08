@@ -10,6 +10,14 @@ This series argues that they are all one problem, solved again at every boundary
 
 RINA is the most complete design built on that idea, and the series borrows its vocabulary. It isn't the only proposal for fixing what the Internet got wrong. {% include xref.html url="/programming/future-internets.html" text="Part 4" %} sets it beside NDN, which argues that most traffic isn't a conversation at all, and SCION, which hands the choice of path back to the sender. Each one questions an assumption the rest of the series makes.
 
+- [The map](#the-map)
+  - [The map, level by level](#the-map-level-by-level)
+  - [Where virtual synchrony sits](#where-virtual-synchrony-sits)
+  - [How RINA reads the map](#how-rina-reads-the-map)
+- [Three lenses](#three-lenses)
+- [The articles](#the-articles)
+- [References](#references)
+
 ## The map
 
 Here is the stack the series works with, from what the application cares about down to the wire:

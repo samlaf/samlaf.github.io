@@ -11,6 +11,13 @@ That approach might have worked for simple Heroku web-apps of the day, but a sin
 
 We're in 2025, and misconfiguration is still the [largest source of production large-scale bugs](https://danluu.com/postmortem-lessons/). Rust made its way as the top-of-chain safe programming language. Is there a safe config language that can do the same for devops? Bicep, CUE, Dhall, Json-e, Jsonnet, KCL, Nickel, Pkl, Starlark have all proliferated to try to solve this problem.
 
+- [Config Complexity Clock](#config-complexity-clock)
+- [DSL Config Pendulum](#dsl-config-pendulum)
+- [Why do we need any of these config DSLs?](#why-do-we-need-any-of-these-config-dsls)
+- [What makes these DSLs safe?](#what-makes-these-dsls-safe)
+- [Cue](#cue)
+- [Will these languages generalize beyond Config Management?](#will-these-languages-generalize-beyond-config-management)
+
 ## Config Complexity Clock
 
 As a system grows, typically so does its feature set and related configuration: see google chrome's [1400 CLI flags](https://peter.sh/experiments/chromium-command-line-switches/) for a scary example. Most seasoned devops engineers are likely familiar with the [configuration complexity clock](https://mikehadlow.blogspot.com/2012/05/configuration-complexity-clock.html); if not by name then no doubt at least by concept.

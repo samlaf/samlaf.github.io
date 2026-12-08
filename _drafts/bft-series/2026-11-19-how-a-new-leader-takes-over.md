@@ -18,6 +18,13 @@ The tradeoff is roughly "faster finalization, weaker signals along the way" agai
 
 **Scope:** {% include xref.html url="/programming/agreeing-while-machines-fail.html" text="Agreeing while machines fail" %} owns the crash-tolerant leader axis, Raft's election rule, and Flexible Paxos; link to it. Part 1 owns the quorum math (why n ≥ 3f + 1); this post uses it.
 
+- [1. The question every protocol answers](#1-the-question-every-protocol-answers)
+- [2. Comparison](#2-comparison)
+- [3. PBFT and Simplex lines of work](#3-pbft-and-simplex-lines-of-work)
+- [4. Simplex in detail](#4-simplex-in-detail)
+- [5. Aside: which protocol is the Raft of BFT?](#5-aside-which-protocol-is-the-raft-of-bft)
+- [6. Bedrock's design space, on these axes](#6-bedrocks-design-space-on-these-axes)
+
 ## 1. The question every protocol answers
 
 - The new leader's danger: some honest node may hold a certificate the leader hasn't seen.

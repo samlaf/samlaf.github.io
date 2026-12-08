@@ -13,6 +13,17 @@ Working title.
 
 **Scope:** Part 1 owns abstract data types and contracts. Part 3 owns what a pointer costs and how that sets node size. Lock-free structures stay in {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %} as examples. Single-engine concurrency control and recovery live in the Databases series.
 
+- [1. Arrays and pointers](#1-arrays-and-pointers)
+- [2. Which structure for which question](#2-which-structure-for-which-question)
+- [3. Pairs of structures](#3-pairs-of-structures)
+  - [Array plus list: the hash table itself](#array-plus-list-the-hash-table-itself)
+  - [Tree plus hash index](#tree-plus-hash-index)
+  - [Two indexes for two questions: the LRU cache](#two-indexes-for-two-questions-the-lru-cache)
+- [4. Persistent structures (in the functional sense)](#4-persistent-structures-in-the-functional-sense)
+- [5. Durable structures (in the database sense)](#5-durable-structures-in-the-database-sense)
+- [6. Database indexes](#6-database-indexes)
+- [Open questions](#open-questions)
+
 ## 1. Arrays and pointers
 
 - Every structure is built from arrays (contiguous memory) and pointers (a reference to memory elsewhere).

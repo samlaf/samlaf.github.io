@@ -15,6 +15,14 @@ Working title.
 
 **Scope:** Part 1 owns the description of Cordis, DSH, RLM, and Prime Agent. Part 3 owns the sandbox boundary, and Part 4 owns deciding and delegating authority. Part 5 owns building the fork: world snapshots, trace and replay, and the experiments.
 
+- [1. Algebraic effects and handlers](#1-algebraic-effects-and-handlers)
+- [2. Coroutines: the mechanism underneath](#2-coroutines-the-mechanism-underneath)
+- [3. Reversibility: Erlang/OTP and OSGi](#3-reversibility-erlangotp-and-osgi)
+- [4. Probabilistic programming: the missing trick](#4-probabilistic-programming-the-missing-trick)
+- [5. The three fork tiers](#5-the-three-fork-tiers)
+- [6. Why forking is hard at all](#6-why-forking-is-hard-at-all)
+- [References](#references)
+
 ## 1. Algebraic effects and handlers
 
 Plotkin & Power (2001) gave the algebraic theory of computational effects; Plotkin & Pretnar (2009) introduced *handlers*; Kammar, Lindley & Oury (2013, "Handlers in Action") made them practical. The model: treat effectful functions as *abstract operations* (interfaces decoupled from implementation), and let *handlers* discharge them. Handlers compose. A runtime keeps a stack and dispatches each operation to the topmost handler that can discharge it; anything not discharged forwards further down.

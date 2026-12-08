@@ -9,6 +9,16 @@ Broadcast is a very useful distributed systems primitive. It is often presented 
 
 Yet, perhaps adding to the confusion, broadcast and agreement (binary consensus) can be proven [equivalent](https://decentralizedthoughts.github.io/2020-09-14-broadcast-from-agreement-and-agreement-from-broadcast/). What the...
 
+- [Terminating Broadcast vs Binary Consensus](#terminating-broadcast-vs-binary-consensus)
+- [Broadcast Liveness Hierarchy](#broadcast-liveness-hierarchy)
+  - [Solutions for CB and RB](#solutions-for-cb-and-rb)
+- [Asymmetric crypto and Broadcast Setup](#asymmetric-crypto-and-broadcast-setup)
+- [View change triggers](#view-change-triggers)
+- [Conclusion](#conclusion)
+  - [Next Steps: Provability Hierarchy](#next-steps-provability-hierarchy)
+- [References](#references)
+- [Footnotes](#footnotes)
+
 ## Terminating Broadcast vs Binary Consensus
 
 Distributed system problems are typically defined in terms of the liveness and safety properties that their solutions must respect. We follow the definitions from [here](https://decentralizedthoughts.github.io/2020-09-14-broadcast-from-agreement-and-agreement-from-broadcast/), but qualify "Broadcast" as "Terminating Broadcast" to prevent confusing it with other forms of broadcast (see section below). Note that we also rename the "agreement" property to "consistency".

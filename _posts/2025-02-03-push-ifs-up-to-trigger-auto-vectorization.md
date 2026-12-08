@@ -12,6 +12,12 @@ In this article:
     - auto-vectorization won't happen... automatically :(
 
 
+- [Function to Optimize and Context](#function-to-optimize-and-context)
+- [Cost of the clean functional form](#cost-of-the-clean-functional-form)
+- [Moving the If outside of the For](#moving-the-if-outside-of-the-for)
+- [Fast functional form](#fast-functional-form)
+  - [SIMD Assembly Output](#simd-assembly-output)
+
 ## Function to Optimize and Context
 
 Woke up on saturday, thinking I was going to spend the next 30 minutes cleaning up this simple util [function](https://github.com/Layr-Labs/rust-kzg-bn254/blob/4ad14ea4ce9473e13ed6437140fcbbff3a8ccce1/src/helpers.rs#L70) in our [rust-kzg-bn254](https://github.com/Layr-Labs/rust-kzg-bn254) rust crate and then move on to better things:

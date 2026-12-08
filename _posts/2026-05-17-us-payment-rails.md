@@ -50,6 +50,18 @@ We've already touched upon [US payment systems](https://samlaf.github.io/finance
     - Paper checks + Check 21 image clearing — still ~3-4 billion checks/year in the US, mostly B2B.
     - Money orders — USPS, Western Union, MoneyGram. Prepaid bearer instruments.
 
+- [Hierarchy of Money Classification](#hierarchy-of-money-classification)
+- [Messaging+Legal Classification](#messaginglegal-classification)
+- [Use case classification](#use-case-classification)
+- [Feature-based Classification](#feature-based-classification)
+  - [Funding Source](#funding-source)
+  - [Authorization: Push vs Pull Based](#authorization-push-vs-pull-based)
+  - [Clearing/Netting](#clearingnetting)
+  - [Settlement Path](#settlement-path)
+  - [Trust/Legal Topology](#trustlegal-topology)
+- [Conclusion](#conclusion)
+- [References](#references)
+
 ## Hierarchy of Money Classification
 
 Not all money is equal. Ledgers naturally line up into a [3-tier pyramid](https://dirtroads.substack.com/p/4-a-taxonomy-of-stablecoins), called the hierarchy of money:

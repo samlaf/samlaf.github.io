@@ -13,6 +13,19 @@ Working title.
 
 **Scope:** Part 2 owns the theory (handlers, coroutines, the fork tiers). Part 3 owns the compute sandbox, whose snapshot machinery (git worktree, overlayfs, microVM) this part reuses.
 
+- [1. Questions the article should answer](#1-questions-the-article-should-answer)
+- [2. Safety angle](#2-safety-angle)
+- [3. Research plan (not for publication)](#3-research-plan-not-for-publication)
+  - [Phase 0 — Shared foundation (a weekend)](#phase-0--shared-foundation-a-weekend)
+  - [Phase 1A — Probe the model-authored side (about a week)](#phase-1a--probe-the-model-authored-side-about-a-week)
+  - [Phase 1B — Probe the composition side (about a week)](#phase-1b--probe-the-composition-side-about-a-week)
+  - [Phase 2 — Decision gate (one afternoon)](#phase-2--decision-gate-one-afternoon)
+  - [Track A — RLM systems (if the gate says A)](#track-a--rlm-systems-if-the-gate-says-a)
+  - [Track B — Composition and trajectory search (if the gate says B)](#track-b--composition-and-trajectory-search-if-the-gate-says-b)
+  - [Phase 4 — Tier 1, real multi-shot (research, open-ended, either track)](#phase-4--tier-1-real-multi-shot-research-open-ended-either-track)
+  - [Scope discipline](#scope-discipline)
+- [References](#references)
+
 ## 1. Questions the article should answer
 
 1. Do sibling subagents actually get prefix-cache reuse in practice, or does the provider defeat it? *Probe A1, cheapest question here.*

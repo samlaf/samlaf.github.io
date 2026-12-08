@@ -10,6 +10,12 @@ One of my favorite articles about programming philosophy is Ted Kaminski's [The 
 
 This article is meant as a personal compendium of various examples of this tradeoff that I have encountered during my career. Expect the list to grow over time.
 
+- [Normed Division Algebras](#normed-division-algebras)
+- [Compiler Intermediate Representations](#compiler-intermediate-representations)
+  - [Properties](#properties)
+  - [IR Hierarchy](#ir-hierarchy)
+  - [References](#references)
+
 ## Normed Division Algebras
 
 John Baez, in his article on [Octonions](https://people.sissa.it/~cecotti/octonions.pdf), describes this exact phenomena for the four normed division algebras, where increasing "power" comes with the loss of property:

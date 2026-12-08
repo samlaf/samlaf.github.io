@@ -14,6 +14,10 @@ This series follows that path. It starts with the fault, then the core protocol,
 
 {% include xref.html url="/blockchain/bft-broadcast.html" text="BFT Broadcast" %} is the background: it covers broadcast, the primitive that consensus builds on.
 
+- [The map](#the-map)
+- [The articles](#the-articles)
+- [How it fits with the other series](#how-it-fits-with-the-other-series)
+
 ## The map
 
 ```

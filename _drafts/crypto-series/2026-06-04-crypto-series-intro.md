@@ -8,6 +8,10 @@ This is the intro to a short series on applied cryptography — not the math, bu
 
 It is the first of three series. This one ends holding a key. The {% include xref.html url="/programming/identity-series-intro.html" text="identity series" %} asks whose key it is. The {% include xref.html url="/programming/authorization-series-intro.html" text="authorization series" %} asks what the holder may do.
 
+- [The duality that runs through everything](#the-duality-that-runs-through-everything)
+- [The spine: follow the key](#the-spine-follow-the-key)
+- [The articles](#the-articles)
+
 ## The duality that runs through everything
 
 Every byte that moves over a network forces two independent questions:

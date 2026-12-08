@@ -21,6 +21,11 @@ They has thus for the moment passed the ball over to congress, who wasn't so len
 
 I must at this point confess that I am no lawyer, and nor am I here to make market predictions, so I will turn you over to [crypto-law](https://www.crypto-law.us/) for the latest regulatory news, and finally get to the crux of this post. My goal here is to first expose my views as to why stablecoins, being the only non-volatile cryptoassets, have been getting so much traction, and kickstart a series of articles exploring their financial and technical engineering and delving into the fascinating world of pegging mechanisms used both in the traditional finance world as well as in the crypto world.
 
+- [Money vs Credit](#money-vs-credit)
+- [The currency problem facing cryptoassets and emerging moneys](#the-currency-problem-facing-cryptoassets-and-emerging-moneys)
+- [How do stablecoins fix this problem?](#how-do-stablecoins-fix-this-problem)
+- [Footnotes](#footnotes)
+
 ## Money vs Credit
 
 Decentralized Finance (DeFi) is inventing new ways to allocate risk and resources, but it's certainly not reinventing all of finance, so let's not forget these important roots and start by looking at the difference between money and credit, which is fundamental to explaining stablecoins' importance. Ray Dalio breaks down their difference better than I ever will, so I recommend investing the time to carefully study this [article](https://www.linkedin.com/pulse/money-credit-debt-ray-dalio/) of his, or at least watch his [summary video](https://www.youtube.com/watch?v=PHe0bXAIuk0). Otherwise, the main takeaway of importance to us is that banks (and other financial institutions), through fractional-reserve lending practices, "create money out of thin air"[^create-money-out-of-thin-air].

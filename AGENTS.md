@@ -7,6 +7,13 @@ includes and `_data` files work; Ruby plugins don't.
 - `make serve-drafts` adds every draft in `_drafts/`. Drafts then count as
   published: every link and every series box shows.
 
+## Table of contents
+
+A post with three or more `##`/`###` headings has a table of contents just
+before its first heading: a Markdown list of `[Heading](#anchor)` links, with
+`###` entries indented two spaces. Take each anchor from the built page's
+heading `id`, not by hand, and update the list when headings change.
+
 ## Links between posts
 
 In drafts, link to another post with the xref include, never a plain Markdown link:

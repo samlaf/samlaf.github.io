@@ -8,6 +8,13 @@ If you ask programmers whether modularity is good, you'll likely only hear "yes"
 
 The keyword I use throughout the article is GLOBAL, since using anti-modular techniques often means the programmer has to think through global program properties, which is sometimes deemed an acceptable tradeoff.
 
+- [What is Modularity?](#what-is-modularity)
+- [Manual Memory Management](#manual-memory-management)
+- [Haskell/Rust Typeclasses vs OCaml Modules](#haskellrust-typeclasses-vs-ocaml-modules)
+- [Types and Compilation Units](#types-and-compilation-units)
+- [Protocol Design](#protocol-design)
+- [Optimization](#optimization)
+
 ## What is Modularity?
 
 Before looking at anti-modularity, let's first tackle what modularity means.

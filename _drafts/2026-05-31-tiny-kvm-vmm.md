@@ -11,6 +11,15 @@ where the kernel (KVM, Apple's Hypervisor.framework) and the user-space emulator
 
 ![VMM and device model responsibilities across userspace and the kernel.](/assets/tiny-kvm-vmm/vmm-vs-device-model.png)
 
+- [What KVM Is](#what-kvm-is)
+- [Setting up](#setting-up)
+- [Building it up](#building-it-up)
+  - [Example 1: no devices at all](#example-1-no-devices-at-all)
+  - [Example 2: an address that isn't there](#example-2-an-address-that-isnt-there)
+  - [Example 3: the other direction](#example-3-the-other-direction)
+  - [Example 4: who calls `KVM_RUN`?](#example-4-who-calls-kvm_run)
+- [References](#references)
+
 ## What KVM Is
 
 KVM is the hardware path. The important conceptual point is that KVM is essentially an ioctl API over VMX/SVM and several file descriptor types: a system fd from `/dev/kvm`, a VM fd, vCPU fds, and sometimes device fds. ([Kernel.org][2])
