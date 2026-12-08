@@ -21,9 +21,16 @@ Alex Miller has a complaint: every discussion of replication is about Raft. In [
 
 I agree with most of his argument. This post redraws his axis as a two-by-two grid. The grid shows why his spectrum has exactly three points, where consensus hides in each design, and how the best recent protocols move between cells: a fast path for the common case, and a fallback that is always correct.
 
-This post looks inside one replica group. [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html) treats each group as one decider, and asks which group settles each conflict. Here the question is how that group keeps working when its machines fail.[^joint]
+This post looks inside one replica group. [Carving a database at its joints](/programming/carving-a-database-at-its-joints.html) treats each group as one decider, and asks which group settles each conflict. Here the question is how that group keeps working when its machines fail. Every replica group answers four questions:
 
-[^joint]: Carving also asks what a group ships: pages, rows, or whole transactions. That choice is mostly separate from the protocol that ships it:
+1. **What crosses to the replicas?** Pages, rows, or whole transactions. Carving calls this the replication joint.[^joint]
+2. **Who orders the writes?** One leader, or none. Without a leader, each write runs its own consensus, or carries a timestamp.
+3. **How many copies must hold a write before it commits?** Out of N copies, primary included, that number is the *write quorum*, which Flexible Paxos calls Q2.[^hold]
+4. **Which failures stall the group until someone detects them?** This one isn't a choice. It follows from the two before it.
+
+The second and third questions make the grid in [Four cells](#four-cells), and the fourth falls out of it. [Three quorums, two rules](#three-quorums-two-rules) shows which write quorums are safe.
+
+[^joint]: The choice is mostly separate from the protocol that ships it:
 
     | Design | Ships | Protocol |
     | --- | --- | --- |
@@ -35,6 +42,8 @@ This post looks inside one replica group. [Carving a database at its joints](/pr
     | Calvin | transaction inputs | Paxos |
 
     The [operation axis](#operation-axis-pay-for-order-only-when-needed) is the one place where the two meet.
+
+[^hold]: "Hold" has levels too. A replica can acknowledge a write once it has received it, flushed it to disk, or applied it. Postgres lets you choose with `synchronous_commit` (`remote_write`, `on`, or `remote_apply`). A write held only in memory is lost if every copy fails at once, as [Who fails?](/programming/who-fails.html) shows with Kafka. And only an applied write is visible to a read on that replica, which [Making reads go brrrr](/programming/making-reads-go-brr.html) uses for read-your-writes.
 
 - [Miller's spectrum](#millers-spectrum)
 - [Four cells](#four-cells)
@@ -77,7 +86,7 @@ I differ on two points, and the rest of the post builds on them.
 
 ## Four cells
 
-Two questions sort every design: does one leader propose every operation, and how many replicas must each write reach?[^topology]
+Two of the four questions at the top sort every design: does one leader propose every operation, and how many replicas must each write reach?[^topology]
 
 [^topology]: Neither question asks what path a write takes to reach those replicas. The path changes what a cell costs, but not which failures it masks. A PacificA primary sends each write to every backup, so its outgoing traffic grows with the group. Chain replication passes the write down a line: each node sends it once, but a commit takes N hops. A Raft leader's link caps throughput the same way. [PigPaxos][pigpaxos] (Charapko, Ailijiang, and Demirbas, SIGMOD 2021) has a few followers relay messages to the rest, and [Compartmentalization][compartmentalization] (Whittaker et al., VLDB 2021) moves the fan-out onto proxy leaders. Pulling instead of pushing, as Kafka's followers do, and shipping writes in batches change the cost too. None of these changes a quorum, so none moves a design to another cell.
 

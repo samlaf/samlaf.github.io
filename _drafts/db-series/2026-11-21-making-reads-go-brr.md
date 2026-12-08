@@ -75,6 +75,8 @@ What you lose is real-time order across processes: a write that has returned may
 
 Each process here reads its own cache. A client that hops between replicas must carry a token, such as its last log position, and read only from replicas at least that far along. For transactions, the same rule is what [Daudjee and Salem][daudjee-salem] call strong session serializability.
 
+Postgres offers the fast-reads trick instead. With `synchronous_commit = remote_apply`, a commit returns only once the synchronous standbys have applied it. The client can then read its own write on any of them, with no token. It doesn't make reads linearizable: while the commit is in flight, one standby may show it and another not yet.
+
 When the delay is the same on every link, with no uncertainty, this design is also linearizable. A write reaches every process at the same moment, so when the writer sees it, everyone does. Attiya and Welch show the same thing for clocks: with perfectly synchronized clocks, the two models cost the same.
 
 ### Real time
