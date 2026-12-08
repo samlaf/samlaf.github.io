@@ -1,8 +1,9 @@
 ---
 title:  "Carving a database at its joints"
+description: "This post asks three questions of every distributed database: where it splits the data, where it replicates it, and who, if anyone, decides what commits."
 series: db
 category: programming
-date:   2026-11-20
+date:   2026-12-08
 ---
 
 > [The second principle is] that of dividing things again by classes, where the natural joints are, and not trying to break any part, after the manner of a bad carver.
