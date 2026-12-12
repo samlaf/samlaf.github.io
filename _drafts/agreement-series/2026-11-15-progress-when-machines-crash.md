@@ -1,5 +1,5 @@
 ---
-title:  "Progress conditions"
+title:  "Progress when machines crash"
 series: agreement
 category: programming
 date:   2026-11-15
@@ -9,66 +9,37 @@ Working title.
 
 **Thesis:** this post is about liveness alone: whether an operation finishes, not what it returns. Parts 2 and 3 cover safety. A progress condition says how much an operation depends on the scheduler. A crash is a thread the scheduler never runs again, so the same ladder measures fault tolerance. Consensus sits low on it: Paxos is only obstruction-free, and a leader or randomness buys the rest.
 
-**Scope:** this post owns the liveness terms: wait-free, lock-free, obstruction-free, starvation-free, deadlock-free, termination. Links out:
+**Scope:** this post takes the progress ladder from threads to transactions and machines. {% include xref.html url="/programming/sharing-state.html" text="Sharing state" %} owns the terms themselves (wait-free, lock-free, obstruction-free, starvation-free, deadlock-free), Herlihy and Shavit's table, and readers that never wait. This post owns termination, resilience and the timing models. Links out:
 
 - Consensus numbers and the cost tiers live in Part 3. This post points there for what each object can build wait-free.
 - The leader axis (QuePaxa, Raft elections) lives in Part 4. Section 5 hands off to it.
 - Wait-free linearizable reads (Gryff, Ellis Michael) live in the reads post.
 
-- [1. The scheduler as adversary](#1-the-scheduler-as-adversary)
-- [2. The table](#2-the-table)
+- [1. The ladder, in brief](#1-the-ladder-in-brief)
+- [2. Transactions on the ladder](#2-transactions-on-the-ladder)
   - [From deadlock-free to starvation-free](#from-deadlock-free-to-starvation-free)
 - [3. A crash is a thread that never runs again](#3-a-crash-is-a-thread-that-never-runs-again)
 - [4. Wait-free for whom?](#4-wait-free-for-whom)
 - [5. Consensus is obstruction-free; a leader buys the rest](#5-consensus-is-obstruction-free-a-leader-buys-the-rest)
-- [6. Readers that never wait](#6-readers-that-never-wait)
 - [Open questions](#open-questions)
 - [References](#references)
 
-## 1. The scheduler as adversary
+## 1. The ladder, in brief
 
-Context: multicore shared memory, so the usual requirements are strong. Safety is usually linearizability. Liveness is the interesting part.
-
-> Non-blocking means: other threads being suspended or delayed won't prevent eventual progress.
-
-So non-blocking is about not depending on the scheduler:
+{% include xref.html url="/programming/sharing-state.html#2-the-scheduler-as-adversary" text="Sharing state" %} defines the ladder. Non-blocking is about not depending on the scheduler:
 
 - **Lock-based:** "I need the scheduler to eventually run thread A so it can release the lock."
 - **Obstruction-free:** "I finish in a bounded number of steps, but only if the scheduler runs me alone for a while."
 - **Lock-free:** "Whatever the scheduler does, someone succeeds, so the system as a whole progresses. I might not."
 - **Wait-free:** "Whatever the scheduler does, I succeed in a bounded number of steps."
 
-![image](/assets/agreement-series/x-free-temporal-diagram.png)
+## 2. Transactions on the ladder
 
-## 2. The table
-
-Herlihy and Shavit, "On the Nature of Progress" (OPODIS 2011):
-
-|  | Doesn't depend on the scheduler | Depends on it, non-blocking | Depends on it, blocking |
-| --- | --- | --- | --- |
-| **Everyone progresses** | wait-free | obstruction-free | starvation-free |
-| **Someone progresses** | lock-free | clash-free | deadlock-free |
-
-Examples:
-
-| Condition | Example |
-| --- | --- |
-| Wait-free | hardware fetch-and-add; CAS-based consensus; readers in RCU |
-| Lock-free | a CAS retry loop (a failed CAS means another succeeded); lock-free stacks, queues, hash tables |
-| Obstruction-free | single-decree Paxos; software transactional memory |
-| Starvation-free | a fair (ticket) lock |
-| Deadlock-free | a test-and-set spinlock |
-
-- "Lock-free" doesn't mean "uses no locks." It means no thread's delay can stop the whole system. "Livelock-free" would be a better name.
-
-![image](/assets/agreement-series/x-free-venn-diagram.png)
-
-- Database aside: OCC with backward validation is close to lock-free, because a transaction aborts only when another committed. Snapshot isolation's first-committer-wins behaves the same way. (This ignores the commit machinery itself.) It is lock-free, not wait-free: a long transaction can lose validation forever to a stream of short ones.
-- Weaker liveness notions, for contrast: termination (consensus protocols), guaranteed eventual entry to a critical section, fair access under contention.
+- OCC with backward validation is close to lock-free, because a transaction aborts only when another committed. Snapshot isolation's first-committer-wins behaves the same way. (This ignores the commit machinery itself.) It is lock-free, not wait-free: a long transaction can lose validation forever to a stream of short ones.
 
 ### From deadlock-free to starvation-free
 
-- The two blocking cells differ in one thing: whether a waiter's priority improves while it waits. A test-and-set spinlock is deadlock-free. Someone always gets the lock, but an unlucky thread can lose every race. A ticket lock is starvation-free. A thread's ticket never changes, so every thread ahead of it eventually leaves, and its turn comes. Both still need the scheduler to run each holder until it releases, which is why they sit in the blocking column.
+- A test-and-set spinlock is deadlock-free and a ticket lock is starvation-free. The difference is whether a waiter's priority improves while it waits. {% include xref.html url="/programming/sharing-state.html#spinlocks-and-ticket-locks" text="Sharing state" %} covers both.
 - Two-phase locking adds a new problem. A transaction holds many locks at once, so two transactions can each wait for the other. Plain 2PL isn't even deadlock-free. Databases fix this in two ways: prevent cycles, or detect and break them.
 - **Prevention: wait-die and wound-wait** (Rosenkrantz, Stearns, and Lewis, 1978). Each transaction gets a timestamp when it starts. Older means higher priority. On a conflict, the timestamps decide who waits and who aborts. Waiting goes only one way by age, and ages are strictly ordered, so no waits-for cycle can form.
 
@@ -133,36 +104,10 @@ Examples:
 - The first two exits are closer than they look. Song, van Renesse, Schneider, and Dolev ([The Building Blocks of Consensus](https://www.cs.cornell.edu/home/rvr/papers/icdcn08.pdf), ICDCN 2008) build Paxos, Chandra–Toueg, and Ben-Or from one skeleton. The protocols differ mainly in who picks each round's proposal: a leader, or every node, at random.
 - Hand off to the 2×2 post's leader axis.
 
-## 6. Readers that never wait
-
-- Copy the data, then publish it with one CAS on a root pointer. Readers are wait-free, because they read an immutable version. Writers are lock-free.
-- RCU in the Linux kernel, persistent data structures, and MVCC snapshots all use this pattern. So does LMDB's root swap in the caches post.
-- Persistent data structures aren't a subset of lock-free structures. They are the technique that makes lock-free updates easy.
-- Link the reads post: snapshot reads go brrrr for the same reason.
-- RCU and LMDB are the same pattern. LMDB adds persistence:
-
-  | | RCU | LMDB |
-  | --- | --- | --- |
-  | Readers | read the current pointer, no locks | read the root from the meta page, no locks |
-  | Writer | copies the node, edits the copy, swaps the pointer | copies every page on the path from leaf to root, writes a new root |
-  | Publish point | one atomic pointer store | one of two meta pages, then fsync |
-  | Writers | usually serialized by a lock | one at a time, under a global mutex |
-  | Freeing old versions | after a grace period, once no reader that started before can still see them | once no reader's transaction is old enough to need the page, tracked in a reader table |
-  | Failure mode | a long read-side section delays freeing, so memory grows | a long read transaction pins old pages, so the file grows |
-
-- Only the readers are wait-free. With one CAS on the root, writers would be lock-free. RCU and LMDB serialize writers with a lock instead, so their writers are blocking.
-- The waiting moves from readers to reclamation. An old version can be freed only once every reader that might see it has finished. One stalled reader therefore blocks freeing, and memory or the file grows without bound. Kernel RCU infers quiescent states, for example "every CPU has context-switched since then," so it needs no bookkeeping per reader. LMDB's reader table is closer to epoch-based reclamation: each reader records the version it started from. This is the same question as the open question on epoch-based reclamation below.
-- The copy size differs. RCU copies the node it changes, often just one. A copy-on-write B+tree must copy the whole path to the root, because each parent stores its children's addresses. So an LMDB write costs pages in proportion to the tree's depth.
-- Durability comes almost free in LMDB: the root flip is the commit, so it needs no log. Link the recovery post's shadow paging section.
-- The same pattern shows up in copy-on-write file systems (btrfs, ZFS), Clojure's persistent maps, and Rust's `arc-swap` and `im` crates.
-
 ## Open questions
 
-- Verify the Herlihy–Shavit table, especially clash-free.
 - Verify Chandra–Hadzilacos–Toueg's statement of Ω, and whether the Hadzilacos paper below is it.
-- Wait-free in practice: helping-based queues are rare because they are complex. Is wait-freedom mostly academic?
 - Verify the database claims in section 2: Spanner uses wound-wait, CockroachDB combines push priorities with distributed deadlock detection, and Rosenkrantz–Stearns–Lewis let a committing wounded transaction survive. Check how PostgreSQL and InnoDB pick a deadlock victim, and whether any of them guards against starvation.
-- Memory reclamation: the old notes listed epoch-based reclamation as lock-free. Check it: a stalled thread can block every epoch from advancing, so it may only be blocking, unlike hazard pointers.
 
 ## References
 

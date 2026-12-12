@@ -4,7 +4,7 @@ category: programming
 date: 2026-11-18
 ---
 
-> A companion to the {% include xref.html url="/programming/agreement-series-intro.html" text="series on agreement" %}. {% include xref.html url="/programming/progress-conditions.html#3-a-crash-is-a-thread-that-never-runs-again" text="Progress conditions" %} states this post's result in one line: perfect links still can't coordinate a simultaneous action. This post explains why, and what real systems settle for instead.
+> A companion to the {% include xref.html url="/programming/agreement-series-intro.html" text="series on agreement" %}. {% include xref.html url="/programming/progress-when-machines-crash.html#3-a-crash-is-a-thread-that-never-runs-again" text="Progress when machines crash" %} states this post's result in one line: perfect links still can't coordinate a simultaneous action. This post explains why, and what real systems settle for instead.
 
 - [What TCP solves](#what-tcp-solves)
 - [The knowledge ladder](#the-knowledge-ladder)
@@ -125,7 +125,7 @@ Problems that seem to need common knowledge almost never do. Each one needs some
 | Upgrade the protocol, or change the members | every replica switches at the same point in the log, not at the same instant | switch at an agreed log index or block height. That is timestamped common knowledge, with the index as the clock. | {% include xref.html url="/programming/agreeing-while-machines-fail.html" text="Agreeing while machines fail" %} |
 | Finalize a block | each node knows the block is final, a fact that stays true | a certificate of votes from more than two thirds of validators. Slashing punishes a validator that signs two conflicting blocks. It deters Byzantine behavior, but it adds no knowledge. | {% include xref.html url="/blockchain/equivocation-in-space-and-time.html" text="Equivocation in space and time" %} |
 | Hand out exclusive access for a while | the server knows that the old holder has stopped | a lease, with clocks of bounded drift: elapsed time tells the server, with no message | {% include xref.html url="/programming/db-caches.html" text="Caches" %} |
-| Detect a deadlock | a consistent view of the waits-for graph. A deadlock stays once it forms, so a late view is still right. | a consistent snapshot, such as Chandy–Lamport, or a timeout that may abort a transaction that was not deadlocked | {% include xref.html url="/programming/progress-conditions.html#from-deadlock-free-to-starvation-free" text="Progress conditions" %} |
+| Detect a deadlock | a consistent view of the waits-for graph. A deadlock stays once it forms, so a late view is still right. | a consistent snapshot, such as Chandy–Lamport, or a timeout that may abort a transaction that was not deadlocked | {% include xref.html url="/programming/progress-when-machines-crash.html#from-deadlock-free-to-starvation-free" text="Progress when machines crash" %} |
 | Act at the same moment | true simultaneity, which needs common knowledge and is out of reach | act at time T by each machine's own clock. Clocks within ε of each other give ε-common knowledge: the actions happen within ε. | [Weaker kinds](#weaker-kinds) |
 
 Common knowledge marks the limit. Every real protocol lives in the gap below it, and the weaker kinds above say how far below.

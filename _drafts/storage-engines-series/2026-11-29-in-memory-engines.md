@@ -15,7 +15,7 @@ Working title.
 
 - Concurrency control (Hekaton's and Silo's validation, H-Store's partitions) is owned by {% include xref.html url="/programming/versions-and-conflicts.html" text="Versions and conflicts" %}.
 - Recovery (steal, force, undo and redo) is owned by {% include xref.html url="/programming/what-survives-a-crash.html" text="What survives a crash" %}.
-- Lock-free and latch-free progress is owned by {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %}.
+- Lock-free and latch-free progress, and transactional memory itself, are owned by {% include xref.html url="/programming/sharing-state.html" text="Sharing state" %}.
 - Consensus numbers and "serializability is CAS on many objects" are owned by {% include xref.html url="/programming/why-isolation-needs-consensus.html" text="Why isolation needs consensus" %}.
 
 - [1. Where the time goes](#1-where-the-time-goes)
@@ -41,7 +41,7 @@ Working title.
 | Overhead | What in-memory engines do | Owned by |
 | --- | --- | --- |
 | Buffer pool | real pointers instead of page numbers; or pointer swizzling (LeanStore, Umbra) when data can still spill to disk | Part 3, section 5 |
-| Latches | latch-free indexes: Bw-tree, lock-free hash tables; or no sharing at all (one thread per partition) | Progress conditions |
+| Latches | latch-free indexes: Bw-tree, lock-free hash tables; or no sharing at all (one thread per partition) | Sharing state |
 | Locks | optimistic validation, versions, or one thread per partition | Versions and conflicts |
 | Logging | redo only, no undo; indexes rebuilt on recovery instead of logged | What survives a crash |
 
@@ -79,18 +79,17 @@ Versions and conflicts asks: what does the engine keep, what does it check, and 
 - **No declared reads.** TM runs arbitrary code, so it can't know the read set in advance. Hardware TM tracks reads in the cache, so a large transaction aborts when it overflows the cache.
 
 - Hekaton ≈ software TM + versions + a redo log.
-- Software TM is obstruction-free (Progress conditions' table lists it).
+- What TM is, why it composes and locks don't, and its progress guarantees: {% include xref.html url="/programming/sharing-state.html#5-transactional-memory" text="Sharing state" %}.
 - The theory side, one sentence: serializability is CAS on many objects, and TM is exactly a multi-word CAS.
 - The bridge: Wang, Qian, Li, Chen, "Using Restricted Transactional Memory to Build a Scalable In-Memory Database" (EuroSys 2014). DBX is a transactional key-value store with two layers, a transaction layer over a shared-memory store, each synchronized with its own RTM regions.
 - Also: Leis, Kemper, Neumann, "Exploiting Hardware Transactional Memory in Main-Memory Databases" (ICDE 2014).
 - STM as a database: Huang et al., ["Opportunities for Optimism in Contended Main-Memory Multicore Transactions"](https://www.vldb.org/pvldb/vol13/p629-huang.pdf) (VLDB 2020) build STOv2, a main-memory database on the STO software-TM framework, and compare OCC, TicToc, and MVCC on it. They find much of OCC's reported collapse under contention came from implementation choices unrelated to concurrency control.
 - Theory: Gramoli, Kuznetsov, Ravi, ["Optimistic Transactions vs. Pessimistic Locks"](https://arxiv.org/abs/1203.4751): each can allow strictly more concurrency than the other, depending on the application.
-- Intel turned TSX off by microcode on Skylake through Coffee Lake in June 2021, as a mitigation for TSX Asynchronous Abort. The CPUs still report RTM, but every transaction aborts; a new CPUID bit, `RTM_ALWAYS_ABORT`, tells software. Some newer parts ship without TSX. So HTM-based engines like DBX lost their hardware on most client CPUs. TODO: check which current server CPUs still have it.
+- Intel has turned TSX off on most client CPUs, so HTM-based engines like DBX lost their hardware there. {% include xref.html url="/programming/sharing-state.html#5-transactional-memory" text="Sharing state" %} has the details.
 
 ## Open questions
 
 - Confirm the per-subsystem breakdown and the 1/15 and 20× figures from the Looking Glass paper itself, not summaries.
-- Which current server CPUs still ship working TSX?
 - Is "When the database fits in memory" the right title, given LeanStore and anti-caching are about when it doesn't?
 
 Verified 2026-11-29 (from secondary sources: Yi Zhang's paper notes, the SQLCAT blog, search summaries of the paper):

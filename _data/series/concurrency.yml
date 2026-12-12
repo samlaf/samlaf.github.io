@@ -1,0 +1,13 @@
+title: "Concurrency"
+name: "series on concurrency"
+show_series: false
+parts:
+  - title: "Code that waits"
+    url: /programming/code-that-waits.html
+    summary: "*the handle and the pause*: what a promise, future, coroutine or effect stands for, how it suspends, how it ends, and the continuation underneath them all."
+  - title: "Schedulers everywhere"
+    url: /programming/schedulers-everywhere.html
+    summary: "*who runs it*: language, library, kernel and host schedulers, how they nest, and what owning one buys you in tests."
+  - title: "Sharing state"
+    url: /programming/sharing-state.html
+    summary: "*what tasks share*: memory models, the progress ladder from wait-free to deadlock-free, readers that never wait, transactional memory, and message passing as the dual."

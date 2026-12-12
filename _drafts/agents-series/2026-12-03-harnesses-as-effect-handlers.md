@@ -25,7 +25,7 @@ Working title.
 
 ## 1. Algebraic effects and handlers
 
-Plotkin & Power (2001) gave the algebraic theory of computational effects; Plotkin & Pretnar (2009) introduced *handlers*; Kammar, Lindley & Oury (2013, "Handlers in Action") made them practical. The model: treat effectful functions as *abstract operations* (interfaces decoupled from implementation), and let *handlers* discharge them. Handlers compose. A runtime keeps a stack and dispatches each operation to the topmost handler that can discharge it; anything not discharged forwards further down.
+{% include xref.html url="/programming/code-that-waits.html#algebraic-effects-and-handlers" text="Code that waits" %} covers the theory. Effectful code calls *abstract operations*, and a stack of *handlers* discharges them: each operation goes to the topmost handler that can discharge it, and anything not discharged forwards further down. Cordis maps onto that model directly.
 
 `ctx.waterfall`'s delegate-or-short-circuit split *is* the OpForward/OpHandle rule pair. Cordis' capability seams (`fs/*`, `tools/*`, `telemetry/*`) are operation namespaces. Cooperative listeners that mutate a shared request then delegate are the classic discharge-and-reinvoke pattern.
 
@@ -35,9 +35,10 @@ But only half of Cordis is effect handlers. Service-lookup-by-key is a **service
 
 ## 2. Coroutines: the mechanism underneath
 
-Wang cites Kawahara & Kameyama, *One-shot Algebraic Effects as Coroutines* (TFP'20), precisely where he notes his handlers are all one-shot. The equivalence is load-bearing: **a handler that resumes the computation exactly once is a coroutine resume.** Python generators are one-shot delimited continuations — `yield` suspends, `.send()` resumes, once. So the whole handler stack can be built *without* `with` blocks: make the workflow a generator that yields `Op(...)` values, and have the driver hold the continuation explicitly as the generator object. `greenlet` gives the stackful version, which matters for agents because an op often fires deep inside library code where you cannot `yield from` all the way up.
+Wang cites Kawahara & Kameyama, *One-shot Algebraic Effects as Coroutines* (TFP'20), precisely where he notes his handlers are all one-shot. The equivalence is load-bearing: **a handler that resumes the computation exactly once is a coroutine resume.** {% include xref.html url="/programming/code-that-waits.html#coroutines-are-one-shot-continuations" text="Code that waits" %} covers why. Two consequences for agents:
 
-This is also exactly why multi-shot fails in Python. **There is no `fork()` for a coroutine.** CPython frames are not clonable — locals, cell vars, exception state, and for greenlet an actual C stack. OCaml 5 implements effects as fibers (stack segments), one-shot by default because the fiber is *consumed* on resume; Hillerström's `multicont` works by copying the fiber, and that copy is the primitive Python lacks. Erlang has the same hole, which is why OTP restarts from state rather than resuming — supervision is the workaround for uncloneable green threads.
+- The whole handler stack can be built *without* `with` blocks. Make the workflow a generator that yields `Op(...)` values, and have the driver hold the continuation explicitly as the generator object. `greenlet` gives the stackful version, which matters for agents because an op often fires deep inside library code where you cannot `yield from` all the way up.
+- Multi-shot fails in Python. **There is no `fork()` for a coroutine**: CPython frames can't be cloned. Hillerström's `multicont` for OCaml 5 copies a fiber, and that copy is the primitive Python lacks. Erlang has the same hole, which is why OTP restarts from state rather than resuming — supervision is the workaround for uncloneable green threads.
 
 Note that DSH's `next()` is not a coroutine at all. It is CPS by convention — a callback you may or may not invoke. That is why it cannot suspend and why it is structurally one-shot.
 
@@ -89,10 +90,7 @@ So the missing piece is a **checkpointable world**. Part 5 builds it.
 ## References
 
 - Wang, *Composable Effect Handling for LLM-integrated Scripts* — https://arxiv.org/pdf/2507.22048
-- Plotkin & Pretnar, *Handlers of Algebraic Effects* (ESOP'09)
-- Kammar, Lindley & Oury, *Handlers in Action* (ICFP'13)
 - Kawahara & Kameyama, *One-shot Algebraic Effects as Coroutines* (TFP'20)
-- Bauer & Pretnar, *Programming with Algebraic Effects and Handlers* (2015)
 - Hillerström, `multicont` for OCaml 5 (tier 1)
 - For reversibility: the OSGi service-registry model, and Erlang/OTP's `code_change` and supervision docs
 - Garcia-Molina & Salem, *Sagas* (SIGMOD'87)

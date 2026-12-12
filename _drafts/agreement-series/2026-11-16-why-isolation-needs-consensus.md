@@ -7,7 +7,7 @@ date:   2026-11-16
 
 Two slogans sum up this post. Consistency needs overlap. Isolation needs agreement.
 
-{% include xref.html url="/programming/isolation-and-consistency.html" text="Isolation and consistency" %} defined both axes by what a client can observe. This post crosses to the server's side and asks what each rung costs. Safety alone is free: a system that never answers never answers wrongly. So the price of a rung is the liveness it gives up, measured on the ladder from {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %}.
+{% include xref.html url="/programming/isolation-and-consistency.html" text="Isolation and consistency" %} defined both axes by what a client can observe. This post crosses to the server's side and asks what each rung costs. Safety alone is free: a system that never answers never answers wrongly. So the price of a rung is the liveness it gives up, measured on the ladder from {% include xref.html url="/programming/progress-when-machines-crash.html" text="Progress when machines crash" %}.
 
 Coordination comes in three amounts: none, overlap, and agreement. *Overlap* means every read quorum meets every write quorum. A read that overlaps every write quorum sees the latest write, so even a linearizable register needs only a quorum. *Agreement* is overlap plus a promise. The overlap, every leader-change quorum meeting every write quorum, lets a new leader learn every past decision. The promise, to ignore older leaders, stops two leaders from deciding at once. A register needs only the overlap, because two concurrent writes don't have to exclude each other. A read-modify-write needs the promise too. That holds on one object, which is compare-and-swap, and on many, which is any isolation level that prevents lost update. Reading, then writing based on what you read, is what forces agreement. Real-time order is a separate cost, paid with a quorum round or a clock bound.
 
@@ -47,7 +47,7 @@ Blue is totally available. Orange is sticky available: a client must keep talkin
 
 **Quorum, no consensus.** [ABD][abd] (Attiya, Bar-Noy, and Dolev) builds a linearizable register from messages, as long as a majority of nodes is alive. Each operation talks to a majority, and any two majorities overlap. The reverse holds too: registers can carry messages. So message passing with a majority alive has exactly the power of [shared registers][shared-register]. Sequential consistency needs no consensus either, but under a partition it still needs a quorum.
 
-**Consensus.** The [FLP result][flp] says no deterministic protocol can always reach consensus in an asynchronous network if even one node may crash. So this tier can't be wait-free. To terminate, it needs a leader with partial synchrony, or randomness. Without either, the best it can promise is obstruction-freedom: an operation that runs alone for long enough finishes. Single-decree Paxos is exactly that, as {% include xref.html url="/programming/progress-conditions.html#5-consensus-is-obstruction-free-a-leader-buys-the-rest" text="Progress conditions" %} explains.
+**Consensus.** The [FLP result][flp] says no deterministic protocol can always reach consensus in an asynchronous network if even one node may crash. So this tier can't be wait-free. To terminate, it needs a leader with partial synchrony, or randomness. Without either, the best it can promise is obstruction-freedom: an operation that runs alone for long enough finishes. Single-decree Paxos is exactly that, as {% include xref.html url="/programming/progress-when-machines-crash.html#5-consensus-is-obstruction-free-a-leader-buys-the-rest" text="Progress when machines crash" %} explains.
 
 CAP and FLP split these tiers by failure model. CAP allows a partition of any size, so every live node must answer on its own. FLP allows a minority of crashes. ABD sits between them: impossible under CAP's model, fine under FLP's. Both ask for liveness, just different amounts of it. [Brooker][brooker-availability] makes the same distinction between availability and liveness.
 
@@ -69,7 +69,7 @@ A shared object is a data structure that concurrent processes use to communicate
 
 Shared memory is itself a spectrum. At one end is one machine with coherent caches. Next comes NUMA, where locks still work but cost more across nodes. Then come domains without coherence, where locks stop working and you need messages. At the far end is distributed memory, with no shared address space at all.
 
-A hardware compare-and-swap (CAS) feels like magic from the far end. It is wait-free for threads, because the cache-coherence protocol underneath is synchronous: it never waits on a thread that might crash. {% include xref.html url="/programming/progress-conditions.html#4-wait-free-for-whom" text="Progress conditions" %} makes the same point about ZooKeeper. Message passing has no such layer, so it has to build one. ABD and consensus are how.
+A hardware compare-and-swap (CAS) feels like magic from the far end. It is wait-free for threads, because the cache-coherence protocol underneath is synchronous: it never waits on a thread that might crash. {% include xref.html url="/programming/progress-when-machines-crash.html#4-wait-free-for-whom" text="Progress when machines crash" %} makes the same point about ZooKeeper. Message passing has no such layer, so it has to build one. ABD and consensus are how.
 
 ![image](/assets/agreement-series/consensus-number.png)
 
@@ -79,7 +79,7 @@ The count is of *wait-free* solutions, and that matters. A mutex solves consensu
 
 FLP is the message-passing face of a shared-memory result. Loui and Abu-Amara (1987) proved that registers can't solve consensus, even if only one process may crash. Message passing with a majority alive is as strong as registers, as the [quorum tier](#what-each-rung-costs) showed. So the two results are one theorem in two models.
 
-Does message passing have a consensus number? Effectively 1, with a majority alive. To go higher, you add power: a failure detector, such as Ω, which eventually names a leader that stays up, or timing assumptions. {% include xref.html url="/programming/progress-conditions.html#5-consensus-is-obstruction-free-a-leader-buys-the-rest" text="Progress conditions" %} covers Ω. When people say "consensus" loosely, they mean consensus number ∞.
+Does message passing have a consensus number? Effectively 1, with a majority alive. To go higher, you add power: a failure detector, such as Ω, which eventually names a leader that stays up, or timing assumptions. {% include xref.html url="/programming/progress-when-machines-crash.html#5-consensus-is-obstruction-free-a-leader-buys-the-rest" text="Progress when machines crash" %} covers Ω. When people say "consensus" loosely, they mean consensus number ∞.
 
 ## Linearizable is not consensus
 
@@ -134,7 +134,7 @@ The size of "the same object" is a choice. A database locks a row, a page, a tab
 
 [^rust]: Rust's borrow checker enforces the same table at compile time, for each *place*. A function can mutably borrow two fields of one struct at once, or split a slice with `split_at_mut`, because those are separate places. An `RwLock<T>` makes the whole `T` one object, checked at run time.
 
-Versions avoid the read-write conflict. They don't break the rule. MVCC hands a reader an older version, so the reader and the writer no longer touch the same object. RCU and LMDB do the same, as {% include xref.html url="/programming/progress-conditions.html#6-readers-that-never-wait" text="Progress conditions" %} shows. Two writes to one key still exclude each other. Two-phase locking makes the second writer wait, and snapshot isolation's first-committer-wins aborts it. They differ only in when they enforce the rule.
+Versions avoid the read-write conflict. They don't break the rule. MVCC hands a reader an older version, so the reader and the writer no longer touch the same object. RCU and LMDB do the same, as {% include xref.html url="/programming/sharing-state.html#4-readers-that-never-wait" text="Sharing state" %} shows. Two writes to one key still exclude each other. Two-phase locking makes the second writer wait, and snapshot isolation's first-committer-wins aborts it. They differ only in when they enforce the rule.
 
 Weihl ([Commutativity-Based Concurrency Control for Abstract Data Types][weihl-commute], 1988) widens the table to any data type. Two operations may run concurrently if they commute:
 

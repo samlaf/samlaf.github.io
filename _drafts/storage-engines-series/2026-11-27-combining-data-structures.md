@@ -11,7 +11,7 @@ Working title.
 
 **Thesis:** every data structure is built from two things: arrays, which are contiguous memory, and pointers, which reach memory somewhere else. Each structure answers some questions fast and others slowly. Real systems pair two structures over the same data, so each question gets a structure that answers it fast.
 
-**Scope:** Part 1 owns abstract data types and contracts. Part 3 owns what a pointer costs and how that sets node size. Lock-free structures stay in {% include xref.html url="/programming/progress-conditions.html" text="Progress conditions" %} as examples. Single-engine concurrency control and recovery live in the Databases series.
+**Scope:** Part 1 owns abstract data types and contracts. Part 3 owns what a pointer costs and how that sets node size. Lock-free structures stay in {% include xref.html url="/programming/sharing-state.html" text="Sharing state" %} as examples. Single-engine concurrency control and recovery live in the Databases series.
 
 - [1. Arrays and pointers](#1-arrays-and-pointers)
 - [2. Which structure for which question](#2-which-structure-for-which-question)
@@ -104,7 +104,7 @@ func (c *LRUCache) Get(key Key) Value {
 
 - Old versions stay readable after an update, because an update copies only the path it changes.
 - HAMT: [ezyang, The case of the hash array mapped trie](https://blog.ezyang.com/2010/03/the-case-of-the-hash-array-mapped-trie/). Anything by Phil Bagwell.
-- Link {% include xref.html url="/programming/progress-conditions.html#6-readers-that-never-wait" text="Progress conditions §6" %}: persistent structures are the technique that makes lock-free updates easy.
+- Link {% include xref.html url="/programming/sharing-state.html#4-readers-that-never-wait" text="Sharing state §4" %}: persistent structures are the technique that makes lock-free updates easy.
 
 ## 5. Durable structures (in the database sense)
 
