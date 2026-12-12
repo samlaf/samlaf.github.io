@@ -148,7 +148,8 @@ A contract says what a store promises. It says nothing about how the store keeps
 contract         Part 1: map, ordered map, log, queue
   → structure    Part 2: hash tables, trees, and pairs of them
   → layout       Part 3: pointers in RAM, page numbers on disk
-  → engine       Part 4: what a database drops when it fits in memory
+  → placement    Part 4: rows, columns, and PAX, up to Parquet
+  → engine       Part 5: what a database drops when it fits in memory
 ```
 
 ## Open questions <!-- omit in toc -->

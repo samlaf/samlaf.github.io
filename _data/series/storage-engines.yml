@@ -12,6 +12,9 @@ parts:
   - title: "Pointers all the way down"
     url: /programming/pointers-all-the-way-down.html
     summary: "*the layout*: what following a pointer costs in RAM and on disk, and how that cost sets the size of a node."
+  - title: "Rows, columns, and the middle"
+    url: /programming/rows-columns-and-the-middle.html
+    summary: "*the placement*: which values sit next to each other in a page or a file, from rows to columns to PAX, and why Parquet is PAX at the size of a file."
   - title: "When the database fits in memory"
     url: /programming/in-memory-engines.html
     summary: "*the engine*: what is left of a database once the disk stops being the bottleneck, and how close that comes to transactional memory."
