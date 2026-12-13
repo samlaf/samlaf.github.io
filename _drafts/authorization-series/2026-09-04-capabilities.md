@@ -22,13 +22,13 @@ date:   2026-09-04
 - [Conclusion: one argument in four parts](#conclusion-one-argument-in-four-parts)
 - [References](#references)
 
-The {% include xref.html url="/programming/authorization-series-intro.html#from-a-chain-to-a-grid" text="series intro" %} follows a request through four stages: designate, reach, authenticate and decide. The industry has spent twenty years on the last two, and they are genuinely good now. {% include xref.html url="/programming/authority-enforcement.html#which-stage-do-you-cut" text="Part 2" %} treated designate and reach as stages an enforcer can cut. {% include xref.html url="/programming/carriers.html#from-one-stage-to-several" text="Part 3" %} ended on a line from bearer tokens to object capabilities. This article is about its last two steps: artifacts that carry several stages at once. That is where the only structural difference between capabilities and everything else lives.
+The {% include xref.html url="/programming/authorization-series-intro.html" text="series intro" %} follows a request through four stages: designate, reach, authenticate and decide. The industry has spent twenty years on the last two, and they are genuinely good now. {% include xref.html url="/programming/authority-enforcement.html#which-stage-do-you-cut" text="Part 2" %} treated designate and reach as stages an enforcer can cut. {% include xref.html url="/programming/carriers.html#from-one-stage-to-several" text="Part 3" %} ended on a line from bearer tokens to object capabilities. This article is about its last two steps: artifacts that carry several stages at once. That is where the only structural difference between capabilities and everything else lives.
 
 It is also about a word that has been ruined by overuse. "Capability" names several distinct things. The arguments people have about capabilities are usually arguments about different ones, and most of the famous objections are true of one and false of another.
 
 ## Squaring the matrix
 
-{% include xref.html url="/programming/authorization-models.html#one-function-one-relation" text="Part 1" %}'s access matrix assumes something it never argues for: that the world divides cleanly into subjects who act and resources that are acted upon. Alice is a row. File A is a column. Nothing is both.
+{% include xref.html url="/programming/authorization-models.html#facts-schemas-for-the-matrix" text="Part 1" %}'s access matrix assumes something it never argues for: that the world divides cleanly into subjects who act and resources that are acted upon. Alice is a row. File A is a column. Nothing is both.
 
 That assumption is what makes mediation inexpressible. If Alice holds a reference to Bob, and Bob holds a reference to X, the matrix wants to record `Alice: rw X`. That is wrong. Bob is in the middle, and Bob can refuse, revoke, log, or forward only a subset. To write it down you would need Bob to be a row *and* a column at once, and in a rectangular matrix he cannot be.
 

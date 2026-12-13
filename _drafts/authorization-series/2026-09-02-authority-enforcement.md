@@ -65,7 +65,7 @@ The two other boxes are the PAP, where policy is authored, and the PIP, where fa
 
 ### Every stage has its own enforcer
 
-Every mechanism in the rest of this article sits somewhere on one path. The {% include xref.html url="/programming/authorization-series-intro.html#from-a-chain-to-a-grid" text="series intro" %} splits that path into four stages: designate, reach, authenticate and decide. Designate has a written half, *acquire*: how the subject came to hold the name in the first place. Each stage is a function, and each one can come back empty:
+Every mechanism in the rest of this article sits somewhere on one path. The {% include xref.html url="/programming/authorization-series-intro.html" text="series intro" %} splits that path into four stages: designate, reach, authenticate and decide. Designate has a written half, *acquire*: how the subject came to hold the name in the first place. Each stage is a function, and each one can come back empty:
 
 ```text
 designate      resolve(namespace, name)   → object  | ⊥
@@ -134,7 +134,7 @@ Almost every argument about sandboxing is an argument about which half of that c
 
 #### Absence is a lookup that comes back empty
 
-Formally, the two strategies are one. Every function above is a lookup, and absence is a lookup that returns ⊥. A `chroot` is a resolver with fewer bindings in its table. A network namespace with no route is a routing table that returns ⊥ for every destination. Even an ACL check fits: {% include xref.html url="/programming/authorization-models.html#one-function-one-relation" text="Part 1" %} asks "is this row present?", so a deny is a missing row.
+Formally, the two strategies are one. Every function above is a lookup, and absence is a lookup that returns ⊥. A `chroot` is a resolver with fewer bindings in its table. A network namespace with no route is a routing table that returns ⊥ for every destination. Even an ACL check fits: {% include xref.html url="/programming/authorization-models.html#facts-schemas-for-the-matrix" text="Part 1" %} asks "is this row present?", so a deny is a missing row.
 
 What separates the strategies is whose table the lookup reads. Under absence, each subject has its own namespace, holding only the bindings it was granted, and ⊥ means the name means nothing here. Under judgment, everyone shares one namespace of global names, and a policy filters it: the name means something, and you may not use it. That is Part 4's split between local and global names, seen from the enforcer's side.
 

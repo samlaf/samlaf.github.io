@@ -65,7 +65,7 @@ And more generally in the world of storage, many modern backends have also repla
 | Content Delivery    | Origin servers                     | Content-addressed storage (IPFS)          |
 | Consensus Protocols | Paxos with state modification      | Raft/PBFT/Blockchain (append-only ledger) |
 
-The fancy-sounding examples from this section are actually nothing new, and are essentially just additions on top of the basic concept of content-addressed storage: store values with key=hash(value). At the end of the day, the fancy BFT/CFT consensus protocols are just working on top of a hash chain ("block"chain), which works similarly to [git](#VCS--Package-Management--Build-Systems).
+The fancy-sounding examples from this section are actually nothing new, and are essentially just additions on top of the basic concept of content-addressed storage: store values with key=hash(value). At the end of the day, the fancy BFT/CFT consensus protocols are just working on top of a hash chain ("block"chain), which works similarly to [git](#vcs--package-management--build-systems).
 
 It is important to note that immutability here is the property of the underlying storage model. One can still create mutable views on top of the immutable storage by creating [mutable value chains](https://joearms.github.io/published/2015-06-19-Mutable-Value_Chains.html)!
 
@@ -130,7 +130,7 @@ The above were all distro examples, but even kernel developers have now seen imm
 | Analytics         | OLAP databases        | Data lakes, immutable analytics |
 
 
-Functional reactive programming introduced in functional languages like haskell has already made its way into [frontend frameworks](#Web-Related) like redux and elm, which speaks to its usefulness. I don't have much more to add here.
+Functional reactive programming introduced in functional languages like haskell has already made its way into [frontend frameworks](#web-related) like redux and elm, which speaks to its usefulness. I don't have much more to add here.
 
 On the other hand, OLAP databases have mostly always been about periodically taking an entire companies' recent data from its multiple databases and dumping it to some structured database (or nowadays also unstructured "data lakes") to then run expensive queries over them. Those databases are mostly append-only, with queries representing views over them.
 
@@ -196,6 +196,6 @@ Modern build systems like Bazel and Buck, first of all, use the Starlark languag
 
 
 
-[immutable-infra]: #Infra--DevOps
-[nix]: #VCS--Package-Management--Build-Systems
-[content-addressable-storage]: #Distributed-Storage
+[immutable-infra]: #infra--devops
+[nix]: #vcs--package-management--build-systems
+[content-addressable-storage]: #distributed-storage

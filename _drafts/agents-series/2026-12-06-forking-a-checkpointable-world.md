@@ -11,7 +11,7 @@ Working title.
 
 **Thesis:** an agent's effects can't be undone, so forking it needs two things saved together: the continuation and a snapshot of the world. A generator-based effect interpreter makes the continuation a first-class object. That opens tier 2 from Part 2: fork without replaying the prefix. Forking also gives a place to catch reward hacking before a trajectory commits.
 
-**Scope:** Part 2 owns the fork tiers and how handlers and coroutines apply to agents. {% include xref.html url="/programming/code-that-waits.html#6-continuations-underneath" text="Code that waits" %} owns the general theory of continuations. Part 3 owns the compute sandbox, whose snapshot machinery (git worktree, overlayfs, microVM) this part reuses.
+**Scope:** Part 2 owns the fork tiers and how handlers and coroutines apply to agents. {% include xref.html url="/programming/reifying-control-flow.html#2-continuations" text="Reifying control flow" %} owns the general theory of continuations. Part 3 owns the compute sandbox, whose snapshot machinery (git worktree, overlayfs, microVM) this part reuses.
 
 - [1. Questions the article should answer](#1-questions-the-article-should-answer)
 - [2. Safety angle](#2-safety-angle)

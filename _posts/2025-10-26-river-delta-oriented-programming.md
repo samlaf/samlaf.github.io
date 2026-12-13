@@ -11,7 +11,7 @@ The term river-delta is coined here to create a memorable and unthreatening real
 ![image](/assets/river-delta-oriented-programming/lattices-wiki.png)
 
 
-There already exist a few good articles ([1](https://philosophyforprogrammers.blogspot.com/2013/06/a-graphical-introduction-to-lattices.html), [2](https://www.elegantcoding.com/2012/09/lattice-theory-for-programmers-and-non.html)) presenting the mathematical foundations of lattices in a digestible way for non-mathematicians. The goal of this article is to supplement them by first situating lattices among other algebraic structures and relating them to other programming constructs that you use, and then by sharing [real world examples](#Lattice-Applications) of lattice-based systems that programmers use everyday, probably without realizing it.
+There already exist a few good articles ([1](https://philosophyforprogrammers.blogspot.com/2013/06/a-graphical-introduction-to-lattices.html), [2](https://www.elegantcoding.com/2012/09/lattice-theory-for-programmers-and-non.html)) presenting the mathematical foundations of lattices in a digestible way for non-mathematicians. The goal of this article is to supplement them by first situating lattices among other algebraic structures and relating them to other programming constructs that you use, and then by sharing [real world examples](#lattice-applications) of lattice-based systems that programmers use everyday, probably without realizing it.
 
 - [From Railways to River-Deltas](#from-railways-to-river-deltas)
   - [From Monoids to Semilattices](#from-monoids-to-semilattices)
@@ -61,7 +61,7 @@ Although these look very similar on the surface, they have completely different 
 
 ## Theory
 
-Taking a step back, it will be important to situate lattices in the world of mathematical structures and programming concepts. Readers should free to skip to the [practical examples](#Lattice-Applications) sections and come back here afterwards.
+Taking a step back, it will be important to situate lattices in the world of mathematical structures and programming concepts. Readers should free to skip to the [practical examples](#lattice-applications) sections and come back here afterwards.
 
 ### Lattices as Algebraic Structures
 
@@ -141,7 +141,7 @@ The algebraic/poset properties of Lattices gives them a unique perspective usefu
 
 ## Lattice Applications
 
-We explore computer-science use cases for lattices. Given the [TLDR](#TLDR) that "lattices are for safe data composition", it should come as no surprise that lattices have applications in [databases](#1-CRDTs-eventually-consistent-databases), [config DSLs](#2-CUE-config-language), [compilers](#3-Type-Lattices-compilers) and [logic programming](#4-).
+We explore computer-science use cases for lattices. Given the [TLDR](#from-railways-to-river-deltas) that "lattices are for safe data composition", it should come as no surprise that lattices have applications in [databases](#1-crdts-eventually-consistent-databases-and-aci), [config DSLs](#2-cue-config-language), [compilers](#3-type-and-subsumption-lattices-compilers) and [logic programming](#4-lattice-based-crypto-post-quantum).
 
 ### 1. CRDTs (eventually consistent databases) and ACI
 
@@ -169,7 +169,7 @@ The [logic of CUE](https://cuelang.org/docs/concept/the-logic-of-cue/) also goes
 
 #### Issues with config inheritance
 
-Linking back to our [introductory teaser](##From-Monoids-to-Semilattices), inheritance forms a (non-commutative) monoid, aka sequential composition of configs:
+Linking back to our [introductory teaser](#from-monoids-to-semilattices), inheritance forms a (non-commutative) monoid, aka sequential composition of configs:
 ```
 child = parent ∘ overrides
 ```

@@ -1,0 +1,16 @@
+title: "Type systems"
+name: "series on type systems"
+show_series: false
+parts:
+  - title: "Types you already use"
+    url: /programming/types-you-already-use.html
+    summary: "*the shape of a value*: the lambda calculus, products and sums, tagged and untagged unions, and what Go gives up without enums."
+  - title: "The lambda cube in real languages"
+    url: /programming/the-lambda-cube-in-real-languages.html
+    summary: "*values that vary*: polymorphism, type operators and dependent types, Cardelli's map, and where Haskell, Rust, OCaml and TypeScript sit."
+  - title: "Effect systems"
+    url: /programming/effect-systems.html
+    summary: "*what a function does*: effects as monads, as direct style or as abilities; in the result or on the arrow; and a tour of Effect-TS, Unison, Koka and OCaml 5."
+  - title: "Beyond types"
+    url: /programming/beyond-types.html
+    summary: "*what types can't prove*: static analyzers, model checkers, deductive provers and proof assistants, traded off against how much you must write by hand."

@@ -190,7 +190,7 @@ Note that the functions that are split across CSD + SSS + CCP for securities are
 
 **Derivatives** (futures, options, swaps, CDS) are contracts between parties. A futures contract doesn't exist in a vault somewhere — it comes into existence when two parties agree to it, and it ceases to exist when it expires, is exercised, or is closed out. There's nothing to "deposit" in a depository. The CCP that novates the trade and stands between the parties naturally becomes the record keeper of open positions. CME Clearing's books ARE the registry of who has what futures position. There's no need for a separate CSD because the contract only exists as an entry in the CCP's system.
 
-What about uncleared bilateral derivatives? These are the instruments that caused the 2008 crisis. There's no CCP, so there's no central position register. [Trade repositories](#5-Trade-Repositories-TRs) were mandated post-crisis to at least record these trades. Before 2008, even that didn't exist — nobody knew how much CDS exposure was out there until it was too late.
+What about uncleared bilateral derivatives? These are the instruments that caused the 2008 crisis. There's no CCP, so there's no central position register. [Trade repositories](#5-trade-repositories-trs) were mandated post-crisis to at least record these trades. Before 2008, even that didn't exist — nobody knew how much CDS exposure was out there until it was too late.
 
 ## What makes a SIFMU significantly important?
 

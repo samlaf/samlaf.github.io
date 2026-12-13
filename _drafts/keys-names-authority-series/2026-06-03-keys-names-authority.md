@@ -28,7 +28,7 @@ Each stage has four rows, in time order:
 - **Reference monitors:** what the request meets first, and what makes the stage binding. A name that resolves to nothing, a packet with no route, a key nobody else holds, a check nobody can go around.
 - **Looked up:** what the reference monitor fetches when the request did not carry enough.
 
-The {% include xref.html url="/programming/authorization-series-intro.html#from-a-chain-to-a-grid" text="authorization series intro" %} derives the grid from NIST's trust chain, and explains why enforcement is a row rather than a stage.
+The {% include xref.html url="/programming/authorization-series-intro.html" text="authorization series intro" %} derives the grid from NIST's trust chain, and explains why enforcement is a row rather than a stage.
 
 ## Three regions
 

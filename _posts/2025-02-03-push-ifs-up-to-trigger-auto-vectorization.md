@@ -93,7 +93,7 @@ By putting this function in [godbolt](https://godbolt.org/) and looking at the a
         b.ne    .LBB2_11                # If not full, continue copying
 ```
 
-The reasons for this are still not super clear to me. We look at some reasons in a section [below](#Fast-functional-form). But first, it makes more sense to get back to the original function and optimize it gradually, one thing at a time, to understand which features of the code are slowing it down.
+The reasons for this are still not super clear to me. We look at some reasons in a section [below](#fast-functional-form). But first, it makes more sense to get back to the original function and optimize it gradually, one thing at a time, to understand which features of the code are slowing it down.
 
 
 ## Moving the If outside of the For

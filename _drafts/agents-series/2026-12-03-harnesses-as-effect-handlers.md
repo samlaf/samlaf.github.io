@@ -25,7 +25,7 @@ Working title.
 
 ## 1. Algebraic effects and handlers
 
-{% include xref.html url="/programming/code-that-waits.html#algebraic-effects-and-handlers" text="Code that waits" %} covers the theory. Effectful code calls *abstract operations*, and a stack of *handlers* discharges them: each operation goes to the topmost handler that can discharge it, and anything not discharged forwards further down. Cordis maps onto that model directly.
+{% include xref.html url="/programming/reifying-control-flow.html#algebraic-effects-and-handlers" text="Reifying control flow" %} covers the theory. Effectful code calls *abstract operations*, and a stack of *handlers* discharges them: each operation goes to the topmost handler that can discharge it, and anything not discharged forwards further down. Cordis maps onto that model directly.
 
 `ctx.waterfall`'s delegate-or-short-circuit split *is* the OpForward/OpHandle rule pair. Cordis' capability seams (`fs/*`, `tools/*`, `telemetry/*`) are operation namespaces. Cooperative listeners that mutate a shared request then delegate are the classic discharge-and-reinvoke pattern.
 
@@ -35,7 +35,7 @@ But only half of Cordis is effect handlers. Service-lookup-by-key is a **service
 
 ## 2. Coroutines: the mechanism underneath
 
-Wang cites Kawahara & Kameyama, *One-shot Algebraic Effects as Coroutines* (TFP'20), precisely where he notes his handlers are all one-shot. The equivalence is load-bearing: **a handler that resumes the computation exactly once is a coroutine resume.** {% include xref.html url="/programming/code-that-waits.html#coroutines-are-one-shot-continuations" text="Code that waits" %} covers why. Two consequences for agents:
+Wang cites Kawahara & Kameyama, *One-shot Algebraic Effects as Coroutines* (TFP'20), precisely where he notes his handlers are all one-shot. The equivalence is load-bearing: **a handler that resumes the computation exactly once is a coroutine resume.** {% include xref.html url="/programming/reifying-control-flow.html#a-one-shot-handler-is-a-coroutine" text="Reifying control flow" %} covers why. Two consequences for agents:
 
 - The whole handler stack can be built *without* `with` blocks. Make the workflow a generator that yields `Op(...)` values, and have the driver hold the continuation explicitly as the generator object. `greenlet` gives the stackful version, which matters for agents because an op often fires deep inside library code where you cannot `yield from` all the way up.
 - Multi-shot fails in Python. **There is no `fork()` for a coroutine**: CPython frames can't be cloned. Hillerström's `multicont` for OCaml 5 copies a fiber, and that copy is the primitive Python lacks. Erlang has the same hole, which is why OTP restarts from state rather than resuming — supervision is the workaround for uncloneable green threads.
