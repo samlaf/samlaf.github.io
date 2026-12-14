@@ -42,7 +42,7 @@ The incremental version of a streaming query Q is Q<sup>Δ</sup> = D ∘ Q ∘ I
 
 `distinct` is the notable exception, and it needs its own rule. A SQL view's dataflow graph is fixed when you create the view, but recursion needs more. DBSP uses nested streams, where each value of the outer stream is itself a stream over loop iterations. Differential Dataflow uses nested timestamps for the same purpose, and that is how Materialize can maintain [`WITH MUTUALLY RECURSIVE`][materialize-recursive] queries.
 
-This is why database view maintenance can be far cheaper than general memoization. For one input change, it never recomputes and compares the output. It computes the output change directly. [Cai et al.'s change structures][ilc] (PLDI 2014) carry the same idea to higher-order languages. DBSP's authors went on to build [Feldera][feldera].
+This is why database view maintenance can be far cheaper than general memoization. For one input change, it never recomputes and compares the output. It computes the output change directly. [Cai et al.'s change structures][ilc] (PLDI 2014) carry the same idea to higher-order languages. [Alvarez-Picallo et al.][fixing-ic] (ESOP 2019) ask less of a change: a monoid instead of a group, so a change need not be undoable. They also give the derivative of a recursive definition, which recovers semi-naive evaluation for Datalog. DBSP recovers it too, through its nested streams. The DBSP paper names the trade-off: a group keeps the math and the algorithm simple, but you must find one, as Z-sets are for sets. In both theories, recomputing and comparing also counts as a derivative. It is just the one that saves no work. {% include xref.html url="/programming/the-derivative-of-a-program.html" text="The derivative of a program" %} follows this idea into automatic differentiation. DBSP's authors went on to build [Feldera][feldera].
 
 ## Full state or partial state
 
@@ -96,15 +96,17 @@ A view can show a state that no committed transaction ever produced. Take a view
 2. [Incremental][js-incremental] — Jane Street; cutoffs, `phys_equal` by default
 3. [DBSP: Automatic Incremental View Maintenance for Rich Query Languages][dbsp] — Budiu, Chajed, McSherry, Ryzhyk, Tannen, VLDB 2023; Z-sets, integration, differentiation
 4. [A Theory of Changes for Higher-Order Languages][ilc] — Cai, Giarrusso, Rendel, Ostermann, PLDI 2014; change structures
-5. [Noria: dynamic, partially-stateful data-flow for high-performance web applications][noria] — Gjengset et al., OSDI 2018; partial state, upqueries, eventual consistency
-6. [Isolation levels][materialize-isolation] and [Recursive CTEs][materialize-recursive] — Materialize docs
-7. [Feldera][feldera] — an incremental query engine from the creators of DBSP
-8. [The Dataflow Model][dataflow] — Akidau et al., VLDB 2015; event time, windows, watermarks, triggers, and retractions
+5. [Fixing Incremental Computation: Derivatives of Fixpoints, and the Recursive Semantics of Datalog][fixing-ic] — Alvarez-Picallo, Eyers-Taylor, Peyton Jones, Ong, ESOP 2019; change actions and the derivative of a fixpoint
+6. [Noria: dynamic, partially-stateful data-flow for high-performance web applications][noria] — Gjengset et al., OSDI 2018; partial state, upqueries, eventual consistency
+7. [Isolation levels][materialize-isolation] and [Recursive CTEs][materialize-recursive] — Materialize docs
+8. [Feldera][feldera] — an incremental query engine from the creators of DBSP
+9. [The Dataflow Model][dataflow] — Akidau et al., VLDB 2015; event time, windows, watermarks, triggers, and retractions
 
 [hn-meta-cache]: https://news.ycombinator.com/item?id=31671252 "Hacker News: Cache made consistent"
 [js-incremental]: https://github.com/janestreet/incremental "Incremental"
 [dbsp]: https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf "DBSP: Automatic Incremental View Maintenance for Rich Query Languages"
 [ilc]: https://dl.acm.org/doi/10.1145/2594291.2594304 "A Theory of Changes for Higher-Order Languages"
+[fixing-ic]: https://arxiv.org/abs/1811.06069 "Fixing Incremental Computation: Derivatives of Fixpoints, and the Recursive Semantics of Datalog"
 [noria]: https://www.usenix.org/conference/osdi18/presentation/gjengset "Noria: dynamic, partially-stateful data-flow for high-performance web applications"
 [materialize-isolation]: https://materialize.com/docs/get-started/isolation-level/ "Materialize: Isolation levels"
 [materialize-recursive]: https://materialize.com/docs/sql/select/recursive-ctes/ "Materialize: Recursive CTEs"
