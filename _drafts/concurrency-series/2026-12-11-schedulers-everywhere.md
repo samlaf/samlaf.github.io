@@ -104,6 +104,7 @@ libuv event loop          (waits on sockets, files, timers)
 - **Completion** (`io_uring`, IOCP): the program submits the read, and the kernel says when it is *done*. The kernel holds the buffer until then.
 - That clashes with cancel-by-drop. Dropping a future can't take a buffer back from the kernel. So the `io_uring` runtimes (tokio-uring, glommio, monoio) take ownership of buffers instead of borrowing them.
 - {% include xref.html url="/programming/ring-buffers.html" text="Ring buffers" %} covers the `io_uring` rings themselves.
+- Readiness and completion are one case of pull and push. So are work stealing (idle workers pull) and work sharing (busy workers push). See {% include xref.html url="/programming/push-or-pull.html#schedulers" text="Push or pull" %}.
 
 ## 6. Active queue management
 

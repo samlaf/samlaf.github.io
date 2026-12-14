@@ -112,7 +112,7 @@ Which frames can pause?
 ## 4. Not only for concurrency
 
 - **Compilers.** Conway coined the word "coroutine" in 1963 for a compiler: each pass ran as a coroutine over the previous one's output.
-- **Iteration.** Generators and CLU iterators. Go's push iterator `func(yield func(V) bool)` becomes a pull iterator `func() (V, bool)` only through a coroutine: `iter.Pull`.
+- **Iteration.** Generators and CLU iterators. Go's push iterator `func(yield func(V) bool)` becomes a pull iterator `func() (V, bool)` only through a coroutine: `iter.Pull`. {% include xref.html url="/programming/push-or-pull.html#who-owns-the-loop" text="Push or pull" %} explains why: whichever side doesn't own the loop must keep its state by hand, and a coroutine gives both sides a stack.
 - **Backtracking and search.** Multi-shot continuations, or restart and replay.
 - **Exceptions.** A handler that never resumes.
 - **Effects.** Dependency injection, state, logging: handlers that resume at once. See {% include xref.html url="/programming/effect-systems.html" text="Effect systems" %}.

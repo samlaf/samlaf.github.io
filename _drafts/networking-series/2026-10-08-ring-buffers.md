@@ -63,7 +63,7 @@ DMA rings carry bus addresses/IOVAs. virtio carries GPAs. io_uring carries user 
 | AF_XDP | `sendto()` or busy-poll | syscall or none |
 | DPDK / SPDK | none, pure poll | a burned core |
 
-Every one of these has a suppression mechanism bolted on because the doorbell is the expensive part: `NO_NOTIFY`/`EVENT_IDX` in virtio, interrupt coalescing registers on NICs, `XDP_USE_NEED_WAKEUP` in AF_XDP, `SQPOLL` in io_uring, NAPI on the receive side generally. The convergence here is stronger than the convergence in the ring layouts.
+Every one of these has a suppression mechanism bolted on because the doorbell is the expensive part: `NO_NOTIFY`/`EVENT_IDX` in virtio, interrupt coalescing registers on NICs, `XDP_USE_NEED_WAKEUP` in AF_XDP, `SQPOLL` in io_uring, NAPI on the receive side generally. The convergence here is stronger than the convergence in the ring layouts. Each one pushes a notification while traffic is light and polls once it is heavy: {% include xref.html url="/programming/push-or-pull.html#sparse-events-push-dense-events-pull" text="Push or pull" %} finds the same switch in graph search and gossip.
 
 **5. Who's on the other end, and do you trust them?**
 
