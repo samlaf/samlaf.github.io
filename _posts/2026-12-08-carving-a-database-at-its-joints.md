@@ -320,7 +320,7 @@ To add a design this post doesn't cover to the grid, ask three questions:
 
 Finally, follow one request: pick a design, and step a read-write or a read-only transaction through the joints. A V marks each place where conflicts are checked. For a read, watch one thing: does it reach the decider? If it doesn't, no writer learns it happened. {% include xref.html url="/programming/making-reads-go-brr.html" text="Making reads go brrrr" %} covers what that costs.
 
-{% include db-cuts/tracer.html %}
+{% include carving-a-database-at-its-joints/tracer.html %}
 
 ## References <!-- omit in toc -->
 

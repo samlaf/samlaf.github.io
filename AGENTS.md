@@ -14,6 +14,20 @@ before its first heading: a Markdown list of `[Heading](#anchor)` links, with
 `###` entries indented two spaces. Take each anchor from the built page's
 heading `id`, not by hand, and update the list when headings change.
 
+## Files for one post
+
+Files that only one post uses go in a folder named after the post's slug, the
+filename without its date:
+
+- `assets/<slug>/` for images and scripts.
+- `_includes/<slug>/` for widgets.
+- `_data/<slug>/` for the data a widget draws. Read it with brackets, since
+  slugs have hyphens: `site.data["<slug>"].matrix`.
+
+Some older folders predate this rule and use other names. Don't rename an
+asset folder once its post is published: the rename changes the files' public
+URLs.
+
 ## Links between posts
 
 In drafts, link to another post with the xref include, never a plain Markdown link:
@@ -28,7 +42,7 @@ turn on by themselves as the targets ship.
 
 The include can't reach links built in JavaScript or HTML. An include that
 hard-codes a post URL must look the post up in `site.posts` itself. See
-`var READS` in `_includes/db-cuts/tracer.html`.
+`var READS` in `_includes/carving-a-database-at-its-joints/tracer.html`.
 
 ## Series
 

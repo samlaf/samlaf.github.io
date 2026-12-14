@@ -1,0 +1,86 @@
+# Techniques for the "LLM scaling techniques cheat sheet" post, drawn as a
+# layer x bottleneck matrix by _includes/llm-scaling-cheat-sheet/matrix.html.
+# phase: T = training only, I = inference only, B = both.
+
+layers:
+  - {key: storage, label: "storage & I/O", anchor: storage--io}
+  - {key: comm, label: "communication & parallelism", anchor: communication--parallelism}
+  - {key: kernels, label: "kernels & numerics", anchor: kernels--numerics}
+  - {key: arch, label: "architecture", anchor: architecture}
+  - {key: opt, label: "optimization & tuning", anchor: optimization--tuning}
+  - {key: objective, label: "objective & data", anchor: objective--data}
+  - {key: sampling, label: "sampling & search", anchor: sampling--search}
+
+groups:
+  - label: waiting
+    bottlenecks:
+      - {key: sequential, label: "sequential steps"}
+      - {key: idle, label: "idle hardware"}
+  - label: on one GPU
+    bottlenecks:
+      - {key: flops, label: "FLOPs"}
+      - {key: memory, label: "memory"}
+      - {key: bandwidth, label: "memory bandwidth"}
+  - label: between GPUs
+    bottlenecks:
+      - {key: network, label: "network & storage"}
+  - label: learning
+    bottlenecks:
+      - {key: tokens, label: "tokens"}
+      - {key: trials, label: "trial runs"}
+
+techniques:
+  - {name: "async checkpointing", layer: storage, phase: T, bottleneck: idle}
+  - {name: "fault tolerance / hot spares", layer: storage, phase: T, bottleneck: idle}
+  - {name: "data pipelines", layer: storage, phase: T, bottleneck: tokens}
+  - {name: "distributed file systems", layer: storage, phase: B, bottleneck: network}
+  - {name: "KV / prefix cache reuse", layer: storage, phase: I, bottleneck: flops}
+
+  - {name: "data parallel", layer: comm, phase: T, bottleneck: flops}
+  - {name: "ZeRO / FSDP", layer: comm, phase: T, bottleneck: memory}
+  - {name: "pipeline parallel", layer: comm, phase: T, bottleneck: memory}
+  - {name: "gradient accumulation", layer: comm, phase: T, bottleneck: memory}
+  - {name: "DiLoCo", layer: comm, phase: T, bottleneck: network}
+  - {name: "tensor parallel", layer: comm, phase: B, bottleneck: memory}
+  - {name: "context parallel / ring attention", layer: comm, phase: B, bottleneck: memory}
+  - {name: "expert parallel", layer: comm, phase: B, bottleneck: memory}
+  - {name: "MoE all-to-all kernels", layer: comm, phase: B, bottleneck: network}
+  - {name: "expert load balancing", layer: comm, phase: B, bottleneck: idle}
+  - {name: "comm/compute overlap", layer: comm, phase: B, bottleneck: idle}
+  - {name: "continuous batching", layer: comm, phase: I, bottleneck: idle}
+  - {name: "prefill/decode disaggregation", layer: comm, phase: I, bottleneck: bandwidth}
+  - {name: "wide-EP serving", layer: comm, phase: I, bottleneck: network}
+
+  - {name: "FP8 / 4-bit training", layer: kernels, phase: T, bottleneck: flops}
+  - {name: "activation checkpointing", layer: kernels, phase: T, bottleneck: memory}
+  - {name: "FlashAttention", layer: kernels, phase: B, bottleneck: bandwidth}
+  - {name: "kernel fusion", layer: kernels, phase: B, bottleneck: bandwidth}
+  - {name: "tensor-core-friendly shapes", layer: kernels, phase: B, bottleneck: flops}
+  - {name: "decode attention kernels", layer: kernels, phase: I, bottleneck: bandwidth}
+  - {name: "PagedAttention", layer: kernels, phase: I, bottleneck: memory}
+  - {name: "weight / KV quantization", layer: kernels, phase: I, bottleneck: bandwidth}
+
+  - {name: "attention over recurrence", layer: arch, phase: B, bottleneck: sequential}
+  - {name: "SSMs / linear attention", layer: arch, phase: B, bottleneck: sequential}
+  - {name: "mixture of experts", layer: arch, phase: B, bottleneck: flops}
+  - {name: "GQA / MQA", layer: arch, phase: B, bottleneck: bandwidth}
+  - {name: "MLA", layer: arch, phase: B, bottleneck: bandwidth}
+
+  - {name: "critical batch size", layer: opt, phase: T, bottleneck: tokens}
+  - {name: "AdamW / Muon", layer: opt, phase: T, bottleneck: tokens}
+  - {name: "WSD schedules", layer: opt, phase: T, bottleneck: trials}
+  - {name: "stability tricks", layer: opt, phase: T, bottleneck: trials}
+  - {name: "μP / μTransfer", layer: opt, phase: T, bottleneck: trials}
+  - {name: "scaling laws", layer: opt, phase: T, bottleneck: trials}
+
+  - {name: "self-supervision", layer: objective, phase: T, bottleneck: tokens}
+  - {name: "teacher forcing + causal mask", layer: objective, phase: T, bottleneck: sequential}
+  - {name: "sequence packing", layer: objective, phase: T, bottleneck: idle}
+  - {name: "RL (reward objective)", layer: objective, phase: T, bottleneck: tokens}
+  - {name: "multi-token prediction", layer: objective, phase: B, bottleneck: sequential}
+
+  - {name: "async rollouts", layer: sampling, phase: T, bottleneck: idle}
+  - {name: "rollout / serving engines", layer: sampling, phase: B, bottleneck: sequential}
+  - {name: "speculative decoding", layer: sampling, phase: I, bottleneck: sequential}
+  - {name: "best-of-N sampling", layer: sampling, phase: I, bottleneck: sequential}
+  - {name: "parallel reasoning + verifiers", layer: sampling, phase: I, bottleneck: sequential}
