@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="458" viewBox="0 0 900 458" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="A two-by-two grid. Columns: generative, which predicts x itself, and joint embedding, which predicts a representation. Rows: contrastive, which pushes up negatives, and regularized, which limits the low-energy volume. Generative and contrastive: GAN (IRGAN), sampled-softmax next item, SASRec and HSTU, and diffusion (DiffRec); negatives or corrupted inputs define the energy. Joint embedding and contrastive: two-tower retrieval with in-batch negatives, SimCLR and CLIP; served by ANN search. Generative and regularized: VAE-CF, whose noisy latent limits information and whose decoder scores every item; it reconstructs every detail. Joint embedding and regularized, highlighted: JEPA, VICReg and BYOL; no decoder, so they cannot sample items; the corner LeCun argues for.">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="34" font-size="17" font-weight="600" fill="#1f1e1d">Where each family predicts, and how it avoids collapse</text>
+
+<text x="388" y="80" font-size="13" font-weight="600" fill="#1f1e1d" text-anchor="middle">Generative</text>
+<text x="388" y="97" font-size="11" fill="#6b6a66" text-anchor="middle">predicts x itself</text>
+<text x="716" y="80" font-size="13" font-weight="600" fill="#1f1e1d" text-anchor="middle">Joint embedding</text>
+<text x="716" y="97" font-size="11" fill="#6b6a66" text-anchor="middle">predicts a representation</text>
+
+<text x="20" y="186" font-size="13" font-weight="600" fill="#1f1e1d">Contrastive</text>
+<text x="20" y="203" font-size="11" fill="#6b6a66">pushes up negatives</text>
+<text x="20" y="354" font-size="13" font-weight="600" fill="#1f1e1d">Regularized</text>
+<text x="20" y="371" font-size="11" fill="#6b6a66">limits low-energy volume</text>
+
+<rect x="236" y="114" width="304" height="160" rx="8" fill="#ffffff" stroke="#d6d3cc" stroke-width="1.5"/>
+<text x="254" y="144" font-size="13" fill="#1f1e1d">GAN (IRGAN)</text>
+<text x="254" y="166" font-size="13" fill="#1f1e1d">Sampled-softmax next item</text>
+<text x="254" y="188" font-size="13" fill="#1f1e1d">SASRec, HSTU</text>
+<text x="254" y="210" font-size="13" fill="#1f1e1d">Diffusion (DiffRec)</text>
+<text x="254" y="254" font-size="11" fill="#6b6a66">negatives, or corrupted inputs, define the energy</text>
+
+<rect x="564" y="114" width="304" height="160" rx="8" fill="#ffffff" stroke="#d6d3cc" stroke-width="1.5"/>
+<text x="582" y="144" font-size="13" fill="#1f1e1d">Two-tower retrieval</text>
+<text x="582" y="166" font-size="13" fill="#1f1e1d">in-batch negatives</text>
+<text x="582" y="188" font-size="13" fill="#1f1e1d">SimCLR, CLIP</text>
+<text x="582" y="254" font-size="11" fill="#6b6a66">served by ANN search</text>
+
+<rect x="236" y="290" width="304" height="160" rx="8" fill="#ffffff" stroke="#d6d3cc" stroke-width="1.5"/>
+<text x="254" y="320" font-size="13" fill="#1f1e1d">VAE-CF (KL term)</text>
+<text x="254" y="342" font-size="13" fill="#1f1e1d">noisy latent limits information</text>
+<text x="254" y="364" font-size="13" fill="#1f1e1d">decoder scores every item</text>
+<text x="254" y="430" font-size="11" fill="#6b6a66">reconstructs every detail</text>
+
+<rect x="564" y="290" width="304" height="160" rx="8" fill="#eaf1fc" stroke="#2f6fd6" stroke-width="2"/>
+<text x="582" y="320" font-size="13" font-weight="600" fill="#1f1e1d">JEPA, VICReg, BYOL</text>
+<text x="582" y="342" font-size="13" fill="#1f1e1d">no decoder</text>
+<text x="582" y="364" font-size="13" fill="#1f1e1d">cannot sample items</text>
+<text x="582" y="430" font-size="11" fill="#6b6a66">the corner LeCun argues for</text>
+</svg>
