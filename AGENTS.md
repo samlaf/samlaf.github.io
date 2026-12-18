@@ -83,9 +83,11 @@ parts:                           # optional; order sets the part numbers
 
 ## Publishing a post
 
-1. `git mv` it from `_drafts/<series>/` to `_posts/`, flat, with today's date
-   in the filename and in `date:`. Permalinks carry no date, so the URL stays
-   the same.
+1. `git mv` it from `_drafts/<series>/` to `_posts/`, with today's date in
+   the filename and in `date:`. Permalinks carry no date, so the URL stays
+   the same. Most posts go in `_posts/` flat. Design Tradeoffs posts go in
+   `_posts/design-tradeoffs/`, from `_drafts/design-tradeoffs/`. Folders
+   inside `_posts/` don't become categories, so they don't change URLs.
 2. Set `description:` in front matter. Without it, link previews use the
    post's first block, which is often a quote or a table of contents.
 3. Build with `make serve` and check the post as a reader sees it.
