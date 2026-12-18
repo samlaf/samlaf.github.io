@@ -1,2 +1,5 @@
 title: "Design Tradeoffs"
+name: "collection of standalone posts on design tradeoffs"
 show_series: true
+standalone: true
+intro: /programming/design-tradeoffs.html

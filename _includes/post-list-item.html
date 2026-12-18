@@ -1,8 +1,10 @@
 {%- assign post = include.post -%}
 {%- comment -%}
   The "[Series] N." prefix, from the _data/series file the post's `series`
-  key names. See AGENTS.md for when it shows.
+  key names. See AGENTS.md for when it shows. A post with `hidden: true`
+  is left out of the list; its URL still works.
 {%- endcomment -%}
+{%- unless post.hidden -%}
 {%- assign series_label = nil -%}
 {%- assign series_part = nil -%}
 {%- assign series_intro = nil -%}
@@ -17,3 +19,4 @@
 {%- endif -%}{%- endif -%}
 <li><span style="color:#888; font-size:0.85em; display:inline-block; width:6.5em;">{{ post.date | date: "%Y-%m-%d" }}</span>
 {%- if series_label %}<span style="font-size:0.85em;">[{% if series_intro %}<a href="{{ sd.intro }}">{{ series_label }}</a>{% else %}{{ series_label }}{% endif %}]</span> {% endif %}<a href="{{ post.url }}">{% if series_part %}{{ series_part }}. {% endif %}{{ post.title }}</a></li>
+{%- endunless -%}

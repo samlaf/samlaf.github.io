@@ -47,9 +47,9 @@ hard-codes a post URL must look the post up in `site.posts` itself. See
 ## Series
 
 Each series has a data file, `_data/series/<key>.yml`. Each of its posts names
-it in front matter with `series: <key>`. The data file is the only place that
-lists the parts. Posts don't carry a part number, a series URL, or a
-hand-written list of parts.
+it in front matter with `series: <key>`. In a numbered series, the data file
+is the only place that lists the parts. Posts don't carry a part number, a
+series URL, or a hand-written list of parts.
 
 ```yaml
 title: "Databases"               # label in post lists: "[Databases] 1."
@@ -66,12 +66,20 @@ parts:                           # optional; order sets the part numbers
   each part, from `parts`. Posts never include it themselves. Parts not
   published yet are listed without a link and marked "(coming soon)".
 - **The post-list prefix.** On the home page, "[title] N." comes before each
-  part's title. Series without `parts` (Design Tradeoffs, Keys, names and
-  authority) get the label but no number and no box.
+  part's title. A series without `parts` (Keys, names and
+  authority) gets the label but no number and no box.
 - **`show_series`** turns both on for readers. Leave it off until enough parts
   are out for the list to help. `make serve-drafts` shows both regardless.
 - **Intro link.** The series label links to `intro` only once the intro is
   published.
+- **`standalone: true`** marks a collection of posts with no reading order,
+  such as Design Tradeoffs. It has no `parts`: the collection grows without
+  bound, so its intro lists the posts by hand. The box is one line that
+  links to the intro, and the post-list prefix has no number. To add a post,
+  give it the `series` key and add it to the intro's list.
+- **`hidden: true`** in a post's front matter keeps it off the home page.
+  Design Tradeoffs uses it for its intro, which readers reach only through
+  the series label and the box.
 
 ## Publishing a post
 
