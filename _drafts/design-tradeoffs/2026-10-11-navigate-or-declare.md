@@ -13,7 +13,16 @@ The answer is a tradeoff, not progress. Exposing structure makes a system fast, 
 - [Two questions, one matrix](#two-questions-one-matrix)
 - [Bachman and Codd](#bachman-and-codd)
 - [The same split elsewhere](#the-same-split-elsewhere)
+  - [Networks: from bang paths to MX records](#networks-from-bang-paths-to-mx-records)
+  - [Filesystems: pathnames and handles](#filesystems-pathnames-and-handles)
+  - [Memory: pointers and handles](#memory-pointers-and-handles)
+  - [APIs and ORMs](#apis-and-orms)
 - [Structure pays: the swing back](#structure-pays-the-swing-back)
+- [Having both: write the how apart](#having-both-write-the-how-apart)
+  - [Halide: algorithm and schedule](#halide-algorithm-and-schedule)
+  - [Other systems that write the how apart](#other-systems-that-write-the-how-apart)
+  - [Where the split stops working](#where-the-split-stops-working)
+  - [When a hint changes the answer](#when-a-hint-changes-the-answer)
 - [Which side each field chose](#which-side-each-field-chose)
 - [References](#references)
 
@@ -80,6 +89,10 @@ One short subsection per domain, each with its strongest example:
 - Classic Mac OS Handles: a pointer to a pointer, so the Memory Manager could move blocks to compact the heap. Codd's data independence, for RAM.
 - ECS entity IDs and generational indices: the same move in game engines.
 - Virtual memory is the general case: the page table is the binding.
+- Virtual memory also hides *where* a page lives. On a NUMA machine, the address says nothing about which node holds the page. The OS puts it on the node of the thread that touched it first. Code that cares pins threads and pages by hand (`numactl`, `libnuma`), outside the language.
+- Mainstream languages leave this out on purpose. Flat memory is the contract the hardware stack is built on: caches, coherence and first-touch placement all keep the illusion alive. Topology also changes between machines faster than languages change. And where data ends up is often a run-time fact, which a type system can't see. The HPC community has named the gap for over a decade: Unat et al., *Programming Abstractions for Data Locality* (2014).
+- PGAS languages put the location back in the name. In Chapel, X10, UPC and Coarray Fortran, each piece of data has a home *locale*, and remote work is visible in the code (`on loc do …`). The name spells out the layout, like an IP prefix.
+- An open idea: put the location in the type, `T @ numa0`, and make remote access a tracked effect. Code on node 0 that touches `T @ numa1` must move, copy or pin it first, the way Rust makes you deal with ownership. Link to {% include xref.html url="/programming/effect-systems.html" text="Effect systems" %}.
 
 ### APIs and ORMs
 
@@ -98,6 +111,61 @@ The evidence that this is a tradeoff: each field moved toward declaration, then 
 - **IP addresses themselves.** Prefixes encode topology so routers can aggregate. Ethernet's flat MACs can't be aggregated, which is why L2 networks flood and don't scale.
 - **Day's position, stated carefully.** RINA keeps addresses location-dependent inside each layer, where routing needs structure. It hides them above, where applications ask for names. Structure where it pays, independence where it doesn't. Link to {% include xref.html url="/programming/internet-as-difs.html#saltzers-levels-inside-one-dif" text="The Internet as DIFs" %}.
 
+## Having both: write the how apart
+
+- So far there are two answers to "who decides the how?" The caller writes the steps inline, or the system picks them alone. A third answer: the caller writes the steps, but in a separate place. The *what* stays portable. The *how* stays explicit, with one version per machine.
+- This is how the swing back can stop swinging. The interface stays declarative. The structure moves to a side channel that only the person tuning the system reads.
+
+### Halide: algorithm and schedule
+
+- Halide (Ragan-Kelley et al., 2013) splits an image pipeline into an *algorithm* and a *schedule*. The algorithm is pure math, with no loops, memory or threads:
+
+```cpp
+blur_x(x, y) = (in(x-1, y) + in(x, y) + in(x+1, y)) / 3;
+blur_y(x, y) = (blur_x(x, y-1) + blur_x(x, y) + blur_x(x, y+1)) / 3;
+```
+
+- The schedule says how to run it on one machine:
+
+```cpp
+blur_y.tile(x, y, xi, yi, 256, 32).vectorize(xi, 8).parallel(y);
+blur_x.compute_at(blur_y, x).vectorize(x, 8);
+```
+
+- Split the output into 256×32 tiles and run the tiles in parallel. Compute `blur_x` one tile at a time, so it stays in cache instead of going out to DRAM. A new schedule changes locality and parallelism. It can't change the output, because the algorithm is the same.
+- The space of schedules is narrow enough for a program to search: Halide's autoscheduler, TVM, Triton's autotuned tile sizes.
+
+### Other systems that write the how apart
+
+| System | What (portable) | How and where (per machine) |
+| --- | --- | --- |
+| SQL databases | `SELECT` query | Query plan: join order, indexes. SQL Server plan guides attach hints without editing the query. |
+| Materialize | SQL view | Dataflow graph and shared arrangements |
+| Halide | Pipeline as pure math | Schedule: tiling, `compute_at`, vectorization |
+| TVM, Triton | Tensor operation | Tile sizes and memory staging, autotuned |
+| Legion, Regent | Tasks and the data regions they touch | Mapper: which processor, which memory |
+| Chapel | `forall` over a domain | Domain map across locales (nodes) |
+| Sequoia | Recursive task tree | Mapping onto levels of the memory hierarchy |
+| Kokkos | Parallel patterns and Views | Execution and memory spaces, array layout |
+| Julia StructArrays | Code that uses fields | Struct-of-arrays or array-of-structs layout |
+| C, Rust, Zig, CUDA | *Both in the same code* | *Placement by hand: pinning, allocators, queues* |
+
+- Legion is the version for NUMA and distributed machines. Each task declares the regions of data it reads and writes. A separate *mapper* picks the processor for each task and the memory for each region: a NUMA node, a GPU's framebuffer, zero-copy memory. The runtime does the copies.
+- SQL already had this, in a weak form. An index hint is navigation written inline in the query. A plan guide is the same hint kept apart from it.
+
+### Where the split stops working
+
+- It needs a narrow *what*. Halide works because the algorithm is pure functions over a grid. Legion works because each task declares the data it touches. Pointer-chasing code doesn't say in advance what it will touch, so a schedule has nothing to rearrange.
+- So the fused corner stays. Firedancer pins its tiles to cores and passes messages over shared-memory queues, by hand, in C. Kevin Bowers's view: Rust and Zig track who owns data, not where it lives, so they give him nothing C doesn't.
+
+### When a hint changes the answer
+
+- A Halide schedule is always safe: every schedule gives the same output. Incremental view maintenance breaks that. Some of what the planner doesn't know is a fact about the data: "this key is unique", "this input is append-only", "this input almost never changes". If the hint is wrong, the output is wrong, not just slow.
+- So a schedule language for maintained views needs two kinds of hint. Hints about cost are always safe. Hints that assert a fact must be checked, or enforced at run time.
+- Oracle's `RELY` constraints show the risk today: the optimizer trusts a constraint that nobody checks, and the query returns wrong rows if the data breaks it.
+- The stakes are higher than for a one-off query. A bad plan in Postgres costs one slow query. A maintained view runs for as long as it exists, and the costly part is state: which arrangements to build, how to key them, and which views share them. That's the locality question again. Link to {% include xref.html url="/programming/incremental-computation.html" text="Incremental computation" %}.
+- Frank McSherry's [DDIR](https://github.com/TimelyDataflow/differential-dataflow/tree/master/interactive) is a small language one level below SQL, for writing differential dataflows by hand. "What is written should translate directly to the dataflow that is built", down to which arrangements are shared between programs. Its optimizer passes can each be switched off. Its LDBC benchmark compares hand-written plans with SQL baselines.
+
 ## Which side each field chose
 
 | Field | Structure hidden at | Structure exposed at | Why |
@@ -106,7 +174,7 @@ The evidence that this is a tradeoff: each field moved toward declaration, then 
 | The Internet | service names (DNS) | the forwarding interface (prefixes) | routers need to aggregate |
 | Filesystems | handles, for programs | pathnames, for people | people browse |
 
-- Close: the indirection never disappears. You choose who carries it: the caller, a resolver, or a layer above.
+- Close: the indirection never disappears. You choose who carries it: the caller, a resolver, a layer above, or a schedule the caller writes apart from the code.
 - Tie to {% include xref.html url="/programming/worse-is-better-examples.html" text="Worse is Better" %}: exposing structure is the simple-implementation choice. Codd took the other side and won at the query interface. IP took the simple side and won at the forwarding interface.
 
 ## References
@@ -118,3 +186,11 @@ The evidence that this is a tradeoff: each field moved toward declaration, then 
 - M. Seltzer, N. Murphy, *Hierarchical File Systems are Dead*, HotOS XII, 2009.
 - B. Lampson, [*Hints and Principles for Computer System Design*](https://arxiv.org/abs/2011.02455), 2020. §5, "Imperative ↔ functional ↔ declarative" and "Indirect ↔ inline".
 - M. Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017. Chapter 2, the network model and access paths.
+- J. Ragan-Kelley, C. Barnes, A. Adams, S. Paris, F. Durand, S. Amarasinghe, *Halide: A Language and Compiler for Optimizing Parallelism, Locality, and Recomputation in Image Processing Pipelines*, PLDI 2013.
+- M. Bauer, S. Treichler, E. Slaughter, A. Aiken, *Legion: Expressing Locality and Independence with Logical Regions*, SC 2012.
+- K. Fatahalian et al., *Sequoia: Programming the Memory Hierarchy*, SC 2006.
+- B. Chamberlain et al., *User-Defined Distributions and Layouts in Chapel: Philosophy and Framework*, HotPar 2010.
+- H. C. Edwards, C. Trott, D. Sunderland, *Kokkos: Enabling Manycore Performance Portability through Polymorphic Memory Access Patterns*, JPDC, 2014.
+- T. Chen et al., *TVM: An Automated End-to-End Optimizing Compiler for Deep Learning*, OSDI 2018.
+- P. Tillet, H. T. Kung, D. Cox, *Triton: An Intermediate Language and Compiler for Tiled Neural Network Computations*, MAPL 2019.
+- D. Unat et al., *Programming Abstractions for Data Locality*, PADAL workshop report, 2014.
