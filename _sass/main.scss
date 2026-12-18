@@ -137,3 +137,19 @@ img[src*='#center'] {
     .gi, .gi .x { color: #286238; background: #deefdf; }
   }
 }
+
+// One line of links in the footer. The `.site-footer` prefix outranks Minima's
+// stylesheet, which loads after this one.
+.site-footer .footer-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em 1.5em;
+	align-items: center;
+	color: #828282;
+}
+
+// The RSS icon in the header sits in line with the page links.
+.site-nav .rss-link .svg-icon {
+	padding-right: 0;
+	vertical-align: middle;
+}
