@@ -30,6 +30,7 @@ The two are duals. Either one can express what the other does, so the choice is 
   - [Graph processing](#graph-processing)
   - [Distributed systems and operations](#distributed-systems-and-operations)
 - [Sparse events push, dense events pull](#sparse-events-push-dense-events-pull)
+- [The third end: guess](#the-third-end-guess)
 - [Hybrids: push the signal, pull the data](#hybrids-push-the-signal-pull-the-data)
 - [Open questions](#open-questions)
 - [References](#references)
@@ -180,6 +181,16 @@ Keep the sections below short. Each one names the choice, why the field made it,
   - Webhooks for rare events, scraping for constant metrics.
 - Why: push costs one message per event. Pull costs one request per interval, events or not. The crossover sits where the event rate meets the polling rate.
 
+## The third end: guess
+
+- Lampson's table lists this opposition as *lazy ↔ eager ↔ speculative*. Pull is lazy: no work until someone asks. Push is eager: work happens as soon as data arrives. The third end does work *before* anyone asks, on a guess that someone will. His slogan for it: "Take a flyer."
+- Speculation is a push the consumer never asked for:
+  - CPU prefetchers and the page cache's readahead fetch the next lines or pages before the program reads them.
+  - Branch prediction runs ahead on a guess, and throws the work away if the guess was wrong.
+  - HTTP/2 server push sent resources before the browser asked (see [Distributed systems and operations](#distributed-systems-and-operations)).
+- A wrong guess costs bandwidth, and it can evict data someone needed. Speculation pays when guesses are cheap and usually right: sequential reads, loops, and pages that always load the same CSS.
+- HTTP/2 push was replaced by 103 Early Hints. The server now sends only a list of URLs, and the browser decides whether to fetch them. The guess stayed, and the data moved to pull. That is the next section's pattern. <!-- TODO: cite the Early Hints RFC 8297 and Chrome's note -->
+
 ## Hybrids: push the signal, pull the data
 
 - Most mature designs push something small and pull something big:
@@ -198,11 +209,12 @@ Keep the sections below short. Each one names the choice, why the field made it,
 - Move "Push is pull in continuation-passing style" from Incremental computation into this post, and leave a short summary and link there?
 - Trim the push/pull section in Code that waits to a line and a link to this post?
 - Is the Kirov signature test better introduced here, with Incremental computation linking back?
-- Include memory systems? Prefetching (push) against demand fetch (pull); write-update (push data) against write-invalidate (push signal, pull data) cache coherence.
+- Include cache coherence? Write-update pushes data; write-invalidate pushes a signal and lets readers pull the data.
 - Include evaluation strategy? Lazy evaluation is demand-driven; strict evaluation is data-driven. It may belong in the types series instead.
 
 ## References
 
+- B. Lampson, [*Hints and Principles for Computer System Design*](https://arxiv.org/abs/2011.02455), 2020. §5, "Lazy ↔ eager ↔ speculative".
 - R. van Nieuwpoort, [Notes on iterators](https://rubenvannieuwpoort.nl/posts/notes-on-iterators).
 - J. Brandon, [A shallow survey of OLAP and HTAP query engines](https://www.scattered-thoughts.net/writing/a-shallow-survey-of-olap-and-htap-query-engines/).
 - B. Nystrom, [Iteration inside and out](https://journal.stuffwithstuff.com/2013/01/13/iteration-inside-and-out/), 2013.

@@ -22,7 +22,9 @@ A program computes an output from inputs. When one input changes, redo only the 
 3. Static or dynamic graphs: is the dependency graph known before the program runs?
 4. Glitches: what a reader sees while a change is still spreading.
 
-Databases add something general systems lack: changes that can be added and subtracted. {% include xref.html url="/programming/derived-data.html" text="Derived data" %} covers that side.
+Butler Lampson's [*Hints and Principles for Computer System Design*][lampson] lists this choice as one of its oppositions: *recompute ↔ adjust*, with the slogan "Take small steps." Recomputing is simple and always right. Adjusting is fast, but only if the system knows what changed.
+
+Databases know, because they keep their state in two forms. Lampson calls them *being*, the current values, and *becoming*, the log of changes that produced them. He goes further: "Being (the values of the variables) is just a cache." A view that reads the log gets each change as a value it can add or subtract. General systems keep only being. They know which input changed, but not how, so they rerun each affected node in full and compare its old and new output to decide whether to go on. {% include xref.html url="/programming/derived-data.html" text="Derived data" %} covers the database side.
 
 ## Push and pull
 
@@ -98,6 +100,7 @@ Libraries like RxJS are reactive streams, not FRP in Elliott's sense. Kirov's vi
 6. [JavaScript Signals proposal][tc39-signals] — TC39; lazy, glitch-free computed signals
 7. [Functional Reactive Animation][fran] — Elliott and Hudak, ICFP 1997; behaviors and events
 8. [Push-Pull Functional Reactive Programming][push-pull-frp] — Elliott, Haskell Symposium 2009; push for reactive values, pull for time functions
+9. [Hints and Principles for Computer System Design][lampson] — Lampson, 2020; recompute ↔ adjust, being ↔ becoming
 
 [kirov-1]: https://rkirov.github.io/posts/incremental_computation/ "Incremental Computation (part 1)"
 [kirov-2]: https://rkirov.github.io/posts/incremental_computation_2 "Incremental Computation (part 2)"
@@ -110,3 +113,4 @@ Libraries like RxJS are reactive streams, not FRP in Elliott's sense. Kirov's vi
 [tc39-signals]: https://github.com/tc39/proposal-signals "JavaScript Signals standard proposal"
 [fran]: http://conal.net/papers/icfp97/ "Functional Reactive Animation"
 [push-pull-frp]: http://conal.net/papers/push-pull-frp/ "Push-Pull Functional Reactive Programming"
+[lampson]: https://arxiv.org/abs/2011.02455 "Hints and Principles for Computer System Design"

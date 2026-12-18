@@ -28,6 +28,7 @@ This debate is certainly interesting, but is missing the forest for the trees. I
 - [Security Models](#security-models)
 - [Software Design Patterns](#software-design-patterns)
 - [VCS + Package Management + Build Systems](#vcs--package-management--build-systems)
+- [Is Anything Truly Immutable?](#is-anything-truly-immutable)
 - [Conclusion](#conclusion)
 
 ## Memory + CPU
@@ -188,6 +189,25 @@ That little something, hiding behind all the complexity, is an [immutable store]
 The last developer tool used on a daily basis is the build system. Most people are familiar and probably use Makefiles. Make builds are are not reproducible because they depend on the current filesystem state. They also determine whether to rebuild or not by comparing file timestamps, which are... mutable: `touch -d "2025-01-15 15:30:00" file`.
 
 Modern build systems like Bazel and Buck, first of all, use the Starlark language, which is a deterministic subset of Python that [favours immutable data structures](https://bazel.build/rules/language). Furthermore, they make use of [content-addressable storage][content-addressable-storage] to determine whether dependencies have truly changed, instead of just relying on mutable (and often incorrect!) timestamps. More importantly, they provide [reproducible builds](https://en.wikipedia.org/wiki/Reproducible_builds).
+
+## Is Anything Truly Immutable?
+
+| Category     | Immutable, but deletable                      | Hard to delete, for a while or forever      |
+| ------------ | --------------------------------------------- | ------------------------------------------- |
+| Storage      | LSM trees, Kafka topics, the Nix store         | WORM storage (S3 Object Lock)               |
+| Hardware     | Flash, disks                                  | eFuses, one-time programmable memory, mask ROM |
+| Logs         | Git repos                                     | Bitcoin, Certificate Transparency logs      |
+
+Almost every system in this article can still delete data. An LSM tree deletes a key by appending a tombstone, and compaction later throws the old value away. Git never rewrites a commit, but `git gc` prunes the ones nothing points to. The Nix store is immutable until you run `nix-collect-garbage`, and Kafka drops old messages once a topic's retention period has passed. So in practice, immutable means *never changed in place*, not *never deleted*. Butler Lampson's [Hints and Principles for Computer System Design](https://arxiv.org/abs/2011.02455) draws the line carefully: it lists *immutable ↔ append-only ↔ mutable* as three points, not two. A tombstone is just one more append.
+
+What is truly immutable is a name, not the bytes behind it. A hash names exactly one value, forever. That is math. The bytes can still disappear: an IPFS file vanishes once nobody pins it.
+
+The closest things to undeletable data are:
+- **One-time programmable hardware.** An eFuse is physically blown, and can't be reset. Chips use eFuses to hold the hash of the [verified boot](#security-models) key, and anti-rollback counters that only count up.
+- **WORM storage with a retention date.** In S3 Object Lock's compliance mode, no user can delete a locked object before its retention date, not even the account's root user. Regulated firms use it to keep records they must not destroy. It is immutable only for a window, and only as long as you trust AWS to enforce it.
+- **Hash-chained public logs.** Removing one entry from Bitcoin or from a Certificate Transparency log changes every hash after it, and thousands of parties keep copies. Even here, one node can prune its own disk: Bitcoin Core has a pruned mode. What nobody can undo is the commitment, not any one copy.
+
+The fun twist: undeletable systems sometimes must delete, for example when GDPR's right to erasure applies. The trick is *crypto-shredding*. Encrypt each person's data under its own key, store only the ciphertext in the immutable log, and delete the key when asked. The log never changes, and the data becomes noise.
 
 ## Conclusion
 
