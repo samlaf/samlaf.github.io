@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="730" height="284" viewBox="0 0 730 284" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="A two-by-two grid. Rows: a transaction that aborted, and one that committed. Left column, what the database keeps: an aborted transaction is rolled back by the undo log or a 2PC abort, and a committed one is applied everywhere by the redo log or a 2PC commit. This column is failure atomicity, ACID's A, and it must survive crashes. Right column, what other transactions see: an aborted transaction is never seen, which is recoverability, and a committed one is seen whole or not at all, which rules out fractured reads. This column is atomic visibility, Read Atomic isolation.">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="315.0" y="36" font-size="13" font-weight="600" fill="#1f1e1d" text-anchor="middle">What the database keeps</text>
+<text x="585.0" y="36" font-size="13" font-weight="600" fill="#1f1e1d" text-anchor="middle">What other transactions see</text>
+<text x="24" y="97.0" font-size="13" font-weight="600" fill="#1f1e1d" text-anchor="start">Aborted</text>
+<text x="24" y="187.0" font-size="13" font-weight="600" fill="#1f1e1d" text-anchor="start">Committed</text>
+<rect x="190" y="56" width="250" height="72" rx="6" fill="#fdebd8" stroke="#c25e00" stroke-width="1.2"/>
+<text x="315.0" y="89.0" font-size="13" font-weight="600" fill="#8a4300" text-anchor="middle">Rolled back</text>
+<text x="315.0" y="105.0" font-size="11" font-weight="400" fill="#8a4300" text-anchor="middle">undo log, 2PC abort</text>
+<rect x="190" y="146" width="250" height="72" rx="6" fill="#fdebd8" stroke="#c25e00" stroke-width="1.2"/>
+<text x="315.0" y="179.0" font-size="13" font-weight="600" fill="#8a4300" text-anchor="middle">Applied everywhere</text>
+<text x="315.0" y="195.0" font-size="11" font-weight="400" fill="#8a4300" text-anchor="middle">redo log, 2PC commit</text>
+<rect x="460" y="56" width="250" height="72" rx="6" fill="#e3eef9" stroke="#2f6fd6" stroke-width="1.2"/>
+<text x="585.0" y="89.0" font-size="13" font-weight="600" fill="#1d4f86" text-anchor="middle">Never seen</text>
+<text x="585.0" y="105.0" font-size="11" font-weight="400" fill="#1d4f86" text-anchor="middle">recoverability: no G1a</text>
+<rect x="460" y="146" width="250" height="72" rx="6" fill="#e3eef9" stroke="#2f6fd6" stroke-width="1.2"/>
+<text x="585.0" y="179.0" font-size="13" font-weight="600" fill="#1d4f86" text-anchor="middle">Seen whole or not at all</text>
+<text x="585.0" y="195.0" font-size="11" font-weight="400" fill="#1d4f86" text-anchor="middle">no fractured reads</text>
+<text x="315.0" y="246" font-size="12" font-weight="600" fill="#6b6a66" text-anchor="middle">Failure atomicity: ACID's A</text>
+<text x="315.0" y="263" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="middle" font-style="italic">must survive crashes</text>
+<text x="585.0" y="246" font-size="12" font-weight="600" fill="#6b6a66" text-anchor="middle">Atomic visibility: Read Atomic</text>
+<text x="585.0" y="263" font-size="11" font-weight="400" fill="#6b6a66" text-anchor="middle" font-style="italic">an isolation property</text>
+</svg>

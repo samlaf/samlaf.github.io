@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="466" viewBox="0 0 780 466" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="ACID as a triangle. Atomicity is at the top, Isolation at the lower left, Durability at the lower right. Between atomicity and isolation sit two rules: recoverability, aborts are never seen, and Read Atomic, commits are seen whole. Between atomicity and durability sit steal and force: undo, redo, and 2PC. Between isolation and durability sits durable order: what was seen survives, in order.">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M345.0,76 L108.0,150" fill="none" stroke="#9c9993" stroke-width="1.2"/>
+<path d="M375.0,76 L300.0,150" fill="none" stroke="#9c9993" stroke-width="1.2"/>
+<path d="M435.0,76 L540.0,150" fill="none" stroke="#9c9993" stroke-width="1.2"/>
+<path d="M108.0,206 L140.0,280" fill="none" stroke="#9c9993" stroke-width="1.2"/>
+<path d="M300.0,206 L200.0,280" fill="none" stroke="#9c9993" stroke-width="1.2"/>
+<path d="M540.0,206 L610.0,280" fill="none" stroke="#9c9993" stroke-width="1.2"/>
+<path d="M170.0,336 L170.0,420.0 L265,420.0" fill="none" stroke="#9c9993" stroke-width="1.2"/>
+<path d="M610.0,336 L610.0,420.0 L515,420.0" fill="none" stroke="#9c9993" stroke-width="1.2"/>
+<rect x="285" y="20" width="210" height="56" rx="6" fill="#ece9f8" stroke="#7b4fc9" stroke-width="1.2"/>
+<text x="390.0" y="45.0" font-size="13" font-weight="600" fill="#4a2f8a" text-anchor="middle">Atomicity</text>
+<text x="390.0" y="61.0" font-size="11" font-weight="400" fill="#4a2f8a" text-anchor="middle">all or nothing</text>
+<rect x="20" y="150" width="176" height="56" rx="6" fill="#e3eef9" stroke="#2f6fd6" stroke-width="1.2"/>
+<text x="108.0" y="175.0" font-size="13" font-weight="600" fill="#1d4f86" text-anchor="middle">Recoverability</text>
+<text x="108.0" y="191.0" font-size="11" font-weight="400" fill="#1d4f86" text-anchor="middle">aborts are never seen</text>
+<rect x="212" y="150" width="176" height="56" rx="6" fill="#e3eef9" stroke="#2f6fd6" stroke-width="1.2"/>
+<text x="300.0" y="175.0" font-size="13" font-weight="600" fill="#1d4f86" text-anchor="middle">Read Atomic</text>
+<text x="300.0" y="191.0" font-size="11" font-weight="400" fill="#1d4f86" text-anchor="middle">commits are seen whole</text>
+<rect x="440" y="150" width="200" height="56" rx="6" fill="#fdebd8" stroke="#c25e00" stroke-width="1.2"/>
+<text x="540.0" y="175.0" font-size="13" font-weight="600" fill="#8a4300" text-anchor="middle">Steal and force</text>
+<text x="540.0" y="191.0" font-size="11" font-weight="400" fill="#8a4300" text-anchor="middle">undo, redo, 2PC</text>
+<rect x="65" y="280" width="210" height="56" rx="6" fill="#ece9f8" stroke="#7b4fc9" stroke-width="1.2"/>
+<text x="170.0" y="305.0" font-size="13" font-weight="600" fill="#4a2f8a" text-anchor="middle">Isolation</text>
+<text x="170.0" y="321.0" font-size="11" font-weight="400" fill="#4a2f8a" text-anchor="middle">transactions don't interfere</text>
+<rect x="505" y="280" width="210" height="56" rx="6" fill="#ece9f8" stroke="#7b4fc9" stroke-width="1.2"/>
+<text x="610.0" y="305.0" font-size="13" font-weight="600" fill="#4a2f8a" text-anchor="middle">Durability</text>
+<text x="610.0" y="321.0" font-size="11" font-weight="400" fill="#4a2f8a" text-anchor="middle">commits survive crashes</text>
+<rect x="265" y="392" width="250" height="56" rx="6" fill="#e4f3ec" stroke="#2e8b57" stroke-width="1.2"/>
+<text x="390.0" y="417.0" font-size="13" font-weight="600" fill="#1d5e3a" text-anchor="middle">Durable order</text>
+<text x="390.0" y="433.0" font-size="11" font-weight="400" fill="#1d5e3a" text-anchor="middle">what was seen survives, in order</text>
+<text x="183" y="252" font-size="11" font-weight="600" fill="#1d4f86" text-anchor="middle">A + I</text>
+<text x="628" y="252" font-size="11" font-weight="600" fill="#8a4300" text-anchor="middle">A + D</text>
+<text x="390" y="380" font-size="11" font-weight="600" fill="#1d5e3a" text-anchor="middle">I + D</text>
+</svg>

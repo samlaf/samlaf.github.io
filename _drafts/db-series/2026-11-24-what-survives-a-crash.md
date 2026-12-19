@@ -149,6 +149,8 @@ Every design answers the same three questions. Where does a changed page go? May
 
 Write in place, and the log covers the gap between what the disk holds and the last commit. Write elsewhere, and a root pointer covers it, paid for in writers and space. Either way, the engine must decide when pages reach disk, or arrange not to care. That is why `mmap` breaks engines that write in place and suits LMDB.
 
+Steal and force are where atomicity meets durability. {% include xref.html url="/programming/the-edges-of-acid.html" text="The edges of ACID" %} covers the other two edges of the triangle: atomicity with isolation, and isolation with durability.
+
 ## References <!-- omit in toc -->
 
 1. [Principles of Transaction-Oriented Database Recovery][harder-reuter] — Härder and Reuter, ACM Computing Surveys 1983; steal, force, and atomic propagation
