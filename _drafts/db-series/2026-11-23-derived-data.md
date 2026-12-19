@@ -88,7 +88,7 @@ A view can show a state that no committed transaction ever produced. Take a view
 | Materialize | Push | Static, with loops for recursion | Timestamps and frontiers | Weighted deltas |
 | DBSP, Feldera | Push | Static, nested streams for recursion | One step per input change | Z-set deltas |
 
-{% include xref.html url="/programming/incremental-computation.html#the-systems-side-by-side" text="Incremental computation" %} has the same table for Make, Shake, Adapton, Incremental, and Signals. Noria's mix, which pushes writes and pulls misses, is a pattern {% include xref.html url="/programming/push-or-pull.html#hybrids-push-the-signal-pull-the-data" text="Push or pull" %} finds across many fields.
+{% include xref.html url="/programming/incremental-computation.html#the-systems-side-by-side" text="Incremental computation" %} has the same table for Make, Shake, Adapton, Incremental, and Signals. Noria's mix, which pushes writes and pulls misses, is a pattern {% include xref.html url="/programming/control-data-or-demand.html#two-hybrid-patterns" text="Control, data or demand" %} finds across many fields.
 
 ## References
 

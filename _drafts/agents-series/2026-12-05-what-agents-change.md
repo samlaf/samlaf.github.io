@@ -61,6 +61,23 @@ CaMeL calls its labels capabilities, but they are not capabilities in {% include
 
 **Make the designator and the authority one object.** This is Hardy's own cure: there is nothing left to confuse. If the agent holds a reference to one file rather than a `read_file` tool plus a path argument, the injected instruction has nothing to designate. For the model itself the cure is still open. A model designates with text, and text can be copied from anywhere. CaMeL points the same way, because the values that reach a tool are the interpreter's variables and not the model's prose.
 
+**Where each defense sits.** [Beurer-Kellner et al.][design-patterns] collect six patterns, and they share one rule: "once an LLM agent has ingested untrusted input, it must be constrained so that it is impossible for that input to trigger side effects." Two questions place each pattern, and the defenses that are not patterns, on one map. When is the plan fixed: before any untrusted data arrives, or after each step? And where is the guarantee enforced: outside the model, so it holds even when the model is fooled, or inside it, so it holds only if the model notices?
+
+![A map of prompt-injection defenses. The horizontal axis is when the plan is fixed, from before any untrusted data on the left to untrusted data picking each step on the right. The vertical axis is where the guarantee is enforced, from outside the model at the top, which holds even if the model is fooled, to inside the model at the bottom, which holds only if the model notices. Enforced by the system, from top left: the action selector, code-then-execute (CaMeL), the Dual LLM, LLM map-reduce, plan-then-execute, and context minimization; FIDES sits further right but still high. Enforced by the model, lower right: instruction hierarchy and spotlighting, then detectors. The ReAct loop, with no defense, sits at the bottom right. A dashed box at the top right marks the open problem: an agent that adapts to what it reads, with a guarantee outside the model](/assets/what-agents-change/defense-map.svg)
+
+- **Action selector.** The model maps a request to predefined tool calls, and no tool output ever comes back to it. No feedback means no injection, and also very little agent.
+- **Plan-then-execute.** The tool sequence is fixed first, but its arguments can still come from untrusted data. In the paper's example, injected text in a calendar entry cannot add a step, but "it could, however, arbitrarily alter the body of the email". That is why it sits below CaMeL: with no labels on values, nothing checks where an argument came from.
+- **Code-then-execute** is CaMeL's pattern: the plan is a program, and labels on each value close the gap plan-then-execute leaves open.
+- **Dual LLM.** [Willison's pattern][dual-llm] from 2023: a privileged model holds the tools, a quarantined model reads the untrusted content, and the privileged model sees only symbolic handles to what it produced. CaMeL is this pattern with an interpreter and labels.
+- **LLM map-reduce.** Each untrusted document goes to its own isolated call, which can return only a constrained answer, such as a boolean or a number a regex checks.
+- **Context minimization** drops content, such as the user's original prompt, from the context once it has done its job.
+- **FIDES.** [FIDES][fides] replans after every step, like a ReAct loop, so it sits further right. It stays high because a policy outside the model blocks consequential actions once the context is tainted. It also hides tool results in variables, so reading them does not taint the context, and reads them back through a quarantined model with constrained output.
+- **Instruction hierarchy, spotlighting and detectors.** The [instruction hierarchy][instruction-hierarchy] trains the model to rank system text above user text above tool output. [Spotlighting][spotlighting] marks untrusted text with delimiters or encodings. Detectors classify inputs as attacks. All three are marking, not mediation: they work only if the model honors the mark.
+
+A third axis hides behind the map: how fine the labels are. CaMeL labels each value, so a tainted email body does not stop a trusted recipient from being used. FIDES labels the context as a whole, and buys back flexibility by keeping tainted values out of it, in variables that carry their own labels. Plan-then-execute labels nothing. Finer labels cost more machinery and buy back adaptivity without giving up the guarantee.
+
+Some defenses are not points on the map, because they stack on top of any design. Least privilege and egress allowlists remove a leg of the trifecta. Human confirmation is an endorsement, or for private data a declassification, and it can sit anywhere. Sandboxing limits the damage when everything else fails. The top-right corner is still empty: an agent that adapts to what it reads, with a guarantee outside the model. The horizontal axis is not special to agents. It is the static and dynamic split that runs through build systems and processors, which {% include xref.html url="/programming/why-pure-dataflow-lost.html#when-data-picks-the-next-step" text="Why pure dataflow lost" %} covers.
+
 ### The confined workload is also a delegate
 
 Traditional confinement limits software you want to do as little as possible. An agent is valuable precisely because it can act broadly on a user's behalf.
@@ -460,6 +477,11 @@ The series covers these properly. Listed here because this article leans on them
 16. [The Lethal Trifecta for AI Agents][lethal-trifecta] — Willison, 2025; private data, untrusted content and external communication
 17. [Defeating Prompt Injections by Design][camel] — Debenedetti et al., 2025; CaMeL, a fixed plan and labels on every value
 18. [AI Engineer: AI security][ai-engineer-security] — marking versus mediation, and the history from Saltzer and Schroeder to the lethal trifecta
+19. [Design Patterns for Securing LLM Agents against Prompt Injections][design-patterns] — Beurer-Kellner et al., 2025; six patterns and the rule they share
+20. [The Dual LLM pattern][dual-llm] — Willison, 2023; a privileged model, a quarantined model, and symbolic handles between them
+21. [Securing AI Agents with Information-Flow Control][fides] — Costa, Köpf et al., 2025; FIDES, a planner that tracks labels and hides tool results in variables
+22. [The Instruction Hierarchy][instruction-hierarchy] — Wallace et al., 2024; training a model to rank its inputs by source
+23. [Defending Against Indirect Prompt Injection Attacks With Spotlighting][spotlighting] — Hines et al., 2024; delimiting, datamarking and encoding
 
 [agent-sandbox-taxonomy]: https://github.com/kajogo777/the-agent-sandbox-taxonomy "The Agent Sandbox Taxonomy"
 [agentic-ai-threats-mitigations]: https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/ "Agentic AI Threats and Mitigations"
@@ -470,6 +492,11 @@ The series covers these properly. Listed here because this article leans on them
 [capability-myths-demolished]: https://cgi.cse.unsw.edu.au/~cs9242/20/papers/Miller_YS_03.pdf "Capability Myths Demolished"
 [cedar]: https://www.cedarpolicy.com/ "Cedar"
 [confused-deputy]: https://www.cs.utexas.edu/~witchel/S25-380L/papers/hardy88confused.pdf "The Confused Deputy"
+[design-patterns]: https://arxiv.org/abs/2506.08837 "Design Patterns for Securing LLM Agents against Prompt Injections"
+[dual-llm]: https://simonwillison.net/2023/Apr/25/dual-llm-pattern/ "The Dual LLM pattern for building AI assistants that can resist prompt injection"
+[fides]: https://arxiv.org/abs/2505.23643 "Securing AI Agents with Information-Flow Control"
+[instruction-hierarchy]: https://arxiv.org/abs/2404.13208 "The Instruction Hierarchy: Training LLMs to Prioritize Privileged Instructions"
+[spotlighting]: https://arxiv.org/abs/2403.14720 "Defending Against Indirect Prompt Injection Attacks With Spotlighting"
 [flask-security-architecture]: https://www.cs.cmu.edu/~dga/papers/flask-usenixsec99.pdf "The Flask Security Architecture"
 [inspect]: https://inspect.aisi.org.uk/ "Inspect"
 [lethal-trifecta]: https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/ "The lethal trifecta for AI agents: private data, untrusted content, and external communication"

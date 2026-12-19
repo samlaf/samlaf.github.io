@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" width="900" height="640" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8f8c85"/></marker></defs>
+<rect width="900" height="640" fill="#fdfdfc"/>
+<text x="545.0" y="28" text-anchor="middle" font-size="16" font-weight="600" fill="#1f1e1d">When does a step fire?</text>
+<text x="367.5" y="62" text-anchor="middle" font-size="15" font-weight="600" fill="#1f1e1d">Fixed timing</text>
+<text x="367.5" y="82" text-anchor="middle" font-size="12" font-weight="400" fill="#6b6a66">clock or compiler guarantees readiness</text>
+<text x="722.5" y="62" text-anchor="middle" font-size="15" font-weight="600" fill="#1f1e1d">Checks readiness</text>
+<text x="722.5" y="82" text-anchor="middle" font-size="12" font-weight="400" fill="#6b6a66">stalls, handshakes or backpressure</text>
+<text x="16" y="62" text-anchor="start" font-size="13" font-weight="600" fill="#6b6a66">What picks the next step?</text>
+<text x="16" y="205.0" text-anchor="start" font-size="15" font-weight="600" fill="#1f1e1d">Control</text>
+<text x="16" y="225.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">a program counter</text>
+<text x="16" y="242.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">or a schedule</text>
+<text x="16" y="437.0" text-anchor="start" font-size="15" font-weight="600" fill="#1f1e1d">Data</text>
+<text x="16" y="457.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">the dependencies:</text>
+<text x="16" y="474.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">a step waits for</text>
+<text x="16" y="491.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">its inputs</text>
+<rect x="200" y="110" width="335" height="222" rx="10" fill="#f4f3f0" stroke="#d9d7d0" stroke-width="1.25"/>
+<rect x="215" y="125" width="305" height="58" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="367.5" y="149" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Synchronous state machine</text>
+<text x="367.5" y="169" text-anchor="middle" font-size="12" font-weight="400" fill="#c25e00">State changes on each clock edge</text>
+<rect x="215" y="193" width="305" height="58" rx="6" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="367.5" y="217" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">VLIW, original MIPS</text>
+<text x="367.5" y="237" text-anchor="middle" font-size="12" font-weight="400" fill="#5f5e5a">Compiler times every cycle; no interlocks</text>
+<rect x="215" y="261" width="305" height="58" rx="6" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="367.5" y="285" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Cron, Airflow</text>
+<text x="367.5" y="305" text-anchor="middle" font-size="12" font-weight="400" fill="#0f7d8c">A scheduler starts tasks on time</text>
+<rect x="555" y="110" width="335" height="222" rx="10" fill="#f4f3f0" stroke="#d9d7d0" stroke-width="1.25"/>
+<rect x="570" y="125" width="305" height="58" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="722.5" y="149" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Clockless CPU</text>
+<text x="722.5" y="169" text-anchor="middle" font-size="12" font-weight="400" fill="#c25e00">Caltech asynchronous MIPS, AMULET</text>
+<rect x="570" y="193" width="305" height="58" rx="6" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="722.5" y="217" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">In-order CPU with interlocks</text>
+<text x="722.5" y="237" text-anchor="middle" font-size="12" font-weight="400" fill="#5f5e5a">Stalls until operands are ready</text>
+<rect x="570" y="261" width="305" height="58" rx="6" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="722.5" y="285" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Durable execution</text>
+<text x="722.5" y="305" text-anchor="middle" font-size="12" font-weight="400" fill="#0f7d8c">Temporal resumes when a result arrives</text>
+<rect x="200" y="350" width="335" height="222" rx="10" fill="#f4f3f0" stroke="#d9d7d0" stroke-width="1.25"/>
+<rect x="215" y="365" width="305" height="58" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="367.5" y="389" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Systolic array</text>
+<text x="367.5" y="409" text-anchor="middle" font-size="12" font-weight="400" fill="#c25e00">Values move one cell per clock edge</text>
+<rect x="215" y="433" width="305" height="58" rx="6" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="367.5" y="457" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">TPU, static CGRAs</text>
+<text x="367.5" y="477" text-anchor="middle" font-size="12" font-weight="400" fill="#5f5e5a">Compiler fixes the graph schedule</text>
+<rect x="215" y="501" width="305" height="58" rx="6" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="367.5" y="525" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Micro-batch streams</text>
+<text x="367.5" y="545" text-anchor="middle" font-size="12" font-weight="400" fill="#0f7d8c">Spark Streaming, on fixed intervals</text>
+<rect x="555" y="350" width="335" height="222" rx="10" fill="#f4f3f0" stroke="#d9d7d0" stroke-width="1.25"/>
+<rect x="570" y="365" width="305" height="58" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="722.5" y="389" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Ready/valid, micropipelines</text>
+<text x="722.5" y="409" text-anchor="middle" font-size="12" font-weight="400" fill="#c25e00">A handshake on every stage</text>
+<rect x="570" y="433" width="305" height="58" rx="6" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="722.5" y="457" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Out-of-order core, dataflow</text>
+<text x="722.5" y="477" text-anchor="middle" font-size="12" font-weight="400" fill="#5f5e5a">Tomasulo, MIT Tagged-Token, Manchester</text>
+<rect x="570" y="501" width="305" height="58" rx="6" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="722.5" y="525" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Stream processing</text>
+<text x="722.5" y="545" text-anchor="middle" font-size="12" font-weight="400" fill="#0f7d8c">Flink, with backpressure</text>
+<rect x="200" y="599" width="14" height="14" rx="3" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="222" y="610" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Hardware</text>
+<rect x="291.6" y="599" width="14" height="14" rx="3" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="313.6" y="610" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Architecture</text>
+<rect x="412.0" y="599" width="14" height="14" rx="3" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="434.0" y="610" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Software</text>
+</svg>

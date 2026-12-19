@@ -39,11 +39,11 @@ Most real systems mix the two:
 - **Push-pull FRP.** [Elliott's 2009 paper][push-pull-frp] splits a behavior into a discrete part, "reactive values", and a continuous part, "time functions". Reactive values are evaluated by push, "leaving pull for time functions".
 - **Noria and Readyset.** Writes push changes forward through the dataflow graph. A miss pulls a result back with an "upquery". {% include xref.html url="/programming/db-caches.html#query-results-readyset" text="Database caches" %} covers the cache side.
 
-The same split runs through iterators, query engines, interrupts and gossip. {% include xref.html url="/programming/push-or-pull.html" text="Push or pull" %} covers it across the field, and the pattern behind these mixes: push a small signal, pull the data.
+The same split runs through iterators, query engines, interrupts and gossip. {% include xref.html url="/programming/control-data-or-demand.html" text="Control, data or demand" %} covers it across the field, and the pattern behind these mixes: push a small signal, pull the data.
 
 ## Push is pull in continuation-passing style
 
-The push signature `((x: T) => ...)` is a continuation: a function that stands for "the rest of the program". Rewrite a pull computation in continuation-passing style (CPS), so it calls the rest of the program with each value instead of returning it, and you get a push computation. Erik Meijer's duality between iterables and observables makes the same observation for collections. So CPS is the program transformation, and push-based reactivity is the runtime structure it produces. {% include xref.html url="/programming/push-or-pull.html#the-two-are-duals" text="Push or pull" %} follows the duality outside incremental computation.
+The push signature `((x: T) => ...)` is a continuation: a function that stands for "the rest of the program". Rewrite a pull computation in continuation-passing style (CPS), so it calls the rest of the program with each value instead of returning it, and you get a push computation. Erik Meijer's duality between iterables and observables makes the same observation for collections. So CPS is the program transformation, and push-based reactivity is the runtime structure it produces. {% include xref.html url="/programming/control-data-or-demand.html#the-two-are-duals" text="Control, data or demand" %} follows the duality outside incremental computation.
 
 This matters for incremental computation, because incrementality is about rerunning or skipping the rest of the computation when one input changes. CPS turns the rest of the computation into a value you can store, memoize, and call again.
 

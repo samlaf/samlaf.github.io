@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 800" width="900" height="800" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8f8c85"/></marker></defs>
+<rect width="900" height="800" fill="#fdfdfc"/>
+<rect x="20" y="20" width="860" height="300" rx="12" fill="#ffffff" stroke="#c9c7c0" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="44" y="52" text-anchor="start" font-size="16" font-weight="600" fill="#1f1e1d">Out-of-order core: dynamic dataflow in a window</text>
+<text x="44" y="74" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">The hardware finds the graph at runtime, a few hundred instructions at a time</text>
+<rect x="640" y="63" width="14" height="14" rx="3" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="662" y="74" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Ready</text>
+<rect x="711.5" y="63" width="14" height="14" rx="3" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="733.5" y="74" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Waiting</text>
+<text x="44" y="104" text-anchor="start" font-size="12" font-weight="600" fill="#6b6a66">Instruction window</text>
+<rect x="44" y="114" width="300" height="36" rx="6" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="60" y="137" text-anchor="start" font-size="14" font-weight="500" fill="#1f1e1d">mul r1, r2, r3</text>
+<rect x="44" y="160" width="300" height="36" rx="6" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="60" y="183" text-anchor="start" font-size="14" font-weight="500" fill="#1f1e1d">add r4, r1, r5</text>
+<text x="330" y="183" text-anchor="end" font-size="11" font-weight="400" fill="#6b6a66" font-style="italic">waits for r1</text>
+<rect x="44" y="206" width="300" height="36" rx="6" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="60" y="229" text-anchor="start" font-size="14" font-weight="500" fill="#1f1e1d">ld r6, [r7]</text>
+<rect x="44" y="252" width="300" height="36" rx="6" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="60" y="275" text-anchor="start" font-size="14" font-weight="500" fill="#1f1e1d">sub r8, r4, r6</text>
+<text x="330" y="275" text-anchor="end" font-size="11" font-weight="400" fill="#6b6a66" font-style="italic">waits for r4, r6</text>
+<rect x="420" y="150" width="180" height="64" rx="8" fill="#eaf1fc" stroke="#2f6fd6" stroke-width="1.25"/>
+<text x="510" y="177" text-anchor="middle" font-size="15" font-weight="600" fill="#1f1e1d">Scheduler</text>
+<text x="510" y="197" text-anchor="middle" font-size="12" font-weight="400" fill="#2f6fd6">issues what is ready</text>
+<rect x="670" y="150" width="180" height="64" rx="8" fill="#eaf1fc" stroke="#2f6fd6" stroke-width="1.25"/>
+<text x="760" y="177" text-anchor="middle" font-size="15" font-weight="600" fill="#1f1e1d">Execution units</text>
+<text x="760" y="197" text-anchor="middle" font-size="12" font-weight="400" fill="#2f6fd6">finish in any order</text>
+<line x1="344" y1="132" x2="418" y2="172" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<line x1="344" y1="224" x2="418" y2="194" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<line x1="600" y1="182" x2="668" y2="182" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<path d="M760,214 L760,270 L346,270" fill="none" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<text x="560" y="262" text-anchor="middle" font-size="12" font-weight="400" fill="#6b6a66">Results wake waiting instructions</text>
+<text x="44" y="304" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66" font-style="italic">A reorder buffer retires results in program order, so the program still looks sequential.</text>
+<rect x="20" y="340" width="860" height="440" rx="12" fill="#ffffff" stroke="#c9c7c0" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="44" y="372" text-anchor="start" font-size="16" font-weight="600" fill="#1f1e1d">Systolic array: static dataflow in the wiring</text>
+<text x="44" y="394" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">The compiler and the wiring fix where each value is on each clock</text>
+<text x="132" y="465.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">x1</text>
+<line x1="146" y1="460.0" x2="186" y2="460.0" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="190" y="430" width="84" height="60" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="232.0" y="465.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">w11</text>
+<line x1="276" y1="460.0" x2="316" y2="460.0" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<line x1="232.0" y1="492" x2="232.0" y2="518" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="320" y="430" width="84" height="60" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="362.0" y="465.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">w12</text>
+<line x1="406" y1="460.0" x2="446" y2="460.0" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<line x1="362.0" y1="492" x2="362.0" y2="518" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="450" y="430" width="84" height="60" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="492.0" y="465.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">w13</text>
+<line x1="492.0" y1="492" x2="492.0" y2="518" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<text x="132" y="557.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">x2</text>
+<line x1="146" y1="552.0" x2="186" y2="552.0" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="190" y="522" width="84" height="60" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="232.0" y="557.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">w21</text>
+<line x1="276" y1="552.0" x2="316" y2="552.0" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<line x1="232.0" y1="584" x2="232.0" y2="610" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="320" y="522" width="84" height="60" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="362.0" y="557.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">w22</text>
+<line x1="406" y1="552.0" x2="446" y2="552.0" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<line x1="362.0" y1="584" x2="362.0" y2="610" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="450" y="522" width="84" height="60" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="492.0" y="557.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">w23</text>
+<line x1="492.0" y1="584" x2="492.0" y2="610" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<text x="132" y="649.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">x3</text>
+<line x1="146" y1="644.0" x2="186" y2="644.0" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="190" y="614" width="84" height="60" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="232.0" y="649.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">w31</text>
+<line x1="276" y1="644.0" x2="316" y2="644.0" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<line x1="232.0" y1="676" x2="232.0" y2="702" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="320" y="614" width="84" height="60" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="362.0" y="649.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">w32</text>
+<line x1="406" y1="644.0" x2="446" y2="644.0" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<line x1="362.0" y1="676" x2="362.0" y2="702" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="450" y="614" width="84" height="60" rx="6" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="492.0" y="649.0" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">w33</text>
+<line x1="492.0" y1="676" x2="492.0" y2="702" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<text x="232.0" y="720" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">y1</text>
+<text x="362.0" y="720" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">y2</text>
+<text x="492.0" y="720" text-anchor="middle" font-size="15" font-weight="500" fill="#1f1e1d">y3</text>
+<text x="362.0" y="748" text-anchor="middle" font-size="12" font-weight="400" fill="#6b6a66">column j adds up x1·w1j + x2·w2j + x3·w3j</text>
+<text x="640" y="470" text-anchor="start" font-size="14" font-weight="400" fill="#1f1e1d">Inputs step right</text>
+<text x="640" y="504" text-anchor="start" font-size="14" font-weight="400" fill="#1f1e1d">Partial sums step down</text>
+<text x="640" y="538" text-anchor="start" font-size="14" font-weight="400" fill="#1f1e1d">Weights stay put</text>
+<text x="640" y="572" text-anchor="start" font-size="14" font-weight="400" fill="#1f1e1d">Each row starts one clock later</text>
+<text x="640" y="606" text-anchor="start" font-size="14" font-weight="400" fill="#1f1e1d">One step per clock</text>
+<text x="640" y="640" text-anchor="start" font-size="14" font-weight="400" fill="#1f1e1d">No readiness checks</text>
+</svg>

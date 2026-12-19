@@ -127,6 +127,8 @@ Laid out by class, following SCIF's own framing:
 
 None of the four trace properties rules out what happened to Dexible. The 2-safety rows do, but strict noninterference is too strict for real code: a user's chosen amount is untrusted input, and it has to matter. *Endorsement* marks the few places where untrusted input may affect trusted state, so an auditor reads those and nothing else. CaMeL's user confirmations play the same role.
 
+Confidentiality has the mirror move. *Declassification* marks the places where a secret may reach a public output, and agents need it all the time: "email my notes to Alice" sends private data out on purpose. [Robust declassification][robust-declassification] (Zdancewic and Myers, 2001) adds the condition that makes this safe: an attacker who controls untrusted inputs must gain no say over what gets released. Both the decision to declassify and the data it releases must be high-integrity. Willison's [lethal trifecta][lethal-trifecta] is exactly the case where that condition matters. Private data and a way out make a declassification possible, and untrusted content is the attacker who could steer it. Remove any leg, and there is either nothing to release or no one to steer the release. Integrity has a dual condition, *transparent endorsement*: an endorser may raise the integrity only of data it can read. [Cecchetti, Myers and Arden][nmifc] (2017) combine the two into *nonmalleable information flow*, and state all three as 4-safety hyperproperties. A violation takes four runs to show, twice as many as the 2-safety rows in the table above.
+
 The last three rows are out of reach of labels, for three different reasons. Availability is liveness. Ordering fairness is a hyperproperty whose adversary is the scheduler: it never touches a value, only the order, so there is nothing to label. And confidentiality on a public chain is out of reach because every node replays every run. Computing on secrets there takes cryptography or trusted hardware.
 
 ## CIA is not a classification
@@ -209,6 +211,8 @@ The 1970s met this in position five. A Trojan horse running as a cleared user co
 27. [Detecting Violations of Differential Privacy - Ding, Wang, Wang, Zhang and Kifer][dp-violations]
 28. [Probabilistic Relational Reasoning for Differential Privacy - Barthe, Köpf, Olmedo and Zanella-Béguelin][aprhl]
 29. [Secrecy in Multiagent Systems - O'Neill and Halpern][secrecy-multiagent]
+30. [Robust Declassification - Zdancewic and Myers][robust-declassification]
+31. [Nonmalleable Information Flow Control - Cecchetti, Myers and Arden][nmifc]
 
 [hyperproperties]: https://www.cs.cornell.edu/fbs/publications/Hyperproperties.pdf "Hyperproperties - Clarkson and Schneider"
 [sabelfeld-myers]: https://www.cs.cornell.edu/andru/papers/jsac/sm-jsac03.pdf "Language-Based Information-Flow Security - Sabelfeld and Myers"
@@ -239,6 +243,8 @@ The 1970s met this in position five. A Trojan horse running as a cleared user co
 [dp-violations]: https://doi.org/10.1145/3243734.3243818 "Detecting Violations of Differential Privacy - Ding, Wang, Wang, Zhang and Kifer"
 [aprhl]: https://doi.org/10.1145/2103656.2103670 "Probabilistic Relational Reasoning for Differential Privacy - Barthe, Köpf, Olmedo and Zanella-Béguelin"
 [secrecy-multiagent]: https://arxiv.org/abs/cs/0307057 "Secrecy in Multiagent Systems - O'Neill and Halpern"
+[robust-declassification]: https://doi.org/10.1109/CSFW.2001.930133 "Robust Declassification - Zdancewic and Myers"
+[nmifc]: https://arxiv.org/abs/1708.08596 "Nonmalleable Information Flow Control - Cecchetti, Myers and Arden"
 
 ## Footnotes <!-- omit in toc -->
 

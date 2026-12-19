@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700" width="900" height="700" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8f8c85"/></marker></defs>
+<rect width="900" height="700" fill="#fdfdfc"/>
+<circle cx="207" cy="28" r="6" fill="#0f7d8c" stroke="#ffffff" stroke-width="1.5"/>
+<text x="222" y="32" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Widely used</text>
+<circle cx="323.5" cy="28" r="6" fill="#9a988f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="338.5" y="32" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Niche or research</text>
+<text x="16" y="176.0" text-anchor="start" font-size="15" font-weight="600" fill="#1f1e1d">Whole graph</text>
+<text x="16" y="195.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">no program counter</text>
+<text x="16" y="376.0" text-anchor="start" font-size="15" font-weight="600" fill="#1f1e1d">Window</text>
+<text x="16" y="395.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">inside a core with a PC</text>
+<line x1="200" y1="300" x2="870" y2="300" stroke="#d9d7d0" stroke-width="1.25" stroke-dasharray="4 4"/>
+<text x="16" y="531.0" text-anchor="start" font-size="15" font-weight="600" fill="#1f1e1d">Control flow</text>
+<text x="16" y="550.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">a PC, in order</text>
+<line x1="200" y1="460" x2="870" y2="460" stroke="#d9d7d0" stroke-width="1.25" stroke-dasharray="4 4"/>
+<line x1="200" y1="60" x2="200" y2="625" stroke="#8f8c85" stroke-width="1.25"/>
+<line x1="200" y1="625" x2="870" y2="625" stroke="#8f8c85" stroke-width="1.25" marker-end="url(#arrow)"/>
+<text x="200" y="648" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">Static: the compiler or the wiring decides</text>
+<text x="535.0" y="648" text-anchor="middle" font-size="12" font-weight="400" fill="#6b6a66">Mixed</text>
+<text x="870" y="648" text-anchor="end" font-size="12" font-weight="400" fill="#6b6a66">Dynamic: hardware decides at runtime</text>
+<text x="535.0" y="676" text-anchor="middle" font-size="11" font-weight="400" fill="#6b6a66" font-style="italic">When is the firing order decided? “Static” here means the schedule. Dennis’s “static dataflow” means one token per arc, and still fires at runtime.</text>
+<circle cx="225" cy="110" r="7" fill="#0f7d8c" stroke="#ffffff" stroke-width="1.5"/>
+<text x="239" y="115" text-anchor="start" font-size="14" font-weight="600" fill="#1f1e1d">Systolic array, TPU</text>
+<text x="239" y="132" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">1978 idea; TPU deployed 2015</text>
+<circle cx="340" cy="205" r="7" fill="#9a988f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="354" y="210" text-anchor="start" font-size="14" font-weight="600" fill="#1f1e1d">CGRAs</text>
+<text x="354" y="227" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">2000s on; mostly compile-time schedules</text>
+<circle cx="560" cy="125" r="7" fill="#9a988f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="574" y="130" text-anchor="start" font-size="14" font-weight="600" fill="#1f1e1d">Cerebras WSE</text>
+<text x="574" y="147" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">2019; static routes, fires on arrival</text>
+<circle cx="835" cy="195" r="7" fill="#9a988f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="821" y="200" text-anchor="end" font-size="14" font-weight="600" fill="#1f1e1d">Tagged-token dataflow</text>
+<text x="821" y="217" text-anchor="end" font-size="12" font-weight="400" fill="#6b6a66">1980s: MIT, Manchester</text>
+<circle cx="790" cy="262" r="7" fill="#9a988f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="776" y="267" text-anchor="end" font-size="14" font-weight="600" fill="#1f1e1d">Dennis static dataflow</text>
+<text x="776" y="284" text-anchor="end" font-size="12" font-weight="400" fill="#6b6a66">1970s</text>
+<circle cx="840" cy="345" r="7" fill="#0f7d8c" stroke="#ffffff" stroke-width="1.5"/>
+<text x="826" y="350" text-anchor="end" font-size="14" font-weight="600" fill="#1f1e1d">Out-of-order superscalar</text>
+<text x="826" y="367" text-anchor="end" font-size="12" font-weight="400" fill="#6b6a66">Tomasulo 1967; mainstream in the 1990s</text>
+<circle cx="560" cy="410" r="7" fill="#9a988f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="574" y="415" text-anchor="start" font-size="14" font-weight="600" fill="#1f1e1d">TRIPS / EDGE</text>
+<text x="574" y="432" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">2000s; compiler places, hardware fires</text>
+<circle cx="420" cy="500" r="7" fill="#0f7d8c" stroke="#ffffff" stroke-width="1.5"/>
+<text x="434" y="505" text-anchor="start" font-size="14" font-weight="600" fill="#1f1e1d">In-order pipeline</text>
+<text x="434" y="522" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">1960s; stalls on hazards</text>
+<circle cx="225" cy="560" r="7" fill="#0f7d8c" stroke="#ffffff" stroke-width="1.5"/>
+<text x="239" y="565" text-anchor="start" font-size="14" font-weight="600" fill="#1f1e1d">VLIW</text>
+<text x="239" y="582" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">1980s; compiler fills every slot</text>
+<circle cx="750" cy="570" r="7" fill="#0f7d8c" stroke="#ffffff" stroke-width="1.5"/>
+<text x="736" y="575" text-anchor="end" font-size="14" font-weight="600" fill="#1f1e1d">GPU SIMT</text>
+<text x="736" y="592" text-anchor="end" font-size="12" font-weight="400" fill="#6b6a66">2006; a scoreboard picks a ready warp</text>
+</svg>

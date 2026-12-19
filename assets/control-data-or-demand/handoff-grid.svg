@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8f8c85"/></marker></defs>
+<rect width="900" height="560" fill="#fdfdfc"/>
+<text x="535.0" y="28" text-anchor="middle" font-size="16" font-weight="600" fill="#1f1e1d">Who drives the hand-off?</text>
+<text x="352.5" y="60" text-anchor="middle" font-size="15" font-weight="600" fill="#1f1e1d">Push</text>
+<text x="352.5" y="79" text-anchor="middle" font-size="12" font-weight="400" fill="#6b6a66">producer drives the transfer</text>
+<text x="717.5" y="60" text-anchor="middle" font-size="15" font-weight="600" fill="#1f1e1d">Pull</text>
+<text x="717.5" y="79" text-anchor="middle" font-size="12" font-weight="400" fill="#6b6a66">consumer drives the transfer</text>
+<text x="16" y="60" text-anchor="start" font-size="13" font-weight="600" fill="#6b6a66">What triggers it?</text>
+<text x="16" y="151.0" text-anchor="start" font-size="15" font-weight="600" fill="#1f1e1d">Data</text>
+<text x="16" y="170.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">inputs arrived</text>
+<text x="16" y="186.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">at producer</text>
+<text x="16" y="285.0" text-anchor="start" font-size="15" font-weight="600" fill="#1f1e1d">Demand</text>
+<text x="16" y="304.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">output needed</text>
+<text x="16" y="320.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">by consumer</text>
+<text x="16" y="419.0" text-anchor="start" font-size="15" font-weight="600" fill="#1f1e1d">Control</text>
+<text x="16" y="438.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">timer or</text>
+<text x="16" y="454.0" text-anchor="start" font-size="12" font-weight="400" fill="#6b6a66">program order</text>
+<rect x="180" y="106" width="345" height="118" rx="10" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="352.5" y="132" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Natural pair</text>
+<text x="352.5" y="152" text-anchor="middle" font-size="12" font-weight="400" fill="#0f7d8c">Producer knows first → pushes data</text>
+<text x="352.5" y="182" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">Interrupts, Flink, SAX, Rete</text>
+<text x="352.5" y="202" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">Webhooks, Ethereum full-tx, write-update</text>
+<rect x="545" y="106" width="345" height="118" rx="10" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="717.5" y="132" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Hybrid A: push signal, pull data</text>
+<text x="717.5" y="152" text-anchor="middle" font-size="12" font-weight="400" fill="#c25e00">Producer wakes → consumer pulls payload</text>
+<text x="717.5" y="182" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">Ethereum hash → GetPooledTx, epoll</text>
+<text x="717.5" y="202" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">NAPI, Rust wakers, MESI, Signals</text>
+<rect x="180" y="240" width="345" height="118" rx="10" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="352.5" y="266" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Hybrid B: pull credit, push data</text>
+<text x="352.5" y="286" text-anchor="middle" font-size="12" font-weight="400" fill="#c25e00">Consumer sends credit → producer pushes</text>
+<text x="352.5" y="316" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">Reactive Streams request(n), io_uring</text>
+<text x="352.5" y="336" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">AXI-Stream ready/valid, TCP window, long poll</text>
+<rect x="545" y="240" width="345" height="118" rx="10" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="717.5" y="266" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Natural pair</text>
+<text x="717.5" y="286" text-anchor="middle" font-size="12" font-weight="400" fill="#0f7d8c">Consumer knows first → pulls data</text>
+<text x="717.5" y="316" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">Iterators (next), Make, Prolog, StAX</text>
+<text x="717.5" y="336" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">Volcano, work stealing, origin-pull CDN</text>
+<rect x="180" y="374" width="345" height="118" rx="10" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="352.5" y="400" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Control on producer</text>
+<text x="352.5" y="420" text-anchor="middle" font-size="12" font-weight="400" fill="#5f5e5a">Producer's timer or script pushes</text>
+<text x="352.5" y="450" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">StatsD flush, Bitcoin inv, Ansible</text>
+<text x="352.5" y="470" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">Push gossip, Nagle/coalescing, systolic array</text>
+<rect x="545" y="374" width="345" height="118" rx="10" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="717.5" y="400" text-anchor="middle" font-size="14" font-weight="600" fill="#1f1e1d">Control on consumer</text>
+<text x="717.5" y="420" text-anchor="middle" font-size="12" font-weight="400" fill="#5f5e5a">Consumer's timer or code pulls</text>
+<text x="717.5" y="450" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">Prometheus scrape, DPDK, read()</text>
+<text x="717.5" y="470" text-anchor="middle" font-size="12" font-weight="400" fill="#3c3b38">Pull gossip, GitOps sync, DNS TTL</text>
+<rect x="180" y="519" width="14" height="14" rx="3" fill="#e3f2f4" stroke="#0f7d8c" stroke-width="1.25"/>
+<text x="202" y="530" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Natural pair (driver knows trigger)</text>
+<rect x="466.0" y="519" width="14" height="14" rx="3" fill="#fcefe3" stroke="#c25e00" stroke-width="1.25"/>
+<text x="488.0" y="530" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Hybrid (signal crosses first)</text>
+<rect x="708.8" y="519" width="14" height="14" rx="3" fill="#ecebe7" stroke="#5f5e5a" stroke-width="1.25"/>
+<text x="730.8" y="530" text-anchor="start" font-size="13" font-weight="400" fill="#1f1e1d">Control (either side)</text>
+</svg>

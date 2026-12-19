@@ -62,7 +62,7 @@ Who drives it?
 - **Push (completion).** The producer calls you back: `.then`, callbacks, C# task continuations.
 - **Pull (polling).** The executor asks "ready yet?" and the future leaves a waker to call when it might be. Rust's `Future::poll` works this way.
 - The kernel splits the same way: readiness (`epoll`, `kqueue`) versus completion (`io_uring`, IOCP). See {% include xref.html url="/programming/schedulers-everywhere.html" text="Schedulers everywhere" %}.
-- Rust mixes the two: the executor pulls with `poll`, and the waker pushes "try again". {% include xref.html url="/programming/push-or-pull.html" text="Push or pull" %} covers the split beyond futures.
+- Rust mixes the two: the executor pulls with `poll`, and the waker pushes "try again". {% include xref.html url="/programming/control-data-or-demand.html" text="Control, data or demand" %} covers the split beyond futures.
 
 ## 2. How it pauses
 
