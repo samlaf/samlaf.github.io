@@ -1,5 +1,6 @@
 ---
 title:  "An energy map of deep learning"
+series: ml
 category: programming
 ---
 
@@ -13,7 +14,7 @@ category: programming
 - [Axis 2: how you stop collapse](#axis-2-how-you-stop-collapse)
 - [How you get an answer out: search, score or amortize](#how-you-get-an-answer-out-search-score-or-amortize)
   - [Search a factored energy](#search-a-factored-energy)
-  - [A lookup or a classifier](#a-lookup-or-a-classifier)
+  - [Factored energy: lookup meets classifier](#factored-energy-lookup-meets-classifier)
   - [Between search and score](#between-search-and-score)
   - [Score a fused energy](#score-a-fused-energy)
   - [Amortize: learn to output the answer](#amortize-learn-to-output-the-answer)
@@ -24,7 +25,8 @@ category: programming
 Yann LeCun's energy-based view puts generative models, contrastive learning and joint embeddings on one map. Two axes place a model: where it predicts, and how it stops collapse. A third question cuts across both: at request time, does it search an index, score each candidate, or output the answer directly?
 
 - Audience: engineers who have used transformers and embeddings and keep hearing "generative vs contrastive vs JEPA" without a map.
-- Companion to {% include xref.html url="/programming/rec-sys.html" text="Generative RecSys in 2026" %}, which applies this map to recommenders.
+- Scope: energy unifies passive deep learning—prediction, generation, self-supervised learning, and retrieval/scoring/amortization. It does not on its own cover exploration, partial/counterfactual feedback, or multi-step state dynamics in bandits and RL (even LeCun's 2022 architecture bolts a separate Actor and Cost module onto the energy-based World Model). For that broader ML map—problems, feedback regimes, and parametric vs. non-parametric lookup—see {% include xref.html url="/programming/ml-map.html" text="A map of machine learning" %}.
+- {% include xref.html url="/programming/rec-sys.html" text="Recommender systems: from matrices to generative models" %} applies this map to recommenders.
 
 ## Everything is an energy
 
@@ -111,28 +113,15 @@ The shape of the energy decides the cost of finding a low-energy y: a factored e
 - What it costs: x and y never see each other's features before the last step, so the energy can't model how they interact. And a dot product in one space is symmetric: sim(bike, helmet) = sim(helmet, bike).
 - The systems version of this tradeoff, an index helps only when the test splits into one part per side, is in {% include xref.html url="/programming/filter-and-refine.html" text="Filter and refine" %}.
 
-### A lookup or a classifier
+### Factored energy: lookup meets classifier
 
-KNN over embeddings and "learn a function that outputs the answer" are less opposed than they look.
+A factored energy $E(x, y) = -g_\theta(x) \cdot h_\phi(y)$ is where a parametric encoder meets a non-parametric lookup—and it blurs the line between a vector index and a learned classifier.
 
-- Word2vec is a factored classifier. Skip-gram with negative sampling learns to predict which word turns up near this one, and the logit for context j given word i is u\_i · v\_j.
-  - TODO check: gensim's `most_similar` compares input vectors to input vectors (u\_i with u\_j, by cosine), not u\_i with v\_j. So its neighbors approximate the classifier's top-K but are not the same thing. Say this precisely or drop the claim.
-- You don't choose between "a space plus a metric" and "a learned function". You choose how much structure to force on the function.
-
-| | KNN (non-parametric) | Learned classifier (parametric) |
-| --- | --- | --- |
-| Where the knowledge lives | In the stored examples | Compressed into the weights |
-| What it learns | Nothing, unless you learn the metric | Which features matter and how they interact |
-| Inference cost | Grows with the data, or needs an ANN index | Constant |
-| Adding data or classes | Insert a point | Retrain, plus a new output head for new classes |
-| Main weakness | Only as good as the metric; raw distances break down in high dimensions | Fixed label set; forgets what it wasn't trained on |
-
-- With a fixed, modest set of classes and plenty of labels, a learned classifier usually wins. KNN does better when:
-  - there are many classes, or the set is open (items, faces, products);
-  - each class has few examples (few-shot);
-  - you want to update by adding data, not by retraining.
-- Recommendation hits all three at once.
-- The modern answer is to do both: learn the metric with parameters, then look up without them. Metric learning, prototypical networks, retrieval-augmented models. The encoder generalizes; the index memorizes and scales.
+- Precomputing $\{h_\phi(y_i)\}$ turns dot-product scoring into nearest-neighbor search (for unit-normalized vectors, $\|a - b\|^2 = 2 - 2(a \cdot b)$, so MIPS is Euclidean KNN, scaled with an ANN index).
+- Mathematically, the final softmax weight matrix of a parametric classifier does the exact same dot product against one vector per class. The difference is whether candidate vectors are fixed learned weights (retrain to add a class) or stored encoded vectors in an open-set index (insert a point to add an item).
+- Word2vec sits right on that seam: skip-gram with negative sampling is a factored classifier whose logit for context $j$ given word $i$ is $u_i \cdot v_j$.
+  - TODO check: gensim's `most_similar` compares input vectors to input vectors ($u_i$ with $u_j$, by cosine), not $u_i$ with $v_j$. So its neighbors approximate the classifier's top-$k$ but are not the same thing. Say this precisely or drop the claim.
+- The broader parametric vs. non-parametric tradeoff—why KNN is a general lookup primitive, why raw-space KNN breaks under the curse of dimensionality, and why the encoder generalizes while the index memorizes and stays fresh—lives in {% include xref.html url="/programming/ml-map.html#axis-3-parametric-vs-non-parametric-where-the-knowledge-lives" text="A map of machine learning" %}.
 - Link to {% include xref.html url="/programming/what-a-name-binds-to.html" text="What a name binds to" %}: an embedding is a name for a meaning, and KNN is how you resolve it.
 
 ### Between search and score
@@ -157,7 +146,7 @@ Two ways to buy back some of the fused energy's expressiveness while keeping the
 - Amortized inference: train a network to output a low-energy y in one pass, with no search at request time. Every generator does this.
 - In RLHF-style alignment, the reward model is the energy and the generator is a policy that samples its low-energy regions.
 - LeCun's own architecture keeps both: fast amortized prediction, plus explicit minimization (planning) when quality matters. Mode 1 and mode 2.
-- Example: a recommender cascade searches and scores explicitly; OneRec amortizes the whole cascade into one generator. See {% include xref.html url="/programming/rec-sys.html#part-4-search-or-amortize" text="Generative RecSys in 2026" %}.
+- Example: a recommender cascade searches and scores explicitly; OneRec amortizes the whole cascade into one generator. See {% include xref.html url="/programming/rec-sys.html#search-or-amortize-and-the-hybrid-sweet-spot" text="Recommender systems: from matrices to generative models" %}.
 
 ## Reading list
 

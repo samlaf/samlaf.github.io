@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="596" viewBox="0 0 900 596" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="The history-or-state triangle, extending the RUM conjecture. Three corners: Compression and Generalization at top (fast reads, compact state, MDL and Information Bottleneck; parametric weights, FSMs, sufficient statistics), Fidelity and Memorization at bottom-left (exact recall, open sets, retroactive queries), and Freshness at bottom-right (O(1) append or insert, no rebuild or retrain). Left edge (Compact plus Faithful, pays update cost): B-trees, materialized views, batch-built ANN index. Right edge (Compact plus Fresh, loses raw history): streaming folds, online state machines, RNN and SSM hidden states. Bottom edge (Faithful plus Fresh, pays read and memory cost): append-only event logs f(H), raw KNN, Transformer KV cache. Highlighted center box: Hybrids split across two stores — Lambda architecture and event sourcing, LSM trees, Encoder plus ANN index or RAG, and sliding KV cache plus summary state.">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<!-- Title -->
+<text x="24" y="32" font-size="17" font-weight="600" fill="#1f1e1d">The history-or-state triangle: extending the RUM conjecture</text>
+<text x="24" y="52" font-size="12" fill="#6b6a66">One store can optimize at most two corners — production systems split across two stores to cover all three</text>
+
+<!-- Main triangle -->
+<polygon points="450,152 155,486 745,486" fill="#faf9f6" stroke="#b8b4aa" stroke-width="2" stroke-linejoin="round"/>
+
+<!-- Subtle dashed connectors from edge cards to edge midpoints -->
+<line x1="244" y1="298" x2="318" y2="298" stroke="#c8c4ba" stroke-width="1.5" stroke-dasharray="4,4"/>
+<line x1="656" y1="298" x2="582" y2="298" stroke="#c8c4ba" stroke-width="1.5" stroke-dasharray="4,4"/>
+<line x1="450" y1="486" x2="450" y2="508" stroke="#c8c4ba" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+<!-- Vertex markers -->
+<circle cx="450" cy="152" r="6" fill="#1f1e1d"/>
+<circle cx="155" cy="486" r="6" fill="#1f1e1d"/>
+<circle cx="745" cy="486" r="6" fill="#1f1e1d"/>
+
+<!-- Top vertex card: Compression & Generalization -->
+<rect x="245" y="68" width="410" height="72" rx="8" fill="#ffffff" stroke="#1f1e1d" stroke-width="1.5"/>
+<text x="450" y="90" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="middle">Compression &amp; Generalization</text>
+<text x="450" y="109" font-size="11.5" fill="#6b6a66" text-anchor="middle">Fast reads · compact state (RUM: R + M) · MDL / Info Bottleneck</text>
+<text x="450" y="127" font-size="11.5" fill="#1f1e1d" text-anchor="middle">Parametric weights (θ) · FSMs · sufficient statistics</text>
+
+<!-- Bottom-left vertex card: Fidelity & Memorization -->
+<rect x="20" y="508" width="246" height="70" rx="8" fill="#ffffff" stroke="#1f1e1d" stroke-width="1.5"/>
+<text x="143" y="530" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="middle">Fidelity &amp; Memorization</text>
+<text x="143" y="549" font-size="11.5" fill="#6b6a66" text-anchor="middle">Exact recall · open sets</text>
+<text x="143" y="566" font-size="11.5" fill="#6b6a66" text-anchor="middle">Retroactive query flexibility</text>
+
+<!-- Bottom-right vertex card: Freshness -->
+<rect x="634" y="508" width="246" height="70" rx="8" fill="#ffffff" stroke="#1f1e1d" stroke-width="1.5"/>
+<text x="757" y="530" font-size="13.5" font-weight="600" fill="#1f1e1d" text-anchor="middle">Freshness (Low Update Cost)</text>
+<text x="757" y="549" font-size="11.5" fill="#6b6a66" text-anchor="middle">O(1) append / insert (RUM: U)</text>
+<text x="757" y="566" font-size="11.5" fill="#6b6a66" text-anchor="middle">No full rebuild or retraining</text>
+
+<!-- Left edge card: Compact + Faithful -->
+<rect x="20" y="236" width="224" height="122" rx="8" fill="#ffffff" stroke="#d6d3cc" stroke-width="1.5"/>
+<text x="36" y="260" font-size="12.5" font-weight="600" fill="#1f1e1d">Compact + Faithful</text>
+<text x="36" y="277" font-size="11" fill="#6b6a66">pays update / rebuild cost</text>
+<text x="36" y="302" font-size="12" fill="#1f1e1d">• B-trees &amp; static indexes</text>
+<text x="36" y="322" font-size="12" fill="#1f1e1d">• Materialized views</text>
+<text x="36" y="342" font-size="12" fill="#1f1e1d">• Batch-built ANN index</text>
+
+<!-- Right edge card: Compact + Fresh -->
+<rect x="656" y="236" width="224" height="122" rx="8" fill="#ffffff" stroke="#d6d3cc" stroke-width="1.5"/>
+<text x="672" y="260" font-size="12.5" font-weight="600" fill="#1f1e1d">Compact + Fresh</text>
+<text x="672" y="277" font-size="11" fill="#6b6a66">loses raw history &amp; flexibility</text>
+<text x="672" y="302" font-size="12" fill="#1f1e1d">• Streaming folds &amp; sketches</text>
+<text x="672" y="322" font-size="12" fill="#1f1e1d">• Online state machines</text>
+<text x="672" y="342" font-size="12" fill="#1f1e1d">• RNN / SSM hidden state</text>
+
+<!-- Bottom edge card: Faithful + Fresh -->
+<rect x="294" y="508" width="312" height="70" rx="8" fill="#ffffff" stroke="#d6d3cc" stroke-width="1.5"/>
+<text x="450" y="529" font-size="12.5" font-weight="600" fill="#1f1e1d" text-anchor="middle">Faithful + Fresh</text>
+<text x="450" y="546" font-size="11" fill="#6b6a66" text-anchor="middle">pays read &amp; memory cost; no inductive generalization</text>
+<text x="450" y="566" font-size="12" fill="#1f1e1d" text-anchor="middle">Event log f(H) · Raw KNN · Transformer KV cache</text>
+
+<!-- Highlighted center card: Hybrids -->
+<rect x="310" y="334" width="280" height="134" rx="8" fill="#eaf1fc" stroke="#2f6fd6" stroke-width="2"/>
+<text x="450" y="358" font-size="13" font-weight="600" fill="#1f1e1d" text-anchor="middle">Hybrids split across two stores</text>
+<text x="326" y="382" font-size="11.8" fill="#1f1e1d">• Lambda / event log + materialized views</text>
+<text x="326" y="403" font-size="11.8" fill="#1f1e1d">• LSM trees (memtable + sorted runs)</text>
+<text x="326" y="424" font-size="11.8" fill="#1f1e1d">• Encoder (θ) + ANN index / RAG</text>
+<text x="326" y="445" font-size="11.8" fill="#1f1e1d">• Sliding KV cache + summary state</text>
+</svg>

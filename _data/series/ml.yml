@@ -1,0 +1,13 @@
+title: "Machine learning"
+name: "series on machine learning"
+show_series: false
+parts:
+  - title: "A map of machine learning"
+    url: /programming/ml-map.html
+    summary: "*the axes*: why supervised, unsupervised and RL is not a classification; sorting ML by output, feedback, learnability and where knowledge lives, and why KNN is a lookup primitive rather than a classifier."
+  - title: "An energy map of deep learning"
+    url: /programming/energy-map.html
+    summary: "*deep learning under one roof*: LeCun's energy view, the five generative families, where you predict, how you stop collapse, and search versus score versus amortize."
+  - title: "Recommender systems: from matrices to generative models"
+    url: /programming/rec-sys.html
+    summary: "*one problem across every scale*: from collaborative filtering and CPU vector search to what breaks at hyperscale, and where HSTU, TIGER and OneRec fit."

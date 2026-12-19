@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="560" viewBox="0 0 940 560" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="A three-axis cube from backends to AI, analogous to the lambda cube. X-axis (left to right): Rules, progressing from direct lookup to human-authored deductive rules to learned inductive rules. Y-axis (bottom to top): Observability (read), from fully observable state to partially observable hidden state. Z-axis (front to back): Acting (write), from passive read-only queries to interactive state writes and control. Left face (known rules): bottom-front is read-only queries (KV and SQL lookup to Prolog, Markov Chain); bottom-back is CRUD, FSMs and planning (OLTP and state machines, planners, known MDP); top-front is known-model filter (Kalman filter, HMM); top-back is known-model control (known POMDP, LQG). Right face (learned rules, highlighted): bottom-front is static ML (classification, regression, static ranking, generation); bottom-back is bandits and MDP RL (contextual bandits, AlphaZero); top-front is latent and sequence ML (learned HMM, VAE, offline SASRec); top-back (far corner, highlighted) is real-world agents and learned POMDPs (online RecSys, robotics, LLM agents).">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2f6fd6"/>
+  </marker>
+</defs>
+
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<!-- Title -->
+<text x="24" y="32" font-size="17" font-weight="600" fill="#1f1e1d">The inference-and-acting cube: from backends to real-world agents</text>
+<text x="24" y="52" font-size="12" fill="#6b6a66">Three axes — rules (lookup → deductive → inductive), read (full → partial observability), and write (passive → acting)</text>
+
+<!-- Subtle face fills: Left face (Known rules) warm neutral, Right face (Learned / ML) soft blue -->
+<polygon points="175,445 175,235 310,147 310,357" fill="#faf9f6" fill-opacity="0.85"/>
+<polygon points="505,445 505,235 640,147 640,357" fill="#eaf1fc" fill-opacity="0.55"/>
+
+<!-- Face headers -->
+<text x="16" y="196" font-size="11" font-weight="600" fill="#6b6a66">LEFT FACE: KNOWN RULES</text>
+<text x="662" y="256" font-size="11" font-weight="600" fill="#2f6fd6">RIGHT FACE: LEARNED (ML)</text>
+
+<!-- Hidden / back edges (dashed) -->
+<line x1="175" y1="445" x2="310" y2="357" stroke="#b8b4aa" stroke-width="1.8" stroke-dasharray="5,4"/>
+<line x1="310" y1="357" x2="310" y2="147" stroke="#b8b4aa" stroke-width="1.8" stroke-dasharray="5,4"/>
+<line x1="310" y1="357" x2="640" y2="357" stroke="#b8b4aa" stroke-width="1.8" stroke-dasharray="5,4"/>
+
+<!-- Visible cube edges (solid) -->
+<!-- Front face -->
+<line x1="175" y1="445" x2="505" y2="445" stroke="#3b3a37" stroke-width="2"/>
+<line x1="175" y1="445" x2="175" y2="235" stroke="#3b3a37" stroke-width="2"/>
+<line x1="175" y1="235" x2="505" y2="235" stroke="#3b3a37" stroke-width="2"/>
+<line x1="505" y1="445" x2="505" y2="235" stroke="#2f6fd6" stroke-width="2"/>
+<!-- Top face -->
+<line x1="175" y1="235" x2="310" y2="147" stroke="#3b3a37" stroke-width="2"/>
+<line x1="310" y1="147" x2="640" y2="147" stroke="#3b3a37" stroke-width="2"/>
+<line x1="505" y1="235" x2="640" y2="147" stroke="#2f6fd6" stroke-width="2"/>
+<!-- Right face -->
+<line x1="505" y1="445" x2="640" y2="357" stroke="#2f6fd6" stroke-width="2"/>
+<line x1="640" y1="357" x2="640" y2="147" stroke="#2f6fd6" stroke-width="2"/>
+
+<!-- Axis direction indicators near origin (175, 445) -->
+<!-- +X Rules -->
+<line x1="196" y1="463" x2="396" y2="463" stroke="#2f6fd6" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="296" y="481" font-size="11" font-weight="600" fill="#2f6fd6" text-anchor="middle">Rules: lookup → deductive → inductive</text>
+
+<!-- +Y Observability (Read) -->
+<line x1="156" y1="422" x2="156" y2="316" stroke="#2f6fd6" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="148" y="366" font-size="11.5" font-weight="600" fill="#2f6fd6" text-anchor="end">Read:</text>
+<text x="148" y="381" font-size="11" fill="#2f6fd6" text-anchor="end">full → partial</text>
+
+<!-- +Z Acting (Write) -->
+<line x1="196" y1="431" x2="262" y2="388" stroke="#2f6fd6" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="192" y="416" font-size="10.5" font-weight="600" fill="#2f6fd6" transform="rotate(-33 192 416)">Write: passive → acting</text>
+
+<!-- Vertex dots -->
+<!-- Left face (Known) -->
+<circle cx="175" cy="445" r="6" fill="#1f1e1d"/>
+<circle cx="175" cy="235" r="5.5" fill="#1f1e1d"/>
+<circle cx="310" cy="357" r="5.5" fill="#6b6a66"/>
+<circle cx="310" cy="147" r="5.5" fill="#1f1e1d"/>
+<!-- Right face (Learned) -->
+<circle cx="505" cy="445" r="6" fill="#2f6fd6"/>
+<circle cx="505" cy="235" r="6" fill="#2f6fd6"/>
+<circle cx="640" cy="357" r="6" fill="#2f6fd6"/>
+<circle cx="640" cy="147" r="7" fill="#2f6fd6" stroke="#ffffff" stroke-width="2"/>
+
+<!-- === 8 VERTEX LABELS === -->
+
+<!-- V000: Origin (Lookup / Deductive, Passive, Full) -->
+<rect x="14" y="424" width="148" height="70" rx="7" fill="#ffffff" stroke="#1f1e1d" stroke-width="1.5"/>
+<text x="24" y="445" font-size="12" font-weight="600" fill="#1f1e1d">Read-only queries</text>
+<text x="24" y="463" font-size="11" fill="#1f1e1d">KV / SQL → Prolog</text>
+<text x="24" y="481" font-size="10.5" fill="#6b6a66">Markov Chain (origin)</text>
+
+<!-- V001: (Known, Passive, Partial) -->
+<rect x="16" y="208" width="144" height="58" rx="7" fill="#ffffff" stroke="#d6d3cc" stroke-width="1.5"/>
+<text x="26" y="229" font-size="12" font-weight="600" fill="#1f1e1d">Known-model filter</text>
+<text x="26" y="247" font-size="11" fill="#6b6a66">Kalman filter · HMM</text>
+
+<!-- V010: (Known, Interactive, Full) — inside bottom face -->
+<rect x="318" y="364" width="172" height="64" rx="7" fill="#ffffff" stroke="#d6d3cc" stroke-width="1.5"/>
+<text x="328" y="384" font-size="12" font-weight="600" fill="#1f1e1d">CRUD, FSMs &amp; planning</text>
+<text x="328" y="401" font-size="11" fill="#1f1e1d">OLTP · state machines</text>
+<text x="328" y="417" font-size="10.5" fill="#6b6a66">Planners · known MDP</text>
+
+<!-- V011: (Known, Interactive, Partial) -->
+<rect x="210" y="76" width="196" height="56" rx="7" fill="#ffffff" stroke="#d6d3cc" stroke-width="1.5"/>
+<text x="222" y="97" font-size="12" font-weight="600" fill="#1f1e1d">Known-model control</text>
+<text x="222" y="115" font-size="11" fill="#6b6a66">Known POMDP · LQG control</text>
+
+<!-- V100: (Learned, Passive, Full) -->
+<rect x="448" y="466" width="218" height="68" rx="7" fill="#ffffff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="460" y="486" font-size="12" font-weight="600" fill="#1f1e1d">Static ML</text>
+<text x="460" y="504" font-size="11" fill="#1f1e1d">Classification · regression</text>
+<text x="460" y="521" font-size="10.5" fill="#6b6a66">Static ranking · generation</text>
+
+<!-- V101: (Learned, Passive, Partial) — inside front face -->
+<rect x="324" y="248" width="170" height="66" rx="7" fill="#ffffff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="334" y="269" font-size="12" font-weight="600" fill="#1f1e1d">Latent &amp; sequence ML</text>
+<text x="334" y="287" font-size="11" fill="#6b6a66">Learned HMM · VAE</text>
+<text x="334" y="303" font-size="10.5" fill="#6b6a66">Offline sequential RecSys</text>
+
+<!-- V110: (Learned, Interactive, Full) -->
+<rect x="662" y="325" width="256" height="66" rx="7" fill="#ffffff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="674" y="346" font-size="12" font-weight="600" fill="#1f1e1d">Bandits &amp; MDP RL</text>
+<text x="674" y="364" font-size="11" fill="#6b6a66">Contextual bandits · AlphaZero</text>
+<text x="674" y="381" font-size="10.5" fill="#6b6a66">Full state visible; rules learned by acting</text>
+
+<!-- V111: Far corner (Learned, Interactive, Partial) — Highlighted -->
+<rect x="662" y="108" width="256" height="74" rx="8" fill="#eaf1fc" stroke="#2f6fd6" stroke-width="2"/>
+<text x="674" y="130" font-size="12.5" font-weight="600" fill="#1f1e1d">Real-world agents (Learned POMDP)</text>
+<text x="674" y="149" font-size="11.5" fill="#1f1e1d">Online RecSys · robotics · LLM agents</text>
+<text x="674" y="168" font-size="10.5" fill="#6b6a66">Unknown rules, hidden state, actions steer world</text>
+</svg>
