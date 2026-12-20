@@ -1,6 +1,6 @@
 ---
 title:  "Networking is IPC"
-series: networking
+series: networking-in-the-large
 category: programming
 date: 2026-10-02
 ---
@@ -70,7 +70,7 @@ Most of the table's columns are on that list:
 | session resume | partly structural: flows aren't bound to addresses |
 | msg types, req/resp IDs | not a layer function: the application protocol's job |
 
-The last two rows are the honest part of the mapping. A RINA flow survives an address change, because connections are identified inside the layer and never by address; {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %} works through why. But resuming after the process at one end restarts is still the application's problem. And message types and request IDs belong above the layer entirely. RINA puts them in a single application protocol, CDAP, which {% include xref.html url="/programming/ipc-to-rpc.html" text="Part 9" %} returns to.
+The last two rows are the honest part of the mapping. A RINA flow survives an address change, because connections are identified inside the layer and never by address; {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %} works through why. But resuming after the process at one end restarts is still the application's problem. And message types and request IDs belong above the layer entirely. RINA puts them in a single application protocol, CDAP, which {% include xref.html url="/programming/ipc-to-rpc.html" text="Part 6" %} returns to.
 
 Multiplexing on that list means many flows sharing one flow below, told apart by an identifier. That is one way of sharing among many. {% include xref.html url="/programming/multiplexing.html" text="Multiplexing, from first principles" %} places it among the others, from TDM and OFDMA to MIMO.
 
@@ -112,7 +112,7 @@ The table also shows where the uniform picture is cleaner on paper than in pract
 - **It is still mostly research.** RINA has prototypes, IRATI among them, and results like the ones above. Ouroboros, a design that grew out of the IRATI work, has another ({% include xref.html url="/programming/internet-as-difs.html#ouroboros-a-descendant" text="Part 3" %}). Neither has deployments at scale. The structural argument stands on its own. The performance claims are early.
 - **Not all traffic is a conversation.** The table's rows all connect two parties who want to talk. NDN starts from the opposite case: many receivers fetching the same named data, from whoever has a copy. {% include xref.html url="/programming/future-internets.html#what-they-say-about-this-series" text="Part 4" %} asks what that does to the thesis.
 
-None of this weakens the main point of the table. The same few functions appear at every boundary, every layer leaves some of them to the layer above, and the layer above builds them with the same mechanisms again. The rest of the series follows that pattern down to the hardware, and up to RPC.
+None of this weakens the main point of the table. The same few functions appear at every boundary, every layer leaves some of them to the layer above, and the layer above builds them with the same mechanisms again. The rest of the series follows that pattern across networks and up to RPC, while {% include xref.html url="/programming/networking-in-the-small-series-intro.html" text="Networking in the small" %} follows it down to the hardware.
 
 ## References
 

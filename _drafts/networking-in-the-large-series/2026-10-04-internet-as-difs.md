@@ -1,6 +1,6 @@
 ---
 title:  "The Internet as DIFs"
-series: networking
+series: networking-in-the-large
 category: programming
 date: 2026-10-04
 ---

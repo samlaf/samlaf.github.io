@@ -1,7 +1,7 @@
-title: "Networking"
-name: "series on networking"
+title: "Networking in the large"
+name: "series on networking in the large"
 show_series: false
-intro: /programming/networking-series-intro.html
+intro: /programming/networking-in-the-large-series-intro.html
 parts:
   - title: "Networking is IPC"
     url: /programming/networking-is-ipc.html
@@ -18,14 +18,6 @@ parts:
   - title: "Packets and circuits"
     url: /programming/packets-and-circuits.html
     summary: "what circuit switching bundled, virtual circuits from X.25 to MPLS, and why Google put circuits back under its packet fabric."
-  - title: "Interconnects are networks"
-    url: /programming/interconnects-are-networks.html
-    summary: "PCIe is a packet network wearing a 1992 bus costume."
-  - title: "Ring buffers"
-    url: /programming/ring-buffers.html
-    summary: "shared memory plus a doorbell, compared on five axes."
-  - title: "A packet's path through Linux"
-    summary: "from the NIC's descriptor ring to `recv()`, and the ways around it."
   - title: "From IPC to RPC"
     url: /programming/ipc-to-rpc.html
     summary: "what a request/reply protocol adds on top of a flow, and where RPC ends."

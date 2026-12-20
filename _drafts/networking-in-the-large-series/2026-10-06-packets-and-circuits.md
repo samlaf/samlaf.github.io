@@ -1,6 +1,6 @@
 ---
 title:  "Packets and circuits"
-series: networking
+series: networking-in-the-large
 category: programming
 date: 2026-10-06
 ---
@@ -119,7 +119,7 @@ Day concludes that layers are fine, and that the waste comes from building each 
 
 ## Circuits under packets
 
-{% include xref.html url="/programming/interconnects-are-networks.html#three-interconnect-models-why-networking-won" text="Part 6" %} argues that shared buses are extinct, and that everything is now packets over two-party links. That is true of what the switches forward. It isn't always true of the links.
+{% include xref.html url="/programming/interconnects-are-networks.html#three-interconnect-models-why-networking-won" text="Interconnects are networks" %} argues that shared buses are extinct, and that everything is now packets over two-party links. That is true of what the switches forward. It isn't always true of the links.
 
 Google's datacenter network, Jupiter, used to be a Clos fabric: aggregation blocks of servers, joined through a layer of spine switches. [*Jupiter Evolving*](https://research.google/pubs/jupiter-evolving-transforming-googles-datacenter-network-via-optical-circuit-switches-and-software-defined-networking/) (SIGCOMM 2022) describes what replaced it. The spine is gone. The aggregation blocks connect to each other directly, through a layer of MEMS-based optical circuit switches (OCS). An OCS is a set of tiny mirrors that steer light from one fiber to another. It never converts light to electrical signals, and it never reads a packet. So, as RFC 3439 predicted, its cost doesn't grow with the line rate: the same switch carries whatever speed the optics at the two ends run.
 

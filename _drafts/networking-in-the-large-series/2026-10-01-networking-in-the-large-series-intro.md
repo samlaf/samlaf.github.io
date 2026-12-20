@@ -1,5 +1,5 @@
 ---
-title:  "Networking"
+title:  "Networking in the large"
 category: programming
 date: 2026-10-01
 ---
@@ -117,7 +117,7 @@ Each box has protocols and systems that live in it. Some appear in more than one
 | RPC and messaging | how does a request find its reply? | Sun RPC, CORBA's IIOP, Java RMI, gRPC, Thrift, JSON-RPC, Cap'n Proto RPC, CDAP. Publish/subscribe: Kafka, MQTT |
 | IPC service semantics | what does a flow promise? | reliable byte stream (TCP, a QUIC stream), reliable messages (SCTP, `SOCK_SEQPACKET`), unreliable datagrams (UDP, QUIC datagrams), multicast (IP multicast, Ouroboros broadcast layers) |
 | IPC mechanisms and policies | how does a layer keep that promise? | sequencing, acknowledgement, retransmission, windows and congestion control, as TCP, QUIC, RINA's EFCP and Ouroboros's FRCP each combine them |
-| recursive IPC | over what scope? | the layers in {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %}'s rank table, from an HTTP service down to an Ethernet link; PCIe and the shared-memory rings of Parts 6 and 7 |
+| recursive IPC | over what scope? | the layers in {% include xref.html url="/programming/internet-as-difs.html" text="Part 3" %}'s rank table, from an HTTP service down to an Ethernet link; PCIe and the shared-memory rings of {% include xref.html url="/programming/networking-in-the-small-series-intro.html" text="Networking in the small" %} |
 | physical link | over what medium? | Ethernet PHYs, PCIe lanes, fiber, radio |
 
 ### Where virtual synchrony sits
@@ -170,10 +170,9 @@ Three ideas do most of the work:
 3. **{% include xref.html url="/programming/internet-as-difs.html" text="The Internet as DIFs" %}** — Saltzer's levels inside one RINA layer, and why one rank's node is the next rank's attachment point. Then a web service read rank by rank, from HTTP down to the link, and why NAT outlives every overlay built above IP.
 4. **{% include xref.html url="/programming/future-internets.html" text="Future internets" %}** — NDN, SCION and RINA side by side. Each rewrites a different one of Saltzer's levels: NDN names the data instead of the host, SCION lets the sender choose and check the path, and RINA names nodes instead of interfaces and repeats the layer. What each one leaves alone, why the one in production is the one that changes the least, and why every future internet starts as an overlay on this one.
 5. **{% include xref.html url="/programming/packets-and-circuits.html" text="Packets and circuits" %}** — circuit switching bundled three choices: switch signals instead of packets, set up the path first, reserve capacity. Virtual circuits from X.25 and ATM to MPLS, RFC 3439's case that circuits are the simpler machine, why Google put optical circuits back under its packet fabric, and why Day reads setup and reservation as policies.
-6. **{% include xref.html url="/programming/interconnects-are-networks.html" text="Interconnects are networks" %}** — PCIe is a packet network wearing a 1992 bus costume. Where it puts reliability, why that doesn't violate the end-to-end argument, how enumeration is addressing and routing under another name, and why a PCIe address names the slot, not the card.
-7. **{% include xref.html url="/programming/ring-buffers.html" text="Ring buffers" %}** — the one data structure under every fast row of the table: shared memory plus a doorbell. NIC descriptor rings, NVMe, virtqueues, Xen, io_uring and AF_XDP compared on five axes, the last of which is trust.
-8. **A packet's path through Linux** — from the NIC's DMA into a descriptor ring, through NAPI, `sk_buff` and the socket buffer, to `recv()`. Then the ways around it: DPDK, AF_XDP, RDMA. *(Not yet written.)*
-9. **{% include xref.html url="/programming/ipc-to-rpc.html" text="From IPC to RPC" %}** — what a request/reply protocol adds on top of a flow: message types, request IDs, cancellation, and failure semantics. Why every completion queue is an RPC protocol, and where RPC stops and distributed objects begin.
+6. **{% include xref.html url="/programming/ipc-to-rpc.html" text="From IPC to RPC" %}** — what a request/reply protocol adds on top of a flow: message types, request IDs, cancellation, and failure semantics. Why every completion queue is an RPC protocol, and where RPC stops and distributed objects begin.
+
+The companion series, {% include xref.html url="/programming/networking-in-the-small-series-intro.html" text="Networking in the small" %}, takes the same questions inside one machine: PCIe interconnects, shared-memory ring buffers, a packet's path through Linux, and virtio/vDPA.
 
 ## References
 

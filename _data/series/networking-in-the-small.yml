@@ -1,0 +1,17 @@
+title: "Networking in the small"
+name: "series on networking in the small"
+show_series: false
+intro: /programming/networking-in-the-small-series-intro.html
+parts:
+  - title: "Interconnects are networks"
+    url: /programming/interconnects-are-networks.html
+    summary: "PCIe is a packet network wearing a 1992 bus costume."
+  - title: "Ring buffers"
+    url: /programming/ring-buffers.html
+    summary: "shared memory plus a doorbell, compared on five axes."
+  - title: "A packet's path through Linux"
+    url: /programming/a-packets-path-through-linux.html
+    summary: "from the NIC's descriptor ring to `recv()`, and the ways around it."
+  - title: "Virtio, vhost and vDPA"
+    url: /programming/virtio-and-vdpa.html
+    summary: "from emulated NICs to paravirtual rings, and back into silicon with the control plane left in software."

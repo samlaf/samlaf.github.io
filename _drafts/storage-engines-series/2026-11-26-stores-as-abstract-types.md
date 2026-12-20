@@ -29,7 +29,7 @@ Three things hide behind the word "file," and it helps to pull them apart:
 - A **transport** is how a request travels: a syscall, a shared-memory ring, PCIe, TCP.
 - A **contract** is what the operations mean: which ones exist, what each returns, and what holds after a crash.
 
-The handle and the transport carry a request. The contract gives it meaning. {% include xref.html url="/programming/everything-is-a-file.html" text="Everything is a file" %} covers handles, and the {% include xref.html url="/programming/networking-series-intro.html" text="Networking series" %} covers transports. This series is about contracts, and about the engines that keep them.
+The handle and the transport carry a request. The contract gives it meaning. {% include xref.html url="/programming/everything-is-a-file.html" text="Everything is a file" %} covers handles, and the {% include xref.html url="/programming/networking-in-the-large-series-intro.html" text="Networking series" %} covers transports. This series is about contracts, and about the engines that keep them.
 
 ## Storage is not communication
 

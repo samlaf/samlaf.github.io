@@ -1,6 +1,6 @@
 ---
 title:  "Future internets"
-series: networking
+series: networking-in-the-large
 category: programming
 date: 2026-10-05
 ---
@@ -220,7 +220,7 @@ Parts 1 to 3 read the Internet through two lenses: Day's IPC model and Saltzer's
 
 **Both start from trust.** This series has judged architectures by how cleanly they keep names apart. NDN and SCION were shaped as much by a different question: who has to be trusted, and for what? NDN trusts the producer's key, not the channel. SCION trusts each ISD's root, not one global one. RINA's answer, enrollment per DIF, is the one this series has examined least. It is easy to see inside a network that one operator runs, and much harder across many.
 
-So the lenses hold, with limits. "The same functions at every boundary" holds for conversations, and Parts 6 to 9 are about conversations: a PCIe link, a ring buffer, an RPC. Whether the public Internet should be built around conversations is the question NDN raises. This series doesn't settle it.
+So the lenses hold, with limits. "The same functions at every boundary" holds for conversations, and {% include xref.html url="/programming/ipc-to-rpc.html" text="Part 6" %} and {% include xref.html url="/programming/networking-in-the-small-series-intro.html" text="Networking in the small" %} are about conversations too: an RPC, a PCIe link, a ring buffer. Whether the public Internet should be built around conversations is the question NDN raises. This series doesn't settle it.
 
 ## Many internets at once
 

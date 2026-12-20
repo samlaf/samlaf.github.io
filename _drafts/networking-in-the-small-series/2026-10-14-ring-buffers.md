@@ -1,8 +1,8 @@
 ---
 title:  "Ring buffers"
-series: networking
+series: networking-in-the-small
 category: programming
-date: 2026-10-08
+date: 2026-10-14
 ---
 
 Comparing the various families of ring buffers in the kernel
